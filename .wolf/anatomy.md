@@ -1,12 +1,14 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-09-28T04:58:55.475Z
-> Files: 29 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-09-28T05:07:08.632Z
+> Files: 32 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ./
 
 - `CLAUDE.md` — OpenWolf (~1889 tok)
 - `README.md` — Project documentation (~3434 tok)
+- `start.bat` (~1023 tok)
+- `VERSION` (~3 tok)
 
 ## .claude/
 
@@ -103,6 +105,7 @@
 
 ## frontend/
 
+- `package.json` — Node.js package manifest (~421 tok)
 
 ## frontend/src/
 

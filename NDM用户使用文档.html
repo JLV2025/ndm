@@ -179,7 +179,7 @@
   <h1>NDM</h1>
   <p class="sub">Network Device Management — Configuration Collection &amp; Analysis System</p>
   <p class="sub">网络设备配置管理系统 — 配置采集与分析</p>
-  <p class="ver">Version 2.9.22 &nbsp;|&nbsp; 版本 2.9.22</p>
+  <p class="ver">Version 2.9.28 &nbsp;|&nbsp; 版本 2.9.28</p>
 </div>
 
 <!-- ======================= 目录 ======================= -->
@@ -598,7 +598,7 @@ which links forward or block — drawn for every VLAN.</p>
 </ul>
 
 <h3>14.4 Device Lifecycle</h3>
-<p class="note">Lifecycle now has its own page — see <strong>16. Device Lifecycle</strong>. In the audit: announced EoL / expired warranty &rarr; <strong>Risk</strong>; anything not registered &rarr; <strong>Manual review</strong> ("to verify", collapsed into one fleet-wide entry).</p>
+<p class="note">Lifecycle now has its own page — see <strong>16. Device Lifecycle</strong>. In the audit: announced EoL / expired warranty &rarr; <strong>Risk</strong>; anything not registered &rarr; <strong>Manual review</strong> ("to verify", collapsed into one fleet-wide entry). Models whose vendor has not published EoL yet can be marked <strong>not yet published</strong> — that counts as evidence, <strong>not</strong> as "not registered".</p>
 
 <h3>14.5 AI Expert Briefing</h3>
 <ul>
@@ -606,6 +606,7 @@ which links forward or block — drawn for every VLAN.</p>
   <li>It only <strong>re-phrases the engine's findings</strong> — the prompt forbids inventing problems,
       commands or dates that are not in the input</li>
   <li>Credential values are masked before sending (<code>backend/utils/redact.py</code>); raw config text is never sent</li>
+  <li>Fleet briefings can embed <strong>engine-built tables</strong> (12-week trend with week-over-week change, by severity level, current convergence / regression) — the AI only places <code>[table:id]</code> markers on their own line; the numbers never pass through the AI (unknown ids degrade silently to plain text)</li>
 </ul>
 
 <!-- ======================= 15. Batch Execution ======================= -->
@@ -655,7 +656,8 @@ standalone chassis — one row per device, with EoS / EoL dates, warranty expiry
 <ul>
   <li><strong>Green</strong> — in warranty; EoS / EoL more than 6 months away</li>
   <li><strong>Amber</strong> — warranty expiring within 2 months, or EoS / EoL within 6 months; also
-      <strong>not registered</strong> (a missing date is "to verify", never OK)</li>
+      <strong>not registered</strong> (a missing date is "to verify", never OK — unless marked "not yet published")</li>
+  <li><strong>Not yet published</strong> — the vendor has not announced EoL yet (verified): the date columns show "not yet published" in a neutral colour — a definite conclusion, kept separate from "not registered"</li>
   <li><strong>Red</strong> — expired; a blank date whose note is <code>Unavailable</code> (vendor lookup found
       nothing) counts as out of warranty</li>
   <li>Dates are judged by calendar month; EoS / EoL take the most severe of the two</li>
@@ -665,7 +667,7 @@ standalone chassis — one row per device, with EoS / EoL dates, warranty expiry
 <ul>
   <li><strong>Warranty</strong> — the pencil at the end of a row: expiry, note and verifier (only that serial is written)</li>
   <li><strong>Model EoL</strong> — click the model cell: end of sale / end of support / bulletin / note. It is a
-      <strong>model-level</strong> attribute — editing it once updates every device of that model</li>
+      <strong>model-level</strong> attribute — editing it once updates every device of that model; if the vendor has not published EoL yet, tick <strong>Vendor has not published EoL yet (verified)</strong></li>
   <li><strong>Bulk import</strong> pastes vendor warranty results (<code>serial,expiry,note</code> per line);
       <strong>Refresh EoL</strong> pulls Cisco EoX data once credentials are configured</li>
 </ul>
@@ -1196,7 +1198,7 @@ data/
 </div>
 
 <div style="text-align:center; margin-top:60px; padding-top:24px; border-top:1px solid var(--border); color:var(--muted); font-size:0.78rem;">
-  NDM v2.9.22 — User Guide / 用户使用文档 &nbsp;·&nbsp; 仅供内部网络运维使用 · For internal network operations only
+  NDM v2.9.28 — User Guide / 用户使用文档 &nbsp;·&nbsp; 仅供内部网络运维使用 · For internal network operations only
 </div>
 
 </div>
