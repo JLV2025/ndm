@@ -45,6 +45,8 @@ class ModelEolUpdate(BaseModel):
     bulletin_url: str = ""
     note: str = ""
     updated_by: str = ""
+    # 已核实厂商尚未发布 EoL（与"未登记"分开的独立状态；与日期互斥，DAL 强制执行）
+    not_announced: bool = False
 
 
 def _require_device(db, name: str) -> None:
@@ -58,7 +60,8 @@ def _attach_statuses(info: dict) -> dict:
         item["warranty_status"] = warranty_status(item.get("warranty_end") or "",
                                                   item.get("note") or "")
     for m in info.get("model_eol", []):
-        m["status"] = eol_status(m.get("end_of_sale") or "", m.get("end_of_support") or "")
+        m["status"] = eol_status(m.get("end_of_sale") or "", m.get("end_of_support") or "",
+                                 not_announced=bool(m.get("not_announced")))
     return info
 
 
@@ -140,7 +143,8 @@ async def save_model_eol(model: str, body: ModelEolUpdate):
                              end_of_sale=body.end_of_sale, end_of_support=body.end_of_support,
                              announcement=body.announcement, bulletin=body.bulletin,
                              bulletin_url=body.bulletin_url, note=body.note,
-                             source="manual", updated_by=body.updated_by, force=True)
+                             source="manual", updated_by=body.updated_by, force=True,
+                             not_announced=body.not_announced)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     db.commit()
@@ -180,5 +184,6 @@ async def lifecycle_physical():
     rows = dal.list_physical_rows(db)
     for row in rows:
         row["warranty_status"] = warranty_status(row["warranty_end"], row["note"])
-        row["eol"]["status"] = eol_status(row["eol"]["end_of_sale"], row["eol"]["end_of_support"])
+        row["eol"]["status"] = eol_status(row["eol"]["end_of_sale"], row["eol"]["end_of_support"],
+                                          not_announced=bool(row["eol"].get("not_announced")))
     return {"devices": rows}

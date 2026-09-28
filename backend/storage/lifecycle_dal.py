@@ -75,7 +75,11 @@ def list_device_serials(conn, device_name: str) -> list[str]:
 def get_model_eol(conn, model: str) -> dict | None:
     conn.row_factory = sqlite3.Row
     row = conn.execute("SELECT * FROM eol_models WHERE model = ?", (model,)).fetchone()
-    return dict(row) if row else None
+    if not row:
+        return None
+    out = dict(row)
+    out["not_announced"] = bool(out.get("not_announced"))    # SQLite 0/1 → 布尔，API 契约统一
+    return out
 
 
 def get_device_lifecycle(conn, device_name: str) -> dict:
@@ -166,6 +170,8 @@ def list_physical_rows(conn) -> list[dict]:
                                    default=""),
                 "end_of_support": min((e["end_of_support"] for e in eol_rows if e["end_of_support"]),
                                       default=""),
+                # 型号级属性（同型号全行一致）：任一型号已核实"未发布"即标记
+                "not_announced": any(e.get("not_announced") for e in eol_rows),
             },
         })
     return out
@@ -250,8 +256,13 @@ def upsert_warranty(conn, device_name: str, serial: str, warranty_end: str, *,
 def upsert_model_eol(conn, model: str, *, description: str = "", end_of_sale: str = "",
                      end_of_support: str = "", announcement: str = "", bulletin: str = "",
                      bulletin_url: str = "", source: str = "manual", updated_by: str = "",
-                     note: str = "", force: bool = False, fetched_at: str = "") -> bool:
-    """登记/更新型号 EoL。与保修同理：api 不覆盖 manual（除非 force）。"""
+                     note: str = "", force: bool = False, fetched_at: str = "",
+                     not_announced: bool = False) -> bool:
+    """登记/更新型号 EoL。与保修同理：api 不覆盖 manual（除非 force）。
+
+    `not_announced=True` = 已核实厂商尚未发布 EoL（与"未登记"分开的独立状态）。
+    它与日期**互斥**：标记即清空日期/公告日期；回填日期即撤销标记。
+    """
     model = (model or "").strip()
     if not model:
         raise ValueError("型号不能为空")
@@ -259,20 +270,25 @@ def upsert_model_eol(conn, model: str, *, description: str = "", end_of_sale: st
         row = conn.execute("SELECT source FROM eol_models WHERE model = ?", (model,)).fetchone()
         if row and row[0] == "manual":
             return False
+    if not_announced:
+        end_of_sale = end_of_support = announcement = ""
+    else:
+        not_announced = False          # 有日期（或日期为空但未标记）→ 撤销未发布标记
     conn.execute(
         "INSERT INTO eol_models (model, description, end_of_sale, end_of_support, announcement, "
-        "bulletin, bulletin_url, source, fetched_at, updated_by, note) "
-        "VALUES (?,?,?,?,?,?,?,?,?,?,?) "
+        "bulletin, bulletin_url, source, fetched_at, updated_by, note, not_announced) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?) "
         "ON CONFLICT(model) DO UPDATE SET "
         "description=excluded.description, end_of_sale=excluded.end_of_sale, "
         "end_of_support=excluded.end_of_support, announcement=excluded.announcement, "
         "bulletin=excluded.bulletin, bulletin_url=excluded.bulletin_url, "
         "source=excluded.source, fetched_at=excluded.fetched_at, "
-        "updated_by=excluded.updated_by, note=excluded.note",
+        "updated_by=excluded.updated_by, note=excluded.note, "
+        "not_announced=excluded.not_announced",
         (model, description or "", norm_date(end_of_sale, "EoS 日期"),
          norm_date(end_of_support, "停止支持日期"), norm_date(announcement, "公告日期"),
          bulletin or "", bulletin_url or "", source, fetched_at or _now(),
-         updated_by or "", note or ""))
+         updated_by or "", note or "", 1 if not_announced else 0))
     return True
 
 

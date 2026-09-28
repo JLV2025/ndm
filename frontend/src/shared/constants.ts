@@ -144,9 +144,10 @@ export const ENDPOINT_TYPE_MAP: Record<string, string> = {
 export const STATUS_COLOR: Record<string, 'success.main' | 'warning.main' | 'error.main' | 'text.disabled'> = {
   ok: 'success.main', soon: 'warning.main', missing: 'warning.main',
   expired: 'error.main', none: 'text.disabled',
+  not_announced: 'text.disabled',      // 已核实厂商未发布 EoL：明确结论，中性色
 }
 
 /** 状态严重度（数字越小越严重）—— 生命周期页按状态排序时用 */
 export const STATUS_RANK: Record<string, number> = {
-  expired: 0, missing: 1, soon: 2, ok: 3, none: 4,
+  expired: 0, missing: 1, soon: 2, ok: 3, not_announced: 4, none: 4,
 }

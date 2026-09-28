@@ -11,7 +11,7 @@ import threading
 from pathlib import Path
 
 # 当前 Schema 版本（每次 schema 变更递增）
-SCHEMA_VERSION = 18
+SCHEMA_VERSION = 19
 
 # 线程本地存储 —— 每个线程持有自己的连接
 _local = threading.local()
@@ -721,7 +721,8 @@ def _migrate_v16(conn: sqlite3.Connection) -> None:
             source         TEXT,               -- api（Cisco EoX）| manual
             fetched_at     TEXT,
             updated_by     TEXT,
-            note           TEXT
+            note           TEXT,
+            not_announced  INTEGER NOT NULL DEFAULT 0  -- 1 = 已核实厂商尚未发布 EoL（v19）
         );
 
         CREATE TABLE IF NOT EXISTS device_lifecycle (
@@ -868,6 +869,21 @@ def _v18_backfill_member_rows(conn: sqlite3.Connection) -> None:
                  location or "", last_synced or ""))
 
 
+def _migrate_v19(conn: sqlite3.Connection) -> None:
+    """Schema v19: 型号 EoL「未发布」状态 —— 与「未登记」分开（2026-09-28）。
+
+    「已核实厂商尚未发布 EoL」是一个明确结论（Aruba 无公开数据源；Cisco 部分机型
+    也确实未公告），与"我们还没查"（未登记 → 审计报「待查」）是两个概念。
+    审计与页面据此区分：未发布 = 有依据，不报待查。
+
+    老库升级测试会造只含单表的最小桩 —— 逐表判存在再动。
+    """
+    if _table_exists(conn, "eol_models"):
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(eol_models)")}
+        if "not_announced" not in cols:
+            conn.execute("ALTER TABLE eol_models ADD COLUMN not_announced INTEGER NOT NULL DEFAULT 0")
+
+
 # 迁移注册表
 _MIGRATIONS = {
     1: _migrate_v1,
@@ -888,4 +904,5 @@ _MIGRATIONS = {
     16: _migrate_v16,
     17: _migrate_v17,
     18: _migrate_v18,
+    19: _migrate_v19,
 }

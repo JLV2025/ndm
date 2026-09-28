@@ -95,7 +95,8 @@ python config/manager.py
 - **凭据值绝不外发**：发给 LLM 的文本（日志分析、专家简报）必须先过 `backend/utils/redact.py`
 - 设备目录名优先用 `show version` 里的序列号；堆叠按物理成员逐台建档
 - **生命周期三色判定的唯一来源是 `backend/services/lifecycle_status.py`**（维保 2 个月 / EoS·EoL
-  6 个月，按日历月）；前端只做「状态 → 颜色」（`frontend/src/shared/constants.ts`），不重复判一次
+  6 个月，按日历月；**「未发布」= 已核实厂商尚未公告，是与「未登记」分开的独立状态**，不报待查）；
+  前端只做「状态 → 颜色」（`frontend/src/shared/constants.ts`），不重复判一次
 - 采集时自动跑配置校验与性能分析；采集后自动跑审计（去抖）
 - 改 schema 要加 `_migrate_vN` 并升 `SCHEMA_VERSION`；服务只在 `init_db()`（启动）时迁移
 

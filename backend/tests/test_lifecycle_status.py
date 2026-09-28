@@ -64,3 +64,16 @@ def test_eol_取最严重():
 def test_eol_全未登记为灰():
     assert eol_status("", "", TODAY) == "none"
     assert eol_status("N/A", "", TODAY) == "none"
+
+
+def test_eol_未发布是独立状态():
+    """已核实厂商尚未发布 EoL → not_announced（中性），与 none（未登记）分开"""
+    assert eol_status("", "", TODAY, not_announced=True) == "not_announced"
+    assert eol_status("N/A", "", TODAY, not_announced=True) == "not_announced"
+    assert eol_status("", "", TODAY) == "none"          # 默认参数不改变旧行为
+
+
+def test_eol_有日期时以日期为准():
+    """「未发布」标记不掩盖已登记的公告日期（DAL 会清日期，这里防手写脏数据）"""
+    assert eol_status("2026-12-01", "", TODAY, not_announced=True) == "soon"
+    assert eol_status("2026-01-01", "", TODAY, not_announced=True) == "expired"

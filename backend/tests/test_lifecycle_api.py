@@ -206,7 +206,8 @@ def test_物理清单_每行带三色状态(phys_conn):
     u = rows["UCDD1SWI01"]                        # 单机：展示名 = 存储名，EoS 已过 → 红
     assert u["display_name"] == "UCDD1SWI01" and u["device"] == "UCDD1SWI01"
     assert u["warranty_status"] == "missing"
-    assert u["eol"] == {"end_of_sale": PAST, "end_of_support": "", "status": "expired"}
+    assert u["eol"] == {"end_of_sale": PAST, "end_of_support": "", "status": "expired",
+                        "not_announced": False}
 
     s = rows["SHAD1SWI02"]                        # ≤2 月橙；EoS 在 6 个月内橙
     assert s["warranty_status"] == "soon"
@@ -248,7 +249,7 @@ def test_型号EoL改动同步所有同型号行(phys_conn):
 
     rows = {r["name"]: r for r in call(lc.lifecycle_physical())["devices"]}
     assert rows["SZXD1SWI01-1"]["eol"] == {"end_of_sale": PAST, "end_of_support": FAR,
-                                           "status": "expired"}
+                                           "status": "expired", "not_announced": False}
     assert rows["SZXD1SWI01-2"]["eol"]["status"] == "expired"
 
 
@@ -285,3 +286,26 @@ def test_型号含斜杠_经HTTP路由可保存(phys_conn):
 def test_型号经HTTP路由_普通型号照常(phys_conn):
     r = _http_client().get("/api/lifecycle/model", params={"model": "JL659A"})
     assert r.status_code == 200 and r.json()["model"]["end_of_sale"] == PAST
+
+
+# ------------------------------ 型号 EoL「未发布」状态（2026-09-28）
+# 「已核实厂商尚未发布 EoL」与「未登记」是两个概念：前者是明确结论（不报待查），
+# 后者是数据缺口。两个状态互斥 —— 标未发布会清日期，回填日期会撤销标记。
+
+def test_型号未发布_保存回读与物理清单状态(phys_conn):
+    call(lc.save_model_eol("C9500-24Y4C", lc.ModelEolUpdate(not_announced=True, updated_by="张工")))
+    row = call(lc.get_model_registered_eol("C9500-24Y4C"))["model"]
+    assert row["not_announced"] in (True, 1)
+    assert row["end_of_sale"] == "" and row["end_of_support"] == ""   # 标记即清日期
+
+    rows = {r["name"]: r for r in call(lc.lifecycle_physical())["devices"]}
+    assert rows["SZXD1SWI01-1"]["eol"]["not_announced"] in (True, 1)
+    assert rows["SZXD1SWI01-1"]["eol"]["status"] == "not_announced"
+
+
+def test_型号回填日期时撤销未发布(phys_conn):
+    call(lc.save_model_eol("JL659A", lc.ModelEolUpdate(not_announced=True)))
+    call(lc.save_model_eol("JL659A", lc.ModelEolUpdate(end_of_sale=PAST, end_of_support=FAR)))
+    row = call(lc.get_model_registered_eol("JL659A"))["model"]
+    assert not row["not_announced"]
+    assert row["end_of_sale"] == PAST and row["end_of_support"] == FAR

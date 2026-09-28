@@ -145,8 +145,10 @@ def build_network_prompt(data: dict) -> str:
             lines.append(f"- {arrow} {abs(r['delta'])} 台：{r.get('title')}（{r.get('rule_id')}）")
     if data.get("lifecycle_unknown"):
         lines += ["", "## 数据说明",
-                  f"- 有 {data['lifecycle_unknown']} 台设备尚未登记生命周期信息（型号 EoL / 保修期），"
-                  f"时效风险这块的结论**不完整**"]
+                  f"- 有 {data['lifecycle_unknown']} 台设备**未登记**型号 EoL 或保修期"
+                  f"（厂商尚未发布 EoL 的型号已按「未发布」标记，**不计入**未登记），"
+                  f"时效结论仅在这些设备上不完整",
+                  "- 不要因为有未登记项，就笼统下'无法判断生命周期 / 无法纳入时效排序'的结论"]
     lines += ["", "请写 4–6 段：整体态势 / 本期变化 / 建议关注的三件事 / 数据可信度说明。"]
     return "\n".join(lines)
 

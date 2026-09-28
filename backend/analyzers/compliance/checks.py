@@ -356,6 +356,10 @@ def check_lifecycle_unknown(dev: Device, rule: dict, std: dict) -> list[dict]:
       · 型号 EoL 与保修期都缺 → 待查（这台的时效风险完全未知）
       · 只缺一项 → 待查（列出缺的那项）
       · 都有但最近核实时间超过 stale_days → 待查（两年前抄的日期不能一直冒充"已确认"）
+
+    **「未发布」不算缺**（2026-09-28）：型号 EoL 标记了 `not_announced`
+    （已核实厂商尚未发布）→ EoL 维度有依据。注意**不采用**"保修在保兜底"——
+    保修在保但 EoL 未核实，仍应报待查去核实（两个概念，不互相顶替）。
     """
     params = rule.get("params") or {}
     try:
@@ -366,13 +370,15 @@ def check_lifecycle_unknown(dev: Device, rule: dict, std: dict) -> list[dict]:
     life = _lifecycle(dev)
     eol_rows = life.get("model_eol") or []
     serials = _warranty_rows(life)
-    has_eol = any(e.get("end_of_sale") or e.get("end_of_support") for e in eol_rows)
+    has_eol = (any(e.get("end_of_sale") or e.get("end_of_support") for e in eol_rows)
+               or any(e.get("not_announced") for e in eol_rows))
     has_warranty = any(s.get("warranty_end") for s in serials)
 
     missing = [name for name, ok in (("型号 EoL", has_eol), ("保修期", has_warranty)) if not ok]
     if missing:
         detail = ("尚未登记：" + "、".join(missing)
-                  + "。请在设备详情页「生命周期」中登记（Aruba 手工；Cisco 配好 API 凭据后可自动刷新）")
+                  + "。请在设备详情页「生命周期」中登记（厂商尚未发布 EoL 的型号可标记「未发布」；"
+                    "Cisco 配好 API 凭据后可自动刷新）")
         if not life.get("models"):
             detail += "；当前连型号都没采到"
         return [make_finding(rule, [], detail)]

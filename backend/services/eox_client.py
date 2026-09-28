@@ -104,8 +104,9 @@ def lookup_product_ids(product_ids: list[str], session=None, timeout: int = 30) 
 def refresh_models(conn, models: list[str], *, force: bool = False) -> dict:
     """查 Cisco EoX 并写库。返回 {updated, skipped_manual, not_announced, errors}。
 
-    - **查不到 / 未公告不算错误**（大多数在役设备本来就没公告），也不写库
-      —— 免得把"没公告"存成一条空记录，让"未登记"和"已确认未公告"分不清
+    - **查不到 / 未公告不算错误**（大多数在役设备本来就没公告），并**落一条「未发布」记录**
+      —— 「未发布」（已核实厂商尚未公告）与「未登记」（我们还没查）是两个概念：
+      前者审计不报「待查」。将来厂商真公告了，下一次刷新以同源覆盖自动升级为日期
     - 命中手工登记的行时跳过（除非 force），与 DAL 的手工保护一致
     """
     from storage import lifecycle_dal as dal
@@ -122,7 +123,13 @@ def refresh_models(conn, models: list[str], *, force: bool = False) -> dict:
     for model in models:
         records = found.get(model) or []
         if not records:
-            result["not_announced"].append(model)
+            try:
+                written = dal.upsert_model_eol(conn, model, source="api", force=force,
+                                               not_announced=True)
+            except ValueError as e:
+                result["errors"].append(f"{model}: {e}")
+                continue
+            (result["not_announced"] if written else result["skipped_manual"]).append(model)
             continue
         # 取最新一条公告（同一 PID 多条时，公告日期最新者为准）
         rec = sorted(records, key=lambda r: r.get("announcement") or "", reverse=True)[0]

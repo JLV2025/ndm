@@ -263,10 +263,10 @@ const Lifecycle: React.FC = () => {
                       </Button>
                     </TableCell>
                     <TableCell sx={{ fontSize: '0.72rem', color: STATUS_COLOR[r.eol.status] }}>
-                      {r.eol.end_of_sale || '—'}
+                      {r.eol.end_of_sale || (r.eol.not_announced ? t('lifecycle.notAnnounced') : '—')}
                     </TableCell>
                     <TableCell sx={{ fontSize: '0.72rem', color: STATUS_COLOR[r.eol.status] }}>
-                      {r.eol.end_of_support || '—'}
+                      {r.eol.end_of_support || (r.eol.not_announced ? t('lifecycle.notAnnounced') : '—')}
                     </TableCell>
                     <TableCell sx={{ fontSize: '0.72rem' }}>{r.warranty_end || '—'}</TableCell>
                     <TableCell><StatusDot status={r.warranty_status} /></TableCell>

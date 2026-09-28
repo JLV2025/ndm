@@ -49,12 +49,21 @@ def warranty_status(warranty_end: str, note: str, today: date | None = None) -> 
     return "missing"
 
 
-def eol_status(end_of_sale: str, end_of_support: str, today: date | None = None) -> str:
-    """EoS/EoL 状态：两日期分别判定后取最严重（expired > soon > ok > none）。"""
+def eol_status(end_of_sale: str, end_of_support: str, today: date | None = None,
+               not_announced: bool = False) -> str:
+    """EoS/EoL 状态：两日期分别判定后取最严重（expired > soon > ok > none/not_announced）。
+
+    **未发布 ≠ 未登记**（2026-09-28）：`not_announced=True` 表示"已核实厂商尚未发布
+    EoL"——一个明确结论，返回独立状态 `not_announced`（中性色），审计不报「待查」；
+    `none` 才表示"我们还没查"。有日期时以日期为准（标记不掩盖公告）。
+    """
     today = today or date.today()
-    ranks = {"expired": 3, "soon": 2, "ok": 1, "none": 0}
+    ranks = {"expired": 3, "soon": 2, "ok": 1, "not_announced": 0, "none": 0}
     results = []
     for raw in (end_of_sale, end_of_support):
         end = _parse(raw)
-        results.append(_trend(end, today, EOL_SOON_MONTHS) if end else "none")
+        if end:
+            results.append(_trend(end, today, EOL_SOON_MONTHS))
+        else:
+            results.append("not_announced" if not_announced else "none")
     return max(results, key=lambda s: ranks[s])

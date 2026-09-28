@@ -1,12 +1,12 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-09-22T09:18:17.756Z
-> Files: 9 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-09-28T01:50:13.085Z
+> Files: 29 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ./
 
-- `CLAUDE.md` — OpenWolf (~1878 tok)
-- `README.md` — Project documentation (~3372 tok)
+- `CLAUDE.md` — OpenWolf (~1889 tok)
+- `README.md` — Project documentation (~3405 tok)
 
 ## .claude/
 
@@ -41,10 +41,11 @@
 
 ## backend/analyzers/compliance/
 
+- `checks.py` — 内置判定器 —— 规则通过 `check` 名 + `params` 引用这里面的函数。 (~6504 tok)
 
 ## backend/api/
 
-- `lifecycle.py` — 设备生命周期 API —— EoL 与保修期的登记、批量导入、刷新与概况。 (~1809 tok)
+- `lifecycle.py` — 设备生命周期 API —— EoL 与保修期的登记、批量导入、刷新与概况。 (~1899 tok)
 
 ## backend/collectors/
 
@@ -57,13 +58,22 @@
 
 ## backend/services/
 
+- `audit_briefing.py` — AI 专家简报 —— 让 AI 把**确定性审计结论**讲成人话。 (~3099 tok)
+- `eox_client.py` — Cisco EoX 客户端 —— 按型号批量查生命周期（停止销售 / 停止支持）。 (~1613 tok)
+- `lifecycle_status.py` — 生命周期三色判定 —— 唯一实现（spec 第十三节） (~645 tok)
 
 ## backend/storage/
 
+- `database.py` — init_db, get_connection, close_connection (~9624 tok)
+- `lifecycle_dal.py` — 设备生命周期数据访问 —— EoL 型号缓存 + 逐序列号保修登记。 (~3970 tok)
 
 ## backend/tests/
 
-- `test_lifecycle_api.py` — 生命周期 API 端点测试 —— 临时库直接调端点函数（HTTP 层之下）。 (~3449 tok)
+- `test_eox_client.py` — Cisco EoX 客户端测试 —— mock HTTP（凭据到位前无法实盘验证，如实标注）。 (~1598 tok)
+- `test_lifecycle_api.py` — 生命周期 API 端点测试 —— 临时库直接调端点函数（HTTP 层之下）。 (~3774 tok)
+- `test_lifecycle_checks.py` — 生命周期判定器与「集体性折叠」测试。 (~2784 tok)
+- `test_lifecycle_status.py` — 三色状态判定测试（spec 第十三节：绿在保 / 橙临近 / 红出保） (~763 tok)
+- `test_migration_v18.py` — v18/v19 迁移测试：设备身份模型（kind + 物理成员行）+ EoL「未发布」列 (~1341 tok)
 
 ## backend/utils/
 
@@ -73,6 +83,7 @@
 
 ## config/audit/
 
+- `org-convention.yaml` — NDM 配置审计 —— 组织惯例层（我们自己的使用习惯） (~1393 tok)
 
 ## data/
 
@@ -98,6 +109,8 @@
 
 ## frontend/src/components/
 
+- `LifecycleCard.tsx` — 状态 → 芯片配色（与 STATUS_COLOR 同一语义：ok 绿 / soon 橙 / expired 红 / none 灰） (~3790 tok)
+- `LifecycleDialogs.tsx` — 生命周期对话框 —— 详情页卡片与生命周期页**共用**（两处写同一 API）。 (~1908 tok)
 
 ## frontend/src/components/devices/
 
@@ -107,11 +120,12 @@
 
 ## frontend/src/i18n/
 
-- `en.ts` — Declares en (~10242 tok)
-- `zh.ts` — Declares zh (~7690 tok)
+- `en.ts` — Declares en (~10256 tok)
+- `zh.ts` — Declares zh (~7704 tok)
 
 ## frontend/src/pages/
 
+- `Lifecycle.tsx` — 生命周期页 —— 全部物理设备（堆叠成员逐台 + 单机）一行一台。 (~4873 tok)
 
 ## frontend/src/services/
 
@@ -119,12 +133,14 @@
 
 ## frontend/src/shared/
 
+- `constants.ts` — 全局共享常量 — 设备颜色、图例、端点前缀 (~1816 tok)
 
 ## frontend/src/test/
 
 
 ## frontend/src/types/
 
+- `index.ts` — 离线物理设备档案（device_members 表） (~3316 tok)
 
 ## tests/
 

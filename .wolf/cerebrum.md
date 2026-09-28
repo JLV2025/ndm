@@ -36,6 +36,8 @@
 - 同数据多消费方同口径同改：config_diff（告警+审计）、版本不一致（报告+anomaly）、`_envelope`+`runner` 两条路径都要接线。
 - OneDrive 占位文件先 `cp` 到本地再给 Python 处理。
 - 验证生产用**只读**：`sqlite3 file:...?mode=ro`、`curl GET`。
+- **库是 WAL 模式**：验证用"生产库副本"时必须走 SQLite **在线备份 API**（`src.backup(dst)`）取一致性快照 —— 直接拷 `.db` 文件会漏掉 `-wal` 里已提交的数据（2026-09-28 栽过：拷贝里看不到刚写的 12 行，误以为修复无效）。
+- 检查含中文的内容（审计原文、名单、狼记）一律**写进临时文件再用 Read 工具看**，绝不打到 GBK 控制台 —— print 中文输出同样触发 0 字节怪文件（bug-151 第 13 次）。
 
 ## User Preferences
 - 编辑字段放**编辑弹窗**（不放页面工具栏）；可点入口要显式（图标/下划线/tooltip）。
@@ -60,6 +62,7 @@
 - 身份模型：`kind`(stack/standalone/member) + 成员行（`stack_name`+`member_no`，name 物化）；否决布尔列与全量重构（spec `docs/superpowers/specs/2026-09-22-device-identity-design.md`）；物理名唯一实现 `utils/device_identity.py`。
 - 硬件变更：指纹 (platform, 型号集, SN 集, 成员数, slots) diff；成员级自动+留痕，整机级只记录；**意图不自动化**。
 - 三色判定 `services/lifecycle_status.py`；颜色 `shared/constants.ts::STATUS_COLOR`；共用对话框 `components/LifecycleDialogs.tsx`。
+- 生命周期 EoL **三态**（2026-09-28 用户定案「未发布与未登记是两个概念」）：**有日期 / 未发布 / 未登记**。已核实厂商未公告 = 明确结论（不报待查），未登记才是缺口。**不采用"保修在保兜底 EoL"**（保修是合同日期、EoL 是型号事实；保修按管理体记账，与型号级冲突）。落地：`eol_models.not_announced`（v19）、Cisco EoX"无公告"自动落此状态、型号编辑弹窗手工勾选（**Cisco 与 Aruba 都有**）、判定走 `eol_status(..., not_announced=)`、待查判定 `has_eol = 有日期 or 未发布`。
 - 生命周期双轨：Cisco EoX API（凭据未到位，手工兜底）+ Aruba 手工（无公开 API）；保修手工是主路径（SN2INFO 仅 SNTC/PSS）；数据进 DB（v16 两表，`source=api|manual`，manual 不被覆盖）。
 - 审计移植 netstd 引擎；采纳《AUTOMATION-Cisco》输出契约、不采纳其 Ansible 实现；一期不扩标准源。
 - 规则文件用 ruamel.yaml（`indent 2/4/2` + `width=4096` + `preserve_quotes`；跨行 why 用 `>-`）。
@@ -123,7 +126,9 @@
 ## 当前状态（2026-09-22）
 - **发布 2.9.22**：版本号 6 处同步（VERSION / start.bat / package.json / README 徽章 / 使用文档页头+页脚）；
   README 与 CLAUDE.md 已同步身份模型、生命周期页与三色判定唯一来源。
-- 版本 **2.9.22**；schema **v18**；测试 **617 全绿**；dist 已入库。
+- 版本 **2.9.22**；schema **v19**；测试 **622 全绿**；dist 已入库。
+- **EoL 三态**（2026-09-28）：Aruba 12 个型号已批量标记「未发布」，全网「生命周期待查」25 → **7 台**
+  （余 5 台 Cisco 待标记 + PVGD1SWI03/04 缺保修）。审计简报话术已同步（未登记才计入缺口）。
 - 生产库 61 行（12 stack / 24 standalone / 25 member）→ 物理 **49 台**。
 - 使用文档：**中英章节编号已全量修正**（此前中文子标题号整体错位，如 17 章下挂 15.1）；已补
   「批量执行」「设备生命周期」两章中英各一（编号 15/16 与 33/34，其余整段顺延）；数据存储章节

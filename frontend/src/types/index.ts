@@ -290,6 +290,7 @@ export interface LifecycleModelEol {
   fetched_at?: string
   updated_by?: string
   note?: string
+  not_announced?: boolean    // 已核实厂商尚未发布 EoL（与"未登记"分开的独立状态；与日期互斥）
   status?: LifecycleStatus   // EoS/EoL 两日期取最严重（后端装配）
 }
 
@@ -318,7 +319,8 @@ export interface PhysicalLifecycleRow {
   source: string
   verified_at: string
   warranty_status: LifecycleStatus
-  eol: { end_of_sale: string; end_of_support: string; status: LifecycleStatus }
+  eol: { end_of_sale: string; end_of_support: string; status: LifecycleStatus
+         not_announced?: boolean }
 }
 
 export interface DeviceLifecycle {

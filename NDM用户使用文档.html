@@ -1078,7 +1078,7 @@ data/
 </ul>
 
 <h3>32.4 设备生命周期</h3>
-<p class="note">生命周期已有专页，见 <strong>34. 设备生命周期</strong>。审计中的表现：已公告 EoL / 保修过期 &rarr; <strong>风险提示</strong>；尚未登记 &rarr; <strong>需人工判断</strong>（「待查」，多台折叠成一条）。</p>
+<p class="note">生命周期已有专页，见 <strong>34. 设备生命周期</strong>。审计中的表现：已公告 EoL / 保修过期 &rarr; <strong>风险提示</strong>；尚未登记 &rarr; <strong>需人工判断</strong>（「待查」，多台折叠成一条）。已核实<strong>厂商尚未发布 EoL</strong> 的型号标记「未发布」后视为有依据，<strong>不算未登记</strong>、不报待查。</p>
 
 <h3>32.5 AI 专家简报</h3>
 <ul>
@@ -1130,9 +1130,10 @@ EoS / EoL 日期、维保到期与三色状态一目了然。</p>
 <ul>
   <li><strong>绿</strong> —— 在保；EoS / EoL 距今超过 6 个月</li>
   <li><strong>橙</strong> —— 维保 2 个月内到期、或 EoS / EoL 6 个月内；以及<strong>未登记</strong>
-      （没填日期按「待查」算，绝不当成"没问题"）</li>
+      （没填日期按「待查」算，绝不当成"没问题"；已标「未发布」的除外）</li>
   <li><strong>红</strong> —— 已过保 / 已停止支持；没填日期且备注为 <code>Unavailable</code>（厂商查询查无此机）
       也按出保处理</li>
+  <li><strong>未发布</strong> —— 已核实「厂商尚未公告 EoL」（Aruba 无公开数据源；部分 Cisco 机型亦然）：日期列显示「未发布」、中性色 —— 这是明确结论，与「未登记」分开</li>
   <li>日期按<strong>日历月</strong>判定；EoS / EoL 取两个日期里更严重的一个</li>
 </ul>
 
@@ -1140,7 +1141,7 @@ EoS / EoL 日期、维保到期与三色状态一目了然。</p>
 <ul>
   <li><strong>维保</strong> —— 行尾铅笔：到期日、备注与核实人（只写该序列号这一行）</li>
   <li><strong>型号 EoL</strong> —— 点型号单元格：停止销售 / 停止支持 / 公告 / 备注。它是<strong>型号级</strong>属性 ——
-      改一次，所有用该型号的设备同步更新</li>
+      改一次，所有用该型号的设备同步更新；厂商尚未发布 EoL 的，勾选「<strong>厂商尚未发布 EoL（已核实）</strong>」（勾上即禁用日期框）</li>
   <li><strong>批量导入</strong>：把厂商保修查询结果整段粘贴（每行 <code>序列号,到期日,备注</code>）；
       配好凭据后「<strong>刷新 EoL</strong>」自动拉取 Cisco EoX</li>
 </ul>

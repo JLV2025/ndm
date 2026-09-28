@@ -123,7 +123,7 @@ const LifecycleCard: React.FC<{ deviceName: string }> = ({ deviceName }) => {
                       <TableCell sx={{ fontSize: '0.72rem', py: 0.4 }}>{m.model}</TableCell>
                       <TableCell sx={{ py: 0.4 }}>
                         <Chip size="small"
-                          label={announced ? t('lifecycle.announced') : (m.source ? t('lifecycle.notAnnounced') : t('lifecycle.notRegistered'))}
+                          label={announced ? t('lifecycle.announced') : (m.not_announced ? t('lifecycle.notAnnounced') : t('lifecycle.notRegistered'))}
                           sx={{ height: 18, fontSize: '0.58rem', bgcolor: chip.bg, color: chip.text }} />
                         {m.source && (
                           <Chip size="small" label={m.source === 'api' ? t('lifecycle.sourceApi') : t('lifecycle.sourceManual')}

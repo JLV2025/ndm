@@ -1,4 +1,4 @@
-"""v18 迁移测试：设备身份模型（kind + 物理成员行）"""
+"""v18/v19 迁移测试：设备身份模型（kind + 物理成员行）+ EoL「未发布」列"""
 import sqlite3
 
 import pytest
@@ -22,8 +22,9 @@ def test_全新库包含身份列(tmp_path, restore_db_path):
     db_path = db.init_db(str(tmp_path))
     conn = sqlite3.connect(db_path)
 
-    assert db.SCHEMA_VERSION == 18
+    assert db.SCHEMA_VERSION == 19
     assert {"kind", "stack_name", "member_no"} <= table_columns(conn, "devices")
+    assert "not_announced" in table_columns(conn, "eol_models")   # v19：EoL「未发布」状态
     assert "member_no" in table_columns(conn, "port_snapshots")
     assert "status" in table_columns(conn, "device_members")
     assert {"device_id", "detected_at", "kind", "detail", "note", "annotated_by"} \
@@ -42,11 +43,11 @@ def test_回填_堆叠展开成员行_单机不展开(tmp_path, restore_db_path)
     conn.execute("""INSERT INTO devices (name, ip, type, platform, serial_number, model, version)
                     VALUES ('TESTD1SWI02', '10.0.0.2', 'cisco_ios', 'cisco_ios',
                             'SN3', 'WS-C2960X', '15.2(4)E8')""")
-    conn.execute("DELETE FROM schema_version WHERE version = 18")
+    conn.execute("DELETE FROM schema_version WHERE version >= 18")   # MAX=17 → v18 重跑
     conn.commit()
     conn.close()
 
-    db.init_db(str(tmp_path))          # 触发 v18
+    db.init_db(str(tmp_path))          # 触发 v18 + v19
     conn = sqlite3.connect(db_path)
 
     cols = ["kind", "stack_name", "member_no", "serial_number", "version"]

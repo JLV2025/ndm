@@ -139,7 +139,9 @@ def test_刷新写库且未公告不写(creds, conn, monkeypatch):
     assert res["updated"] == ["C9500-48Y4C"] and res["not_announced"] == ["JL659A"]
     row = dal.get_model_eol(conn, "C9500-48Y4C")
     assert row["source"] == "api" and row["end_of_support"] == "2030-07-31"
-    assert dal.get_model_eol(conn, "JL659A") is None      # 未公告 = 不写（保持"未登记"语义）
+    jl = dal.get_model_eol(conn, "JL659A")                 # 未公告 → 落「未发布」记录（不再丢信号）
+    assert jl and jl["not_announced"] in (True, 1)
+    assert not jl["end_of_sale"] and not jl["end_of_support"]
 
 
 def test_刷新不覆盖手工登记(creds, conn, monkeypatch):

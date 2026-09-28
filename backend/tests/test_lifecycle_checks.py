@@ -221,3 +221,20 @@ def test_真实规则库加载三条生命周期规则():
     assert ids["ops_lifecycle_unknown"]["level"] == "需人工判断"
     assert ids["ops_eol_announced"]["level"] == "风险提示"
     assert ids["ops_warranty_expired"]["params"]["warn_days"] == 90
+
+
+def test_型号未发布不算未登记():
+    """核心口径（2026-09-28）：型号 EoL「未发布」（已核实厂商尚未公告）与「未登记」是两个状态 ——
+    标了未发布 = EoL 维度有依据，不再报待查；没标则照旧报（提示去核实或标记）。
+    注意：**不采用**"保修在保兜底"——保修在保但 EoL 未核实，仍应待查去核实。"""
+    r = rule()
+    serials = [{"serial": "S1", "warranty_end": "2030-01-01", "verified_at": "2026-09-01"}]
+
+    unmarked = live(models=["JL659A"], serials=serials)
+    res = engine.analyze("BJQD1SWI01", CONFIG, make_std([r]), lifecycle=unmarked)
+    assert "尚未登记：型号 EoL" in res["findings"][0]["current"]
+
+    marked = live(models=["JL659A"], serials=serials, model_eol=[
+        {"model": "JL659A", "not_announced": 1, "end_of_sale": "", "end_of_support": "",
+         "fetched_at": "2026-09-01"}])
+    assert engine.analyze("BJQD1SWI01", CONFIG, make_std([r]), lifecycle=marked)["findings"] == []

@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import {
-  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField, Typography,
+  Alert, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle,
+  FormControlLabel, TextField, Typography,
 } from '@mui/material'
 import { lifecycleApi } from '../services/api'
 import { httpDetail } from './AuditExceptionDialog'
@@ -26,14 +27,18 @@ export const ModelEolDialog: React.FC<{
   const [bulletin, setBulletin] = useState(model.bulletin || '')
   const [bulletinUrl, setBulletinUrl] = useState(model.bulletin_url || '')
   const [note, setNote] = useState(model.note || '')
+  // 「未发布」（已核实厂商尚未公告）与「未登记」是两个概念：勾上 = 明确结论，审计不再报待查
+  const [notAnnounced, setNotAnnounced] = useState(!!model.not_announced)
   const [error, setError] = useState('')
 
   const save = async () => {
     try {
       await lifecycleApi.saveModel(model.model, {
-        description: model.description || '', end_of_sale: endOfSale,
-        end_of_support: endOfSupport, announcement: model.announcement || '',
-        bulletin, bulletin_url: bulletinUrl, note,
+        description: model.description || '',
+        end_of_sale: notAnnounced ? '' : endOfSale,
+        end_of_support: notAnnounced ? '' : endOfSupport,
+        announcement: notAnnounced ? '' : (model.announcement || ''),
+        bulletin, bulletin_url: bulletinUrl, note, not_announced: notAnnounced,
       })
       onSaved()
     } catch (e) {
@@ -46,9 +51,16 @@ export const ModelEolDialog: React.FC<{
       <DialogTitle sx={{ fontSize: '0.92rem' }}>{model.model}</DialogTitle>
       <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, pt: '8px !important' }}>
         <Typography variant="caption" color="text.secondary">{t('lifecycle.modelHint')}</Typography>
+        <FormControlLabel
+          control={<Checkbox size="small" checked={notAnnounced}
+            onChange={(e) => setNotAnnounced(e.target.checked)} />}
+          label={<Typography variant="caption">{t('lifecycle.notAnnouncedCheck')}</Typography>}
+          sx={{ mr: 0 }} />
         <TextField size="small" type="date" label={t('lifecycle.endOfSale')} value={endOfSale}
+          disabled={notAnnounced}
           onChange={(e) => setEndOfSale(e.target.value)} InputLabelProps={{ shrink: true }} />
         <TextField size="small" type="date" label={t('lifecycle.endOfSupport')} value={endOfSupport}
+          disabled={notAnnounced}
           onChange={(e) => setEndOfSupport(e.target.value)} InputLabelProps={{ shrink: true }} />
         <TextField size="small" label={t('lifecycle.bulletin')} value={bulletin}
           onChange={(e) => setBulletin(e.target.value)} />
