@@ -114,6 +114,7 @@
 - CUI 线索：25/36 台登录横幅自称可能含 CUI → 待合规口确认（NIST/CMMC/等保）。
 
 ### 前端与编排
+- 选择联动（bug-300）：凡按当前选中项加载的面板，必须让加载 effect 依赖它（或整块条件渲染）——查看器审计模式曾缺这条依赖，切设备后**静默显示旧设备的配置**（config/指纹/周次全旧）。修的约定：**面板永不显示别的设备的数据**（信封自带 device 字段做归属守卫，不一致就重跑）。
 - 批量收集进度用**步骤级加权** `sum(progress)/total`（React 18 批处理会让 N=2 卡死）；SSE 在 Vite 代理不可靠 → **800ms 轮询**；`setBatchStatus` 要 spread 保留字段；`_set_progress` 传当前 pct。
 - `for` 循环别用 `queue.length`（预计算）；`Promise.all` 必须有 `finally`。
 - Blob 下载延迟 1s revoke（先 appendChild）；CSV 三件套 = BOM + CRLF/RFC4180 + Blob 时机。

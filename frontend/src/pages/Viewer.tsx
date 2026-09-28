@@ -257,6 +257,14 @@ const Viewer: React.FC = () => {
       .finally(() => setAuditLoading(false))
   }, [selectedDevice, t])
 
+  // 审计面板永远不显示别的设备的结果（bug-300）：在审计模式下换设备 → 自动对当前设备重跑。
+  // 还没有任何结果时不自动跑 —— 保留「开始审计」的显式入口（与单机模式"选完设备自动加载"一致）。
+  useEffect(() => {
+    if (!auditMode || !selectedDevice || !auditResult) return
+    if (auditResult.device === selectedDevice) return
+    runAudit()
+  }, [auditMode, selectedDevice, auditResult, runAudit])
+
   const auditLines = useMemo(() => (auditResult?.config || '').split('\n'), [auditResult])
 
   const auditFindings = useMemo(

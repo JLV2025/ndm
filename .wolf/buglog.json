@@ -970,6 +970,25 @@
       "related_bugs": [],
       "occurrences": 1,
       "last_seen": "2026-09-28T11:00:00"
+    },
+    {
+      "id": "bug-300",
+      "timestamp": "2026-09-28T13:10:00",
+      "error_message": "用户反馈：数据查看器在审计模式下切换设备（BJDD1SWI01 → BJQD1SWI01），页面仍显示旧设备的配置，不刷新",
+      "file": "frontend/src/pages/Viewer.tsx",
+      "root_cause": "审计面板渲染 auditResult.config，而 runAudit 只在「开始审计」按钮与登记例外后触发 —— 没有任何 effect 依赖 selectedDevice 去重载/清空审计结果。单机与对比模式的三个 effect 都依赖 selectedDevice（设备一换就重载），审计模式缺这条联动，于是旧设备的 config/指纹/周次一直挂着，且无任何提示",
+      "fix": "新增归属守卫 effect：审计模式下 selectedDevice 与 auditResult.device 不一致 → 自动重跑（信封自带 device 字段做判定）；还没有结果时不自动跑，保留「开始审计」显式入口。浏览器实测：切换后发出新请求 /audit/device/BJQD1SWI01、面板标题与配置指纹同步更新",
+      "tags": [
+        "viewer",
+        "audit-mode",
+        "stale-state",
+        "device-switch",
+        "react-effect",
+        "browser-verification"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-09-28T13:10:00"
     }
   ]
 }

@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-09-28T02:19:39.030Z
-> Files: 28 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-09-28T04:58:55.475Z
+> Files: 29 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ./
 
@@ -129,6 +129,7 @@
 ## frontend/src/pages/
 
 - `Lifecycle.tsx` — 生命周期页 —— 全部物理设备（堆叠成员逐台 + 单机）一行一台。 (~4873 tok)
+- `Viewer.tsx` — 语义颜色常量 — 对应 MUI OLED Dark 主题 (~12959 tok)
 
 ## frontend/src/services/
 
