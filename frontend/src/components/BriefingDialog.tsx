@@ -5,7 +5,8 @@ import {
 } from '@mui/material'
 import { ContentCopy } from '@mui/icons-material'
 import { useI18n } from '../i18n'
-import type { AuditBriefing } from '../types'
+import BriefingTable from './BriefingTable'
+import type { AuditBriefing, BriefingTableSpec } from '../types'
 
 /** 极简 Markdown 渲染：标题行加粗、`- ` 列表、**加粗** —— 不引第三方依赖 */
 const renderInline = (text: string): React.ReactNode[] =>
@@ -14,11 +15,18 @@ const renderInline = (text: string): React.ReactNode[] =>
       ? <b key={i}>{seg.slice(2, -2)}</b>
       : <React.Fragment key={i}>{seg}</React.Fragment>)
 
-const BriefingBody: React.FC<{ text: string }> = ({ text }) => (
+const BriefingBody: React.FC<{ text: string; tables?: Record<string, BriefingTableSpec> }> =
+  ({ text, tables }) => (
   <Box sx={{ fontSize: '0.82rem', lineHeight: 1.75, color: 'text.primary' }}>
     {text.split('\n').map((line, i) => {
       const trimmed = line.trim()
       if (!trimmed) return <Box key={i} sx={{ height: 8 }} />
+      // 表格指令（独占一行）：[table:<id>] → 用引擎数据渲染；未知 id 整行跳过（降级为纯文本）
+      const tableRef = trimmed.match(/^\[table:([a-z_]+)\]$/)
+      if (tableRef) {
+        const spec = tables?.[tableRef[1]]
+        return spec ? <BriefingTable key={i} spec={spec} /> : null
+      }
       if (trimmed.startsWith('#')) {
         return (
           <Typography key={i} variant="subtitle2" sx={{ fontWeight: 700, mt: 1.5, mb: 0.5, fontSize: '0.85rem' }}>
@@ -71,7 +79,7 @@ const BriefingDialog: React.FC<{
         {error && <Alert severity="warning" sx={{ fontSize: '0.78rem' }}>{error}</Alert>}
         {!loading && briefing && (
           <>
-            <BriefingBody text={briefing.briefing} />
+            <BriefingBody text={briefing.briefing} tables={briefing.tables} />
             <Typography variant="caption" color="text.disabled" sx={{ display: 'block', mt: 2, fontSize: '0.62rem' }}>
               {t('briefing.footerNote')}
               {briefing.provider && ` · ${briefing.provider}`}

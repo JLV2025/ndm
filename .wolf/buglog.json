@@ -952,6 +952,24 @@
       "related_bugs": [],
       "occurrences": 1,
       "last_seen": "2026-09-22T17:35:00"
+    },
+    {
+      "id": "bug-299",
+      "timestamp": "2026-09-28T11:00:00",
+      "error_message": "浏览器实测：简报表格把「建议数 487」渲染成「+487」—— 所有正数都被加号",
+      "file": "frontend/src/components/BriefingTable.tsx",
+      "root_cause": "格式化为「变化台数」列设计的正号规则写成了通用规则（typeof cell === 'number' && cell > 0 就加 \"+\"），没限定列名 → 计数列（建议数/例外）也被加了号",
+      "fix": "只在「变化台数」列加正负号，计数列原样渲染；浏览器复验 512 18 — / 487 19 -25（-5%）/ 493 19 +6（+1%）",
+      "tags": [
+        "briefing",
+        "table",
+        "formatting",
+        "frontend",
+        "browser-verification"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-09-28T11:00:00"
     }
   ]
 }

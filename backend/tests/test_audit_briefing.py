@@ -191,9 +191,71 @@ def test_装配全网数据(tmp_path):
         assert data["top_rules"][0]["devices"] == 2
         assert data["collective"][0]["device_count"] == 2             # 台数从标题提取
         assert data["lifecycle_unknown"] == 2
+        # 表格随装配产出（数字全来自引擎）。两次运行都在同一 ISO 周 → 趋势只取该周最后一条，
+        # 不足两周数据 → 不给收敛/恶化榜（不造数）
+        assert set(data["tables"]) == {"trend_total", "trend_by_level"}
+        assert data["tables"]["trend_total"]["columns"] == ["周次", "建议数", "例外", "环比"]
+        assert data["tables"]["trend_total"]["rows"] == [["2026-38", 3, 1, "—"]]
     finally:
         db.close_connection()
         db._db_path = original
+
+
+def test_表格_趋势环比与档位列():
+    """简报表格是**纯函数产出**：AI 只拿目录，数字不过 AI 的手。环比带台数差与百分比。"""
+    series = {"points": [
+        {"week": "2026-37", "total": 512, "exempt": 18,
+         "counts": {"强烈建议": 400, "风险提示": 112}},
+        {"week": "2026-38", "total": 487, "exempt": 19,
+         "counts": {"强烈建议": 380, "风险提示": 107}},
+    ]}
+    tables = briefing.build_tables(series, {"rules": []})
+    tt = tables["trend_total"]
+    assert tt["columns"] == ["周次", "建议数", "例外", "环比"]
+    assert tt["rows"][0] == ["2026-37", 512, 18, "—"]                 # 首周无环比
+    assert tt["rows"][1] == ["2026-38", 487, 19, "-25（-5%）"]
+    bl = tables["trend_by_level"]
+    assert bl["columns"] == ["周次", "风险提示", "强烈建议"]           # 档位按严重度排序
+    assert bl["rows"][1] == ["2026-38", 107, 380]
+    assert "diff_top" not in tables                                    # 没有榜就不给这张表
+
+
+def test_表格_收敛恶化榜():
+    diff = {"from": {"week": "2026-37"}, "to": {"week": "2026-38"},
+            "rules": [{"rule_id": "r1", "title": "缺少 MGMT_ACL", "delta": -8},
+                      {"rule_id": "r2", "title": "明文团体字", "delta": 3}]}
+    tables = briefing.build_tables(
+        {"points": [{"week": "2026-38", "total": 3, "exempt": 0, "counts": {}}]}, diff)
+    dt = tables["diff_top"]
+    assert dt["columns"] == ["规则", "变化台数", "方向"]
+    assert dt["rows"] == [["缺少 MGMT_ACL", -8, "收敛"], ["明文团体字", 3, "恶化"]]
+    assert dt["title"] == "本期收敛 / 恶化（2026-37 → 2026-38）"
+
+
+def test_表格目录进prompt且带纪律句():
+    data = {
+        "run_id": 7, "device_count": 1, "finding_count": 3, "exempt_count": 0,
+        "counts": {}, "by_source": {}, "top_rules": [], "collective": [],
+        "lifecycle_unknown": 0, "diff": None,
+        "tables": {"trend_total": {"title": "近 2 周趋势（每周建议数 / 已批准例外）",
+                                   "columns": ["周次", "建议数", "例外", "环比"],
+                                   "rows": [["2026-38", 487, 19, "-25（-5%）"]]}},
+    }
+    prompt = briefing.build_network_prompt(data)
+    assert "[table:trend_total]" in prompt and "近 2 周趋势" in prompt
+    assert "最多 2 张" in prompt and "不要编造" in prompt
+    assert "[table:diff_top]" not in prompt                            # 目录里没有就不列
+
+    data["tables"] = {}
+    assert "[table:" not in briefing.build_network_prompt(data)        # 没有表格就不开这节
+
+
+def test_简报响应带表格且缺省不炸(monkeypatch):
+    monkeypatch.setattr(briefing, "_call_llm", lambda p, max_tokens=1400: ("正文", "P"))
+    res = briefing.render_network_briefing(
+        {"run_id": 7, "tables": {"trend_total": {"columns": ["周次"], "rows": [["2026-38"]]}}})
+    assert res["tables"]["trend_total"]["columns"] == ["周次"]
+    assert briefing.render_network_briefing({"run_id": 7})["tables"] == {}
 
 
 def test_没有运行记录时可读错误(tmp_path):

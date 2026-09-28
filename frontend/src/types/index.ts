@@ -228,6 +228,15 @@ export interface AuditBriefing {
   scope: 'device' | 'network'
   run_id?: number
   generated_at: string
+  /** 引擎装配的表格（AI 正文里只有 [table:<id>] 指令，渲染靠这份数据；未知 id 整行跳过） */
+  tables?: Record<string, BriefingTableSpec>
+}
+
+/** 简报内嵌表格的数据形状（纯数据，前端只渲染不计算） */
+export interface BriefingTableSpec {
+  title: string
+  columns: string[]
+  rows: (string | number)[][]
 }
 
 /** 单次运行的明细（下钻） */

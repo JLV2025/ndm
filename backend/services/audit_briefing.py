@@ -149,8 +149,72 @@ def build_network_prompt(data: dict) -> str:
                   f"（厂商尚未发布 EoL 的型号已按「未发布」标记，**不计入**未登记），"
                   f"时效结论仅在这些设备上不完整",
                   "- 不要因为有未登记项，就笼统下'无法判断生命周期 / 无法纳入时效排序'的结论"]
+    tables = data.get("tables") or {}
+    if tables:
+        lines += ["", "## 可用表格（界面可渲染）",
+                  "叙述变化时，可在**自己单独一行**插入 `[table:<id>]`（最多 2 张，挑最相关的）。"
+                  "只可用下列 id，不要编造；表格数字由审计引擎生成 —— 不要推算、也不要复述表中没有的数字。"]
+        for tid, spec in tables.items():
+            lines.append(f"- [table:{tid}] {spec.get('title') or tid}"
+                         f"（{len(spec.get('rows') or [])} 行）")
     lines += ["", "请写 4–6 段：整体态势 / 本期变化 / 建议关注的三件事 / 数据可信度说明。"]
     return "\n".join(lines)
+
+
+# ---------------------------------------------------------------- 表格（引擎装配，AI 只拿目录）
+
+# 档位从重到轻（固定顺序保证表列稳定；未知档位排在后面）
+LEVEL_ORDER = ("风险提示", "强烈建议", "改进建议", "可选优化", "需人工判断")
+TABLE_WEEKS = 12                      # 简报表格覆盖的周数
+
+
+def _delta_text(cur: int, prev: int | None) -> str:
+    """环比文案：首周「—」；其余「台数差（百分比）」；上周为 0 时只给台数差。"""
+    if prev is None:
+        return "—"
+    d = cur - prev
+    if not prev:
+        return f"{d:+d}"
+    return f"{d:+d}（{d * 100.0 / prev:+.0f}%）"
+
+
+def build_tables(series: dict, diff: dict, max_diff_rows: int = 8) -> dict:
+    """简报用表格（纯函数）：趋势（含环比）/ 按档位 / 收敛恶化榜。
+
+    **数字不进 AI 的手**：表格由引擎从 audit_runs 聚合产出，prompt 里只给"目录"
+    （id + 标题 + 行数），AI 在叙事里单独一行插 `[table:<id>]`，前端用本数据渲染。
+    口径与「配置审计」页一致（每周取该周最后一次运行）；不足两周数据时不给收敛/恶化榜。
+    """
+    pts = series.get("points") or []
+    if not pts:
+        return {}
+
+    trend_rows = []
+    for i, p in enumerate(pts):
+        prev = pts[i - 1]["total"] if i else None
+        trend_rows.append([p["week"], p["total"], p["exempt"], _delta_text(p["total"], prev)])
+
+    levels = [lv for lv in LEVEL_ORDER if any(lv in (p.get("counts") or {}) for p in pts)]
+    levels += sorted({lv for p in pts for lv in (p.get("counts") or {})} - set(levels))
+
+    tables = {
+        "trend_total": {"title": f"近 {len(pts)} 周趋势（每周建议数 / 已批准例外）",
+                        "columns": ["周次", "建议数", "例外", "环比"],
+                        "rows": trend_rows},
+        "trend_by_level": {"title": "按档位逐周（建议数）",
+                           "columns": ["周次"] + levels,
+                           "rows": [[p["week"]] + [(p.get("counts") or {}).get(lv, 0)
+                                                   for lv in levels] for p in pts]},
+    }
+    rules = (diff or {}).get("rules") or []
+    if rules:
+        tables["diff_top"] = {
+            "title": f"本期收敛 / 恶化（{diff['from']['week']} → {diff['to']['week']}）",
+            "columns": ["规则", "变化台数", "方向"],
+            "rows": [[r["title"], r["delta"], "收敛" if r["delta"] < 0 else "恶化"]
+                     for r in rules[:max_diff_rows]],
+        }
+    return tables
 
 
 # ---------------------------------------------------------------- 数据装配（只读）
@@ -217,13 +281,14 @@ def collect_network_data(db, run_id: int | None = None) -> dict:
                                    if "生命周期" in (c["title"] or "")), 0),
         "diff": None,
     }
-    try:                                  # 榜是加分项，取不到就算了
+    try:                                  # 榜与表格是加分项，取不到就算了（简报照常出）
         from analyzers.compliance import trends
         diff = trends.trend_diff(db)
         if diff.get("rules"):
             data["diff"] = diff
+        data["tables"] = build_tables(trends.trends_series(db, TABLE_WEEKS), diff)
     except Exception:                     # noqa: BLE001
-        pass
+        data["tables"] = {}
     return data
 
 
@@ -248,6 +313,8 @@ def render_network_briefing(data: dict) -> dict:
     text, provider = _call_llm(build_network_prompt(data), max_tokens=1400)
     return {"briefing": text, "provider": provider, "scope": "network",
             "run_id": data["run_id"],
+            # 表格数据随响应回前端（AI 的正文里只有 [table:id] 指令，渲染靠这份数据）
+            "tables": data.get("tables") or {},
             "generated_at": datetime.datetime.now().isoformat(timespec="seconds")}
 
 

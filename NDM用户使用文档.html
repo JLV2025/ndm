@@ -1084,6 +1084,8 @@ data/
 <ul>
   <li>单台（查看器）与全网（配置审计页）两处都能生成</li>
   <li>它只<strong>把引擎的结论讲成人话</strong> —— 提示词里硬性约束不得新增输入中没有的问题、命令或日期</li>
+  <li>全网简报叙述变化时可<strong>内嵌表格</strong>：近 12 周趋势（含<strong>环比</strong>）、按档位、本期收敛/恶化榜 ——
+      表由<strong>审计引擎</strong>生成，AI 只决定放在哪一段（数字不经过 AI；表里没有的 id 自动降级为纯文本）</li>
   <li>发送前凭据值自动打码（<code>backend/utils/redact.py</code>）；配置原文不会外发</li>
 </ul>
 
