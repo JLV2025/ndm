@@ -319,6 +319,78 @@ def test_min_count_flags_below_threshold():
     assert len(none) == 1 and none[0]["current"] == "(未配置)"
 
 
+# ---------------------------------------------------------------- AAA 服务器计数（bug-301）
+
+def test_aaa_server_min_counts_group_style():
+    """bug-301 回归：Cisco 组式写法（aaa group server + server-private）必须被计数。
+    旧 min_count 正则只认命名块写法，而现网 18 台 Cisco 全部用组式 → 15 台假阳性。"""
+    r = rule(id="aaa_cs", check="aaa_server_min", params={"min": 2, "label": "至少两台"})
+    cfg = ("version 15.2\n"
+           "hostname BJQD1RTW01\n"
+           "aaa group server tacacs+ qorvo-tacacs\n"
+           " server-private 10.22.2.204 key 7 XXX\n"
+           " server-private 10.39.2.205 key 7 XXX\n"
+           " server-private 10.205.2.189 key 7 XXX\n")
+    assert engine.analyze("BJQD1RTW01", cfg, make_std([r]))["findings"] == []
+
+
+def test_aaa_server_min_flags_single_server():
+    """低于阈值要报，且明细说「台」不说「条」——报告里给人看的是服务器台数。"""
+    r = rule(id="aaa_cs1", check="aaa_server_min", params={"min": 2, "label": "至少两台"})
+    cfg = ("version 15.2\n"
+           "hostname X\n"
+           "aaa group server tacacs+ G\n"
+           " server-private 10.22.2.204 key 7 XXX\n")
+    f = engine.analyze("BJQD1SWI01", cfg, make_std([r]))["findings"]
+    assert len(f) == 1
+    assert "实际 1 台" in f[0]["detail"] and "至少 2 台" in f[0]["detail"]
+    assert f[0]["lines"] == [4]
+    none = engine.analyze("BJQD1SWI01", "version 15.2\nhostname X\n", make_std([r]))["findings"]
+    assert len(none) == 1 and none[0]["current"] == "(未配置)"
+
+
+def test_aaa_server_min_dedupes_across_styles():
+    """同一台服务器写两遍（全局行 + 组内行，或组内引用命名块）只计一次。"""
+    r = rule(id="aaa_dd", check="aaa_server_min", params={"min": 2, "label": "至少两台"})
+    one_twice = ("ArubaOS-CX\nhostname X\n"
+                 "tacacs-server host 10.137.2.204 key ciphertext AAAA\n"
+                 "aaa group server tacacs qorvo-tacacs\n"
+                 "    server 10.137.2.204\n")
+    f = engine.analyze("BJQD1SWI01", one_twice, make_std([r]))["findings"]
+    assert len(f) == 1 and "实际 1 台" in f[0]["detail"]
+
+    ref = ("version 15.2\nhostname X\n"
+           "tacacs server ISE1\n"
+           " address ipv4 10.22.2.204\n"
+           "aaa group server tacacs+ G\n"
+           " server name ISE1\n")
+    f2 = engine.analyze("BJQD1SWI01", ref, make_std([r]))["findings"]
+    assert len(f2) == 1 and "实际 1 台" in f2[0]["detail"]
+
+    two = ("ArubaOS-CX\nhostname X\n"
+           "tacacs-server host 10.137.2.204 key ciphertext AAAA\n"
+           "tacacs-server host 10.39.2.205 key ciphertext AAAA\n"
+           "aaa group server tacacs qorvo-tacacs\n"
+           "    server 10.137.2.204\n"
+           "    server 10.39.2.205\n")
+    assert engine.analyze("BJQD1SWI01", two, make_std([r]))["findings"] == []
+
+
+def test_aaa_server_min_covers_other_styles():
+    """命名块、老式 host 行等写法不能丢——换判定器是换计数方式，不是换覆盖面。"""
+    r = rule(id="aaa_ov", check="aaa_server_min", params={"min": 2, "label": "至少两台"})
+    named = ("version 15.2\nhostname X\n"
+             "tacacs server ISE1\n"
+             " address ipv4 10.22.2.204\n"
+             "tacacs server ISE2\n"
+             " address ipv4 10.39.2.205\n")
+    assert engine.analyze("BJQD1SWI01", named, make_std([r]))["findings"] == []
+    legacy = ("version 15.2\nhostname X\n"
+              "tacacs-server host 10.1.1.1 key 7 XXX\n"
+              "tacacs-server host 10.1.1.2 key 7 XXX\n")
+    assert engine.analyze("BJQD1SWI01", legacy, make_std([r]))["findings"] == []
+
+
 def test_disabled_rule_is_skipped_but_still_visible():
     """停用的规则不参与判定，但仍在 std["rules"] 里——规则管理页要能看到并重新启用。"""
     on = rule(id="on", check="present_regex", params={"pattern": "never"})
@@ -395,6 +467,31 @@ def test_hq_aaa_rule_catches_local_before_central():
     right = "ArubaOS-CX\nhostname x\naaa authentication login default group qorvo-tacacs local\n"
     assert len(engine.analyze("BJQD1SWI01", wrong, std1)["findings"]) == 1
     assert engine.analyze("BJQD1SWI01", right, std1)["findings"] == []
+
+
+def test_hq_aaa_servers_two_no_false_positive_on_group_style():
+    """bug-301 回归（真实规则库）：Cisco 组式写法不能再报「少于两台」——
+    真实案例 BJQD1RTW01 配了 3 台 server-private，却被旧正则数成「实际 0 条」。"""
+    std = loader.load_standard(use_cache=False)
+    r = next(x for x in std["rules"] if x["id"] == "hq_cs_aaa_servers_two")
+    cfg = ("version 15.2\nhostname BJQD1RTW01\n"
+           "aaa group server tacacs+ qorvo-tacacs\n"
+           " server-private 10.22.2.204 key 7 XXX\n"
+           " server-private 10.39.2.205 key 7 XXX\n"
+           " server-private 10.205.2.189 key 7 XXX\n")
+    assert engine.analyze("BJQD1RTW01", cfg, dict(std, rules=[r]))["findings"] == []
+
+
+def test_hq_cx_aaa_servers_two_counts_group_only_style():
+    """Aruba CX 若只剩组内 server 行（没有全局 host 行）同样不能误报——
+    现行配置两种写法并存，靠全局行通过只是运气。"""
+    std = loader.load_standard(use_cache=False)
+    r = next(x for x in std["rules"] if x["id"] == "hq_cx_aaa_servers_two")
+    cfg = ("ArubaOS-CX\nhostname BJDD1SWI01\n"
+           "aaa group server tacacs qorvo-tacacs\n"
+           "    server 10.137.2.204\n"
+           "    server 10.39.2.205\n")
+    assert engine.analyze("BJDD1SWI01", cfg, dict(std, rules=[r]))["findings"] == []
 
 
 def test_hq_cisco_snmpv3_user_rule_catches_group_without_user():

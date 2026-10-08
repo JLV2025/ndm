@@ -98,6 +98,79 @@ def check_min_count(dev: Device, rule: dict, std: dict) -> list[dict]:
                                 + (f"：{p['label']}" if p.get("label") else ""))]
 
 
+# ---------------------------------------------------------------- AAA 服务器计数
+
+# AAA 服务器的三种定义写法（Cisco IOS/IOS-XE 与 Aruba CX 合并覆盖）：
+#   组式  ：aaa group server tacacs+ <组名> + 组内 server-private <IP>（现网 Cisco 全用它）
+#   命名块：tacacs server <名> / radius server <名> + address ipv4 <IP>（IOS-XE 新式）
+#   老式行：tacacs-server host <IP> / radius-server host <IP>（Cisco 老式 / CX 全局行）
+_AAA_GROUP_RE = re.compile(r"^aaa group server\s+(?:tacacs\+?|radius)\s+\S+", re.I)
+_AAA_MEMBER_RE = re.compile(r"^\s*server(?:-private|\s+name)?\s+(\S+)", re.I)
+_AAA_NAMED_RE = re.compile(r"^(tacacs|radius)\s+server\s+(\S+)", re.I)
+_AAA_HOST_RE = re.compile(r"^(tacacs|radius)-server\s+host\s+(\S+)", re.I)
+_AAA_ADDR_RE = re.compile(r"^\s+address ipv4\s+(\S+)", re.I)
+
+
+def check_aaa_server_min(dev: Device, rule: dict, std: dict) -> list[dict]:
+    """AAA 服务器数量判定 —— 按**服务器身份去重**计数，不是数配置行。
+
+    独立于 min_count（bug-301 的两个教训都写进这里）：
+      · 现网 Cisco 用组式（server-private），旧 min_count 正则只认命名块 → 15 台假阳性；
+      · 同一台服务器可能被写多遍（全局 host 行 + 组内行；组内 server name 引用命名块），
+        每台只应算一次。组内引用命名块时归并到命名块的地址。
+    """
+    p = rule.get("params", {})
+    want = int(p.get("min", 2))
+
+    refs: list[tuple[int, str, str]] = []        # (行号, 原文, 引用里的服务器令牌)
+    blocks: dict[str, dict] = {}                 # 命名块：名字(小写) → {ip, line, text}
+
+    in_group = False
+    cur_named: str | None = None
+    for i, raw in enumerate(dev.lines, start=1):
+        s = raw.strip()
+        if not s or s == "!":
+            continue
+        if raw[0] not in " \t":                  # 顶层命令：结束上一块/组，识别新块
+            in_group, cur_named = False, None
+            if _AAA_GROUP_RE.match(raw):
+                in_group = True
+            elif m := _AAA_NAMED_RE.match(raw):
+                cur_named = m.group(2).lower()
+                blocks.setdefault(cur_named, {"ip": None, "line": i, "text": raw})
+            elif m := _AAA_HOST_RE.match(raw):
+                refs.append((i, raw, m.group(2)))
+        elif in_group:
+            if m := _AAA_MEMBER_RE.match(raw):
+                refs.append((i, raw, m.group(1)))
+        elif cur_named is not None:
+            if m := _AAA_ADDR_RE.match(raw):
+                blocks[cur_named]["ip"] = m.group(1)
+
+    # 身份归并：命名块以地址（没写地址就退化为名字）入账；引用归并到命名块地址。
+    # 按行序先见先得，证据指向该服务器的第一处定义行。
+    pairs: list[tuple[int, str, str]] = []       # (行号, 原文, 身份)
+    for name, b in blocks.items():
+        pairs.append((b["line"], b["text"], b["ip"] or name))
+    for i, raw, tok in refs:
+        b = blocks.get(tok.lower())
+        pairs.append((i, raw, (b["ip"] or tok) if b else tok))
+
+    servers: dict[str, dict] = {}
+    for i, raw, ident in sorted(pairs, key=lambda x: x[0]):
+        key = ident.strip().strip('"').lower()
+        if key and key not in servers:
+            servers[key] = {"line": i, "text": raw}
+
+    n = len(servers)
+    if n >= want:
+        return []
+    ev = sorted(servers.values(), key=lambda e: e["line"])
+    return [make_finding(rule, ev, "(未配置)" if not ev else None,
+                         detail=f"实际 {n} 台，要求至少 {want} 台"
+                                + (f"：{p['label']}" if p.get("label") else ""))]
+
+
 def check_enable_secret_type(dev: Device, rule: dict, std: dict) -> list[dict]:
     pattern = rule.get("params", {}).get("pattern", r"(?m)^enable secret 5 ")
     ev = matches(dev, pattern)
@@ -573,6 +646,7 @@ CHECKS: dict[str, callable] = {
     "present_regex": check_present_regex,
     "enable_secret_type": check_enable_secret_type,
     "min_count": check_min_count,
+    "aaa_server_min": check_aaa_server_min,
     "vty_transport": check_vty_transport,
     "vlan_name_pure": check_vlan_name_pure,
     "vlan_id_standard": check_vlan_id_standard,

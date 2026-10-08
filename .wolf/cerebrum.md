@@ -78,6 +78,8 @@
 - is_uplink 自动推导（STP 根端口 → 对端 SD-WAN → 描述关键词 → 手工覆盖 + LAG 展开），真机 34/36。
 - 端口角色**按信号优先级分层不投票**：`vlan trunk allowed <列举>` 不是上行（电话口），`allowed all` 才是干道；判断不出的不进"拿不准"。
 - 流量改造只加 2 列原始读数（`in_octets`/`out_octets`），派生值读时算。
+- AAA 服务器计数改造（2026-10-08，bug-301，用户选定方案 B + 双平台范围）：新增 `aaa_server_min` 判定器（去重计数，`checks.py`），`hq_cs_/hq_cx_aaa_servers_two` 从 min_count 切换，YAML 去掉 pattern 参数；验证口径 = 全量套件 + 真实规则库对 36 台现网配置复跑（min=2 零命中）。
+- 空采集防线（2026-10-08，bug-302，用户选定）：空/过短 running-config → **断线重连**复采一次（同会话重发救不了失步）→ 仍异常按采集失败（% 标记落库 + failed 返回 + 跳过变更/拓扑告警）；审计 skipped 落库 `audit_runs.skipped_json`（schema v20）+ 历史表徽标 / 明细横幅 / 自动审计日志。历史运行 skipped 为 NULL（无从回溯，接受）。
 
 ## Key Learnings
 
@@ -100,6 +102,7 @@
 - STP：两平台同 `show spanning-tree`；认根比**归一化 MAC**；落库行数 = "STP Active"；同层双根桥存在。
 - 驱动：Aruba CX 用 `aruba_aoscx`；`DeviceConnection` 必传 platform；Netmiko 4.6 无 look_for_keys。
 - 真机回归锚点：2960X 151/150、C9500 57/48、路由器 7 父口、Aruba 52；`counters ⊆ status`。
+- **空采集防线缺失**（bug-302，2026-10-08）：SSH 会话读缓冲失步时 `send_command` 可返回空串**而不抛异常** → 空 running-config 被当成功入库、审计静默跳过整台（35/36）。失步签名：`running-config.raw` 0 字节 / `startup-config.raw` 只剩一条后续命令回显 / `boot_history_raw` 混入 show version 输出与后续命令回显。连带误报 config_changed 与 topology_changed 两条假告警。历史同类 3 次（09-15 ×2 + 10-08 PEKD1SWI01）。防线已实施（2026-10-08，bug-302）：空/过短 running-config 断线复采一次（同会话重试救不了失步），仍空标失败且跳过变更/异常告警；审计 skipped 落库（schema v20 `audit_runs.skipped_json`）+ 历史/明细/自动日志展示。
 
 ### 审计与规则
 - 现网缺口（2026-09，36 台）：Cisco `user v3` 0/18、`MGMT_ACL` 0/18、明文团体字 4 台、HTTP 未关 ~11/18；Aruba syslog/ACL/cli-session 各 0/18、dhcpv4-snooping trust 2/18。
@@ -112,6 +115,7 @@
 - 趋势：每周取该周**最后一次**运行；榜图同基准；本周无运行不画。
 - 例外两处易写反：**已撤销不参与匹配**；**生效中优先于已过期**；状态由日期推导。
 - CUI 线索：25/36 台登录横幅自称可能含 CUI → 待合规口确认（NIST/CMMC/等保）。
+- **min_count 是"行计数"不是"台数"**（bug-301）：正则只覆盖一种写法、现网用另一种 = 全量假阳性。Cisco AAA 规则只认 `tacacs server <名>` 命名块，现网 18/18 台全用 `aaa group server tacacs+ … + server-private` 组式（3 台并存命名块才没被误报）。**定"至少 N 台 XX"规则前先拿现网配置核实服务器定义写法**；报告只列失败项，一条假阳性拖累整批可信度。Aruba CX 双写法并存（`tacacs-server host` 全局行 + 组内 `server` 行，同址重复——按行计数会重复计）。**已新增 `aaa_server_min` 专用判定器解决**（bug-301，2026-10-08）：按服务器身份去重，两条 AAA 规则已切换；min_count 保留给写法单一的 NTP/syslog。
 
 ### 前端与编排
 - 选择联动（bug-300）：凡按当前选中项加载的面板，必须让加载 effect 依赖它（或整块条件渲染）——查看器审计模式曾缺这条依赖，切设备后**静默显示旧设备的配置**（config/指纹/周次全旧）。修的约定：**面板永不显示别的设备的数据**（信封自带 device 字段做归属守卫，不一致就重跑）。

@@ -57,8 +57,11 @@ def _run() -> None:
 
         std = loader.load_standard(use_cache=False)
         res = runner.run_full_audit(get_connection(), std, trigger="post_collect")
+        skipped = res.get("skipped") or []
+        skip_note = (f"，跳过 {len(skipped)} 台（{'、'.join(s['device'] for s in skipped[:10])}）"
+                     if skipped else "")
         print(f"[审计] 采集后自动审计完成：{res['device_count']} 台，"
               f"{res['finding_count']} 条建议，已批准例外 {res['exempt_count']} 条"
-              f"（{res['duration_ms']} ms）")
+              f"{skip_note}（{res['duration_ms']} ms）")
     except Exception as e:                       # noqa: BLE001 —— 任何异常都不上升
         print(f"[审计] 采集后自动审计失败（不影响采集）：{e}")

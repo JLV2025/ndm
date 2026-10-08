@@ -73,9 +73,11 @@ rules:
 
   - id: hq_cx_aaa_servers_two
     title: 【总部】AAA 服务器少于两台（Ch5）
-    check: min_count
+    # aaa_server_min：按服务器身份去重计数，覆盖组式/命名块/老式 host 行三种写法
+    # （见 checks.check_aaa_server_min）。旧 min_count 只认全局 host 行——
+    # 只剩组内 server 行的配置会被数成 0 台（bug-301 同类）。
+    check: aaa_server_min
     params:
-      pattern: '(?mi)^\s*(tacacs-server host|radius-server host)'
       min: 2
       label: 总部要求至少两台 AAA 服务器，且尽量分布在不同站点/地域
     platforms: [cx]
@@ -341,9 +343,10 @@ rules:
 
   - id: hq_cs_aaa_servers_two
     title: 【总部】AAA 服务器少于两台（Ch5）
-    check: min_count
+    # aaa_server_min：按服务器身份去重计数。旧 min_count 正则只认命名块写法，
+    # 现网 18 台 Cisco 全部用组式（aaa group server + server-private）→ 15 台假阳性（bug-301）。
+    check: aaa_server_min
     params:
-      pattern: '(?mi)^(tacacs server|radius server) \S+'
       min: 2
       label: 总部要求至少两台 AAA 服务器，且尽量跨站点分布
     platforms: [cisco]

@@ -203,9 +203,15 @@ async def list_runs(limit: int = 20):
     db.row_factory = __import__("sqlite3").Row
     rows = db.execute(
         "SELECT id, started_at, finished_at, trigger, ruleset_hash, exceptions_hash, "
-        "device_count, finding_count, exempt_count, status "
+        "device_count, finding_count, exempt_count, status, skipped_json "
         "FROM audit_runs ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
-    return {"runs": [dict(r) for r in rows]}
+    runs = []
+    for r in rows:
+        d = dict(r)
+        # 跳过清单解析后随行返回（bug-302）：历史表要能标出「这次有几台没参与」
+        d["skipped"] = json.loads(d.pop("skipped_json", None) or "[]")
+        runs.append(d)
+    return {"runs": runs}
 
 
 # ---------------------------------------------------------------- 趋势与对比
@@ -296,7 +302,10 @@ async def get_run(run_id: int, level: str | None = None, device: str | None = No
         d["controls"] = json.loads(d.pop("controls_json") or "[]")
         d["exempt"] = json.loads(d.pop("exempt_json") or "null")
         findings.append(d)
-    return {"run": dict(run), "findings": findings}
+    run_d = dict(run)
+    # 跳过清单解析出来给前端（bug-302）；原始列不外泄
+    run_d["skipped"] = json.loads(run_d.pop("skipped_json", None) or "[]")
+    return {"run": run_d, "findings": findings}
 
 
 @router.get("/api/audit/runs/{run_id}/by-rule")

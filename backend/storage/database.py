@@ -11,7 +11,7 @@ import threading
 from pathlib import Path
 
 # 当前 Schema 版本（每次 schema 变更递增）
-SCHEMA_VERSION = 19
+SCHEMA_VERSION = 20
 
 # 线程本地存储 —— 每个线程持有自己的连接
 _local = threading.local()
@@ -884,6 +884,19 @@ def _migrate_v19(conn: sqlite3.Connection) -> None:
             conn.execute("ALTER TABLE eol_models ADD COLUMN not_announced INTEGER NOT NULL DEFAULT 0")
 
 
+def _migrate_v20(conn: sqlite3.Connection) -> None:
+    """Schema v20: 审计运行的跳过清单 —— skipped_json（bug-302，2026-10-08）。
+
+    哪些设备因采集问题（失败/配置过短/被保留策略清理）未参与本次审计，此前只存在于
+    运行响应的瞬时列表里：自动运行不落库、页面不展示，历史无从回溯（PEKD1SWI01 静默跳过）。
+    老库升级测试会造只含单表的最小桩 —— 逐表判存在再动。
+    """
+    if _table_exists(conn, "audit_runs"):
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(audit_runs)")}
+        if "skipped_json" not in cols:
+            conn.execute("ALTER TABLE audit_runs ADD COLUMN skipped_json TEXT")
+
+
 # 迁移注册表
 _MIGRATIONS = {
     1: _migrate_v1,
@@ -905,4 +918,5 @@ _MIGRATIONS = {
     17: _migrate_v17,
     18: _migrate_v18,
     19: _migrate_v19,
+    20: _migrate_v20,
 }

@@ -88,10 +88,16 @@ const ComplianceAudit: React.FC = () => {
     setRunning(true); setError('')
     try {
       const res = await auditApi.run('manual')
+      const skipped = res.skipped || []
+      const skippedNote = skipped.length
+        ? ' ' + t('auditPage.skippedNote')
+          .replace('{n}', String(skipped.length))
+          .replace('{list}', skipped.map((s: { device: string }) => s.device).join('、'))
+        : ''
       setSnack(t('auditPage.runDone')
         .replace('{devices}', String(res.device_count))
         .replace('{findings}', String(res.finding_count))
-        .replace('{exempt}', String(res.exempt_count)))
+        .replace('{exempt}', String(res.exempt_count)) + skippedNote)
       load()
     } catch {
       setError(t('auditPage.runFailed'))
@@ -441,6 +447,12 @@ const ComplianceAudit: React.FC = () => {
                             <Chip size="small" label={`E ${r.exceptions_changed ? t('auditPage.changedBadge') : t('auditPage.unchangedBadge')}`}
                               sx={{ height: 18, fontSize: '0.58rem', bgcolor: r.exceptions_changed ? 'rgba(245,158,11,0.16)' : 'rgba(148,163,184,0.1)', color: r.exceptions_changed ? '#FBBF24' : 'text.disabled' }} />
                           </Tooltip>
+                          {r.skipped?.length ? (
+                            <Tooltip title={r.skipped.map((s) => `${s.device}：${s.reason}`).join('；')}>
+                              <Chip size="small" label={t('auditPage.skippedBadge').replace('{n}', String(r.skipped.length))}
+                                sx={{ height: 18, fontSize: '0.58rem', bgcolor: 'rgba(251,146,60,0.16)', color: '#FB923C' }} />
+                            </Tooltip>
+                          ) : null}
                         </Box>
                       </TableCell>
                     </TableRow>
@@ -506,6 +518,13 @@ const RunDetailDialog: React.FC<{ runId: number; onClose: () => void }> = ({ run
             {shown.length} / {all.length}
           </Typography>
         </Box>
+
+        {data?.run?.skipped && data.run.skipped.length > 0 && (
+          <Alert severity="warning" sx={{ mb: 1.5, fontSize: '0.75rem', py: 0 }}>
+            {t('auditPage.skippedTitle')}：
+            {data.run.skipped.map((s) => `${s.device}（${s.reason}）`).join('；')}
+          </Alert>
+        )}
 
         {!data ? (
           <Box sx={{ textAlign: 'center', py: 3 }}><CircularProgress size={24} /></Box>

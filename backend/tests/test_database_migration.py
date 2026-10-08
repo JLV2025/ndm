@@ -389,3 +389,27 @@ def test_v16老库升级到v17只加表不动既有数据():
 
     assert conn.execute("SELECT device_name FROM device_lifecycle").fetchone()[0] == "BJQD1SWI01"
     assert table_columns(conn, "batch_runs") and table_columns(conn, "batch_results")
+
+
+# ---- v20：审计跳过清单（skipped_json，bug-302） ----
+
+def test_v20可重复执行():
+    """ALTER TABLE 重复加同名列抛 OperationalError，由 except 吞掉（迁移幂等）"""
+    conn = sqlite3.connect(":memory:")
+    conn.executescript(V14_AUDIT_TABLES)
+
+    db._migrate_v20(conn)
+    db._migrate_v20(conn)  # 不得抛异常
+
+    assert "skipped_json" in table_columns(conn, "audit_runs")
+
+
+def test_v19老库升级到v20补skipped列且旧审计数据保留():
+    """升级路径：旧运行记录照常保留，新列为 NULL（历史运行确实无从回溯 skipped）。"""
+    conn = sqlite3.connect(":memory:")
+    conn.executescript(V14_AUDIT_TABLES)
+    conn.execute("INSERT INTO audit_runs (started_at, finding_count) VALUES ('2026-10-07', 2)")
+
+    db._migrate_v20(conn)
+
+    assert conn.execute("SELECT finding_count, skipped_json FROM audit_runs").fetchone() == (2, None)

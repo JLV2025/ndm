@@ -1,6 +1,12 @@
 """collector_service 型号/序列号/成员ID提取测试 — 重点：Aruba CX VSF 堆叠"""
+import subprocess
+from types import SimpleNamespace
+
 import pytest
 
+import services.audit_scheduler as audit_sched
+import services.collector_service as cs
+import storage.database as database
 from services.collector_service import extract_model, extract_serial_number, extract_member_ids
 
 # Aruba CX show vsf detail 输出（VSF 堆叠，真实成员顺序：member 1=JL726B 原，member 2=JL725A 新加）
@@ -158,3 +164,87 @@ def test_extract_member_ids_lowercase():
     """小写 member id 行（re.IGNORECASE）同样匹配"""
     vsf = VSF_DETAIL_TWO_MEMBERS.replace("Member ID", "member id")
     assert extract_member_ids(vsf) == "1, 2"
+
+
+# ================================================================
+# 空配置防线（bug-302）：断线复采一次；仍空 → 标失败且不触发假告警
+# ================================================================
+
+GOOD_ARUBA_CONFIG = ("ArubaOS-CX\nhostname UCDD1SWI01\n" + "vlan 16\n    name Data\n" * 300)
+
+
+class FakeConn:
+    """连接桩：每个实例逐次领取一份 collect_config 脚本（其余命令一律空输出）。"""
+
+    scripts: list = []
+    created = 0
+
+    def __init__(self, cfg):
+        FakeConn.created += 1
+        self.actual_device_type = "aruba_aoscx"
+        self.type_mismatch = False
+
+    def connect(self, username, password):
+        return True
+
+    def disconnect(self):
+        pass
+
+    def collect_config(self):
+        script = FakeConn.scripts.pop(0) if FakeConn.scripts else ("", "")
+        if isinstance(script, Exception):
+            raise script
+        return script
+
+    def __getattr__(self, name):
+        if name.startswith("collect"):
+            return lambda *a, **k: ""
+        raise AttributeError(name)
+
+
+@pytest.fixture
+def collect_env(tmp_path, monkeypatch):
+    original = database._db_path
+    database.close_connection()
+    database.init_db(str(tmp_path))
+    conn = database.get_connection()
+    conn.execute("INSERT INTO devices (id, name, ip, type, platform, location, model, uplink_ports) "
+                 "VALUES (1, 'UCDD1SWI01', '10.0.0.9', 'aruba_aoscx', 'aruba_aoscx', 'UCD', '', NULL)")
+    conn.commit()
+
+    monkeypatch.setattr(cs, "_get_device_connection", lambda: FakeConn)
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=0))
+    monkeypatch.setattr(audit_sched, "schedule_post_collect_audit", lambda: None)
+
+    settings = {"data_root": str(tmp_path / "data")}
+    dev = SimpleNamespace(name="UCDD1SWI01", ip="10.0.0.9", type="aruba_aoscx",
+                          platform="aruba_aoscx", model="", uplink_ports=None)
+    yield SimpleNamespace(conn=conn, settings=settings, device=dev)
+
+    database.close_connection()
+    database._db_path = original
+
+
+def test_empty_config_triggers_one_reconnect_retry(collect_env):
+    """空 running-config（会话失步签名）→ 断线重连复采一次 → 采到真配置则照常成功。"""
+    FakeConn.scripts = [("", ""), (GOOD_ARUBA_CONFIG, "")]
+    FakeConn.created = 0
+    res = cs.collect_device(collect_env.device, "u", "p", collect_env.settings)
+    assert res["status"] == "success"
+    assert FakeConn.created == 2          # 第一次会话空 → 断线复采（第二次会话）
+    row = collect_env.conn.execute(
+        "SELECT running_config FROM collections WHERE device_id = 1 ORDER BY id DESC").fetchone()
+    assert row[0] == GOOD_ARUBA_CONFIG
+
+
+def test_empty_config_after_retry_fails_loudly_without_fake_alerts(collect_env):
+    """复采仍空 → 按采集失败处理：落库 % 标记（审计会报「最近一次采集失败」）、
+    返回 failed，且不得产生 config_changed / topology_changed 假告警。"""
+    FakeConn.scripts = [("", ""), ("", "")]
+    res = cs.collect_device(collect_env.device, "u", "p", collect_env.settings)
+    assert res["status"] == "failed" and "复采" in res["error"]
+    row = collect_env.conn.execute(
+        "SELECT running_config, running_config_lines FROM collections WHERE device_id = 1 "
+        "ORDER BY id DESC").fetchone()
+    assert row[0].startswith("% 收集失败") and row[1] == 0
+    assert collect_env.conn.execute("SELECT COUNT(*) FROM alerts").fetchone()[0] == 0

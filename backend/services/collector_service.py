@@ -14,6 +14,7 @@ def _get_device_connection():
     """延迟导入 DeviceConnection 以支持 mocking"""
     from collectors.base import DeviceConnection
     return DeviceConnection
+from analyzers.compliance.source import MIN_CONFIG_LEN
 from analyzers.config_validator import ConfigValidator
 from analyzers.performance import PerformanceAnalyzer
 from analyzers.change_detector import ChangeDetector
@@ -671,6 +672,15 @@ def parse_syslog_lines(log_output: str, device_type: str,
     return entries
 
 
+def _config_degenerate(text: str) -> bool:
+    """running-config 空/过短 —— 与审计侧 source.MIN_CONFIG_LEN 同口径（bug-302）。
+
+    SSH 会话读缓冲失步时 `send_command` 可能返回空串**而不抛异常**：
+    空配置被当成功入库、审计静默跳过整台，全链路无留痕。
+    """
+    return len((text or "").strip()) < MIN_CONFIG_LEN
+
+
 def collect_device(
     device: Device,
     username: str,
@@ -812,6 +822,7 @@ def collect_device(
             print(f"[收集异常] {label}: {e}")
             return f"% 收集失败: {str(e)}"
 
+    config_degraded = False      # bug-302：配置空/过短且复采仍失败 → 降级采集（标失败、不发假告警）
     try:
         # 收集原始数据
         print(f"[收集进度] 获取 running-config...")
@@ -821,6 +832,44 @@ def collect_device(
             print(f"[收集异常] config: {e}")
             running_config = f"% 收集失败: {str(e)}"
             startup_config = ""
+        # bug-302 防线：空/过短的 running-config 是 SSH 会话失步的签名（send_command 可返回
+        # 空串而不抛异常）。原会话重发救不回来（残留缓冲持续错位），必须断线重连整台复采一次。
+        if _config_degenerate(running_config):
+            print(f"[收集警告] running-config 为空/过短（{len(running_config or '')} 字节，疑似会话失步），"
+                  f"断开重连复采一次...")
+            _set_progress(device_name, "connecting", "检测到配置为空，正在重连复采…",
+                          cmd_done=cmd_done, total_cmds=total_cmds)
+            try:
+                conn.disconnect()
+            except Exception:
+                pass
+            conn = _get_device_connection()({
+                "name": device_name,
+                "ip": device_ip,
+                "type": device_type,
+                "platform": device_platform,
+                "port": 22,
+                "timeout": 120
+            })
+            if not conn.connect(username, password):
+                error_msg = getattr(conn, '_last_error', '') or 'SSH 重连失败'
+                print(f"[收集失败] 重连失败: {error_msg}")
+                _set_progress(device_name, "failed", error_msg, cmd_done=cmd_done, total_cmds=total_cmds)
+                return {"name": device_name, "ip": device_ip, "status": "failed", "error": error_msg}
+            effective_type = conn.actual_device_type or device_type
+            type_mismatch = conn.type_mismatch
+            try:
+                running_config, startup_config = conn.collect_config()
+            except Exception as e:
+                print(f"[收集异常] config(复采): {e}")
+                running_config = f"% 收集失败: {str(e)}"
+                startup_config = ""
+            if _config_degenerate(running_config):
+                # 复采仍异常 → 降级：落库 % 标记（审计侧会报「最近一次采集失败」并进 skipped），
+                # 返回 failed；变更检测与异常告警将跳过（空数据会产出 config_changed/topology 假告警）。
+                running_config = ("% 收集失败: running-config 为空或过短"
+                                  "（断线复采后仍如此，疑似 SSH 会话失步）")
+                config_degraded = True
         _advance(f"running-config: {len(running_config) if running_config else 0} 行")
 
         # 日志
@@ -994,7 +1043,8 @@ def collect_device(
         else:
             performance_results = "{}"
 
-        if settings.get("analysis", {}).get("enable_change_detection", True) and old_running_config:
+        if settings.get("analysis", {}).get("enable_change_detection", True) \
+                and old_running_config and not config_degraded:
             detector = ChangeDetector(running_config, old_running_config)
             change_results = json.dumps(detector.detect(), indent=2, ensure_ascii=False)
         else:
@@ -1021,6 +1071,7 @@ def collect_device(
             lacp_raw=lacp_raw,
             stp_rows=stp_rows,
             svl_uptime_raw=svl_uptime_raw,
+            skip_anomaly=config_degraded,
         )
 
         # 分层保留：配置文本按周保留（更早的按月归档）、DB 配置全文与日志各留最近 2 次。
@@ -1037,6 +1088,13 @@ def collect_device(
                       f"STP 快照删除 {retention['stp_deleted']} 条")
         except Exception as e:
             print(f"[保留策略] 跳过：{e}")
+
+        if config_degraded:
+            # 降级采集按失败返回（记录已带 % 标记，审计会报「最近一次采集失败」）；
+            # 不安排采集后审计 —— 失败采集不触发新一轮。
+            msg = "running-config 为空或过短（断线复采后仍如此，疑似 SSH 会话失步）"
+            _set_progress(device_name, "failed", msg, cmd_done=cmd_done, total_cmds=total_cmds)
+            return {"name": device_name, "ip": device_ip, "status": "failed", "error": msg}
 
         _set_progress(device_name, "complete", progress=100, cmd_done=total_cmds, total_cmds=total_cmds)
         # 延迟清除，给前端轮询窗口读取 "complete" 状态
@@ -1557,6 +1615,7 @@ def _save_data(
     lacp_raw: str = "",
     stp_rows: list | None = None,
     svl_uptime_raw: str = "",
+    skip_anomaly: bool = False,
 ) -> None:
     """保存数据到本地"""
 
@@ -1774,8 +1833,9 @@ def _save_data(
             lag_membership_json=lag_membership_json,
             stp_data=stp_rows,
         )
-        # 写入完成后自动运行异常检测
-        if isinstance(sqlite_result, dict) and sqlite_result.get("collection_id"):
+        # 写入完成后自动运行异常检测。降级采集（配置空/过短）跳过 ——
+        # 空数据与旧数据的 diff 会产出 config_changed / topology_changed 假告警（bug-302）。
+        if not skip_anomaly and isinstance(sqlite_result, dict) and sqlite_result.get("collection_id"):
             try:
                 dev_id = _get_device_id(device_name)
                 if dev_id is None:

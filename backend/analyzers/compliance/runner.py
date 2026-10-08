@@ -84,8 +84,9 @@ def run_full_audit(db, std: dict, trigger: str = "manual") -> dict:
         findings_total += 1
 
     db.execute("UPDATE audit_runs SET finished_at = ?, device_count = ?, finding_count = ?, "
-               "exempt_count = ?, status = 'done' WHERE id = ?",
-               (_now(), len(usable), findings_total, exempt_total, run_id))
+               "exempt_count = ?, skipped_json = ?, status = 'done' WHERE id = ?",
+               (_now(), len(usable), findings_total, exempt_total,
+                json.dumps(skipped, ensure_ascii=False) if skipped else None, run_id))
     db.commit()
     return {
         "run_id": run_id,

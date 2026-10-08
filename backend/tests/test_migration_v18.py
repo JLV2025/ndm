@@ -22,9 +22,10 @@ def test_全新库包含身份列(tmp_path, restore_db_path):
     db_path = db.init_db(str(tmp_path))
     conn = sqlite3.connect(db_path)
 
-    assert db.SCHEMA_VERSION == 19
+    assert db.SCHEMA_VERSION == 20
     assert {"kind", "stack_name", "member_no"} <= table_columns(conn, "devices")
     assert "not_announced" in table_columns(conn, "eol_models")   # v19：EoL「未发布」状态
+    assert "skipped_json" in table_columns(conn, "audit_runs")    # v20：审计跳过清单
     assert "member_no" in table_columns(conn, "port_snapshots")
     assert "status" in table_columns(conn, "device_members")
     assert {"device_id", "detected_at", "kind", "detail", "note", "annotated_by"} \

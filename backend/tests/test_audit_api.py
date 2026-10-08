@@ -163,6 +163,17 @@ def test_run_audit_persists_run_and_findings(conn):
     assert all(json.loads(r[0]) is not None for r in rows)  # 证据必须是合法 JSON
 
 
+def test_run_audit_persists_skipped_devices(conn):
+    """跳过清单要**落库可回溯**（bug-302）：跑完能从 audit_runs 读回，详情接口返回解析后的结构。"""
+    res = call(audit_api.run_audit(trigger="manual"))
+    row = conn.execute("SELECT skipped_json FROM audit_runs WHERE id = ?",
+                       (res["run_id"],)).fetchone()
+    assert json.loads(row[0]) == res["skipped"]
+    detail = call(audit_api.get_run(res["run_id"]))
+    assert detail["run"]["skipped"] == res["skipped"]
+    assert "skipped_json" not in detail["run"]   # 原始列不外泄，前端只拿解析后的
+
+
 def test_list_and_get_run(conn):
     res = call(audit_api.run_audit())
     runs = call(audit_api.list_runs(limit=5))["runs"]

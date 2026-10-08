@@ -989,6 +989,109 @@
       "related_bugs": [],
       "occurrences": 1,
       "last_seen": "2026-09-28T13:10:00"
+    },
+    {
+      "id": "bug-301",
+      "timestamp": "2026-10-08T11:08:00",
+      "error_message": "用户反馈：今日审计报告「【总部】AAA 服务器少于两台（Ch5）」报 15 台（如 BJQD1RTW01），但该设备实际配置了 3 台 AAA 服务器",
+      "file": "config/audit/company-standard.yaml（规则 hq_cs_aaa_servers_two）",
+      "root_cause": "规则正则只认 IOS-XE 命名服务器块写法（tacacs server/radius server 行），现网 18 台 Cisco 全部使用「aaa group server tacacs+ 组名 + server-private IP」组式写法（其中 3 台因额外并存命名块才逃过误报）。组式一条都不命中 → check_min_count 得 0 条 → 15 台全部假阳性。同批报告其它「0/1 条」条目（CX syslog 17 台、两家 NTP 28 台）经核查均为真实缺口，仅此一家假阳性",
+      "fix": "已实施（用户选定方案 B）：checks.py 新增 aaa_server_min 判定器——按服务器身份去重计数，覆盖组式 server-private、命名块 address ipv4、老式 x-server host 三种写法，组内 server name 归并到命名块地址；两条规则 hq_cs_/hq_cx_aaa_servers_two 从 min_count 切换；新增 6 个回归测试（含 BJQD1RTW01 真实片段）；632 测试全绿；真实规则库对 36 台最新配置复跑：min=2 零命中（15 台假阳性清零），BJQD1RTW01 数出 3 台",
+      "tags": [
+        "audit",
+        "min_count",
+        "false-positive",
+        "aaa",
+        "regex-coverage",
+        "cisco",
+        "server-private"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-08T11:08:00"
+    },
+    {
+      "id": "bug-056",
+      "timestamp": "2026-10-08T03:15:40.019Z",
+      "error_message": "Significant refactor of ",
+      "file": "config/audit/company-standard.yaml",
+      "root_cause": "2 lines replaced/restructured",
+      "fix": "Rewrote 8→10 lines (2 removed) | Also: check: min_count; pattern: '(?mi)^(tacacs server|radius server) \\S+'",
+      "tags": [
+        "auto-detected",
+        "refactor",
+        "yaml"
+      ],
+      "related_bugs": [],
+      "occurrences": 2,
+      "last_seen": "2026-10-08T03:15:46.487Z"
+    },
+    {
+      "id": "bug-302",
+      "timestamp": "2026-10-08T12:10:00",
+      "error_message": "PEKD1SWI01 今日 10:19 采集到空配置（0 行 0 字节），采集接口仍返回 success（running_lines=0）；审计静默跳过该设备（35/36），报告无任何提示",
+      "file": "backend/collectors/base.py（collect_config）+ backend/analyzers/compliance/runner.py（skipped 未落库未展示）",
+      "root_cause": "SSH 会话读缓冲失步：running-config.raw 0 字节、startup-config.raw 仅剩一条后续命令回显、boot_history_raw 混入 show version 输出与后续命令回显（错位证据完整）。collect_config 的 send_command 返回空串但不抛异常，采集侧对空 running-config 无防线（无重试不标失败）。审计侧 runner 已生成 skipped[{device, reason}]（原因=配置文本过短 0 字节），但自动运行只打印台数/建议数、skipped 不落库、手动运行响应前端不消费 → 全链路无留痕。连带误报 config_changed(+676 行) 与 topology_changed(-20 邻居) 两条假告警。历史同类零行采集共 3 次（2026-09-15 KR5R1SWI01、PVGD1SWI03 各 1）",
+      "fix": "已实施（用户选定：断线复采 + 落库展示）：① collect_device 空/过短 running-config（阈值=审计 MIN_CONFIG_LEN）→ 断线重连复采一次，仍异常则落 % 标记、返回 failed、跳过变更检测与异常告警（无假告警）；② schema v20 audit_runs.skipped_json 落库 + list_runs/get_run 返回解析后 skipped + 历史表徽标 + 明细弹窗横幅 + 自动审计日志带跳过名单。637 测试全绿；前端构建通过；真实库副本端到端：v20 迁移无损（50 条旧运行保留）、PEKD1SWI01 真实进入 skipped 并落库",
+      "tags": [
+        "collection",
+        "empty-config",
+        "silent-failure",
+        "audit-skip",
+        "ssh-desync",
+        "false-alerts"
+      ],
+      "related_bugs": [],
+      "occurrences": 3,
+      "last_seen": "2026-10-08T10:19:39"
+    },
+    {
+      "id": "bug-058",
+      "timestamp": "2026-10-08T03:44:02.312Z",
+      "error_message": "Significant refactor of ",
+      "file": "backend/analyzers/compliance/runner.py",
+      "root_cause": "2 lines replaced/restructured",
+      "fix": "Rewrote 3→4 lines (2 removed)",
+      "tags": [
+        "auto-detected",
+        "refactor",
+        "py"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-08T03:44:02.312Z"
+    },
+    {
+      "id": "bug-059",
+      "timestamp": "2026-10-08T03:44:07.593Z",
+      "error_message": "Wrong return value",
+      "file": "backend/api/audit.py",
+      "root_cause": "Was returning: {\"run\": dict(run), \"findings\": findings}",
+      "fix": "Now returns: {\"run\": run_d, \"findings\": findings}",
+      "tags": [
+        "auto-detected",
+        "return-value",
+        "py"
+      ],
+      "related_bugs": [],
+      "occurrences": 2,
+      "last_seen": "2026-10-08T03:45:32.654Z"
+    },
+    {
+      "id": "bug-060",
+      "timestamp": "2026-10-08T03:45:52.740Z",
+      "error_message": "Null/undefined access in ",
+      "file": "frontend/src/pages/ComplianceAudit.tsx",
+      "root_cause": "Property access on potentially null/undefined value",
+      "fix": "Added null safety (optional chaining or null check) | Also: {data?.run?.skipped && data.run.skipped.length > 0 && (; <Alert severity=\"warning\" sx={{ mb: 1.5, fontSize: '0.75rem'",
+      "tags": [
+        "auto-detected",
+        "null-safety",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 2,
+      "last_seen": "2026-10-08T03:45:58.983Z"
     }
   ]
 }

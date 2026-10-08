@@ -178,6 +178,8 @@ export interface AuditRun {
   finding_count: number
   exempt_count: number
   status: string
+  /** 因配置不可用未参与本次审计的设备（bug-302）；历史运行缺省为空 */
+  skipped?: { device: string; reason: string }[]
 }
 
 /** 趋势图上的一个点 = 某一周的**最后一次**运行（本周无运行则该周不出现） */
