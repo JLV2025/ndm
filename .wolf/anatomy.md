@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-10-08T03:48:02.742Z
-> Files: 42 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-10-19T08:59:02.080Z
+> Files: 44 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ./
 
@@ -50,6 +50,7 @@
 
 - `audit.py` — 配置审计 API 路由。 (~7685 tok)
 - `lifecycle.py` — 设备生命周期 API —— EoL 与保修期的登记、批量导入、刷新与概况。 (~1899 tok)
+- `logs.py` — 日志分析 API 路由 (~2678 tok)
 
 ## backend/collectors/
 
@@ -84,6 +85,7 @@
 - `test_lifecycle_api.py` — 生命周期 API 端点测试 —— 临时库直接调端点函数（HTTP 层之下）。 (~3774 tok)
 - `test_lifecycle_checks.py` — 生命周期判定器与「集体性折叠」测试。 (~2784 tok)
 - `test_lifecycle_status.py` — 三色状态判定测试（spec 第十三节：绿在保 / 橙临近 / 红出保） (~763 tok)
+- `test_logs_async.py` — 日志分析端点的异步行为测试。 (~763 tok)
 - `test_migration_v18.py` — v18/v19 迁移测试：设备身份模型（kind + 物理成员行）+ EoL「未发布」列 (~1364 tok)
 
 ## backend/utils/

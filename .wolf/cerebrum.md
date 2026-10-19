@@ -23,6 +23,7 @@
 - 不为"看起来该可配置"的东西建配置层（C9500 排除规则硬编码）。
 - `zip()` 展开成员字段是陷阱（member_ids 空时 0 条）→ **以序列号为主轴**。
 - 迁移回填与采集写入的拆分规则逐项对齐（v18 漏 member_versions，bug-287）。
+- async 端点里调阻塞 IO（`requests.post` / `analyze_logs` / 数十秒的本地 LLM）必须 `await asyncio.to_thread(...)`；`api/logs.py` 曾漏用，分析期间 SSE 采集进度与其他请求一起卡死（2026-10-19 修复，回归测试 `test_logs_async.py`）。
 
 ### 数据与解析
 - 数据形态用程序统计判断，别看被截断的输出（栽过两次）；断言前先跑统计脚本。
@@ -130,12 +131,14 @@
 - MUI multiline 两个 textarea（Playwright 用 `textarea:not([readonly])`）。
 - **浏览器实测是必过关**（单测挡不住接线/真实数据形态问题）。
 - OpenWolf 钩子：auto buglog 已关（`config.json` → `openwolf.buglog.auto_log`）；anatomy/memory 不收项目外文件。
+- **本地 LLM（2026-10-19 用户确认）**：Strata @ `http://127.0.0.1:8080/v1`，模型 `qwen3.8-flash-next-iq3_s`；用户网络是「互联网 + VPN 内网」，开 VPN 时 DeepSeek 不可达 → provider 顺序必须 **Strata 第一、DeepSeek 第二**。`_load_providers`（log_analyzer.py:184）会跳过空 api_key，本地 provider 要填占位 key（`local`）；真实日志 prompt 实测约 30s，`llm.timeout` 已设 120。Strata 支持 `chat_template_kwargs.enable_thinking=false` / `reasoning_effort=none`，但 NDM 当前不发这些参数（如需消 reasoning 要加 extra_body 透传）。
 
-## 当前状态（2026-09-28）
+## 当前状态（2026-10-19）
+- **2.10.19（2026-10-19）**：本地 LLM（Strata）接入 + 日志分析 `asyncio.to_thread` 修复（不再阻塞事件循环）；638 测试全绿。
 - **发布 2.9.28**（2026-09-28）：版本号 6 处同步（VERSION / start.bat / package.json / README 徽章 /
   使用文档页头+页脚）。本版内容：EoL「未发布」状态（schema v19）、简报表格插播、两个修复
   （型号含斜杠打不开 EoL 编辑 bug-298、查看器审计模式切设备不刷新 bug-300）。
-- 版本 **2.9.28**；schema **v19**；测试 **626 全绿**；dist 已入库（版号不在前端包里，改版号无需重建）。
+- 版本 **2.10.19**；schema **v20**；测试 **638 全绿**；dist 已入库（版号不在前端包里，改版号无需重建）。
 - **EoL 三态**（2026-09-28）：Aruba 12 个型号已批量标记「未发布」，全网「生命周期待查」25 → **7 台**
   （余 5 台 Cisco 待标记 + PVGD1SWI03/04 缺保修）。审计简报话术已同步（未登记才计入缺口）。
 - 生产库 61 行（12 stack / 24 standalone / 25 member）→ 物理 **49 台**。

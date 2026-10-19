@@ -1,5 +1,6 @@
 """日志分析 API 路由"""
 
+import asyncio
 import re
 import yaml
 import os
@@ -228,7 +229,10 @@ async def analyze_device_logs(req: AnalyzeRequest):
     }
 
     try:
-        result = analyze_logs(
+        # LLM 调用是阻塞 IO —— 放 to_thread，别堵住事件循环
+        # （本地模型实测一次数十秒，直接调用会让采集进度和其他请求一起卡住）
+        result = await asyncio.to_thread(
+            analyze_logs,
             log_entries, req.device_name, dev_row["ip"] or "",
             device_info,
         )
