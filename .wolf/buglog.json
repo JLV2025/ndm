@@ -1684,6 +1684,38 @@
       "related_bugs": [],
       "occurrences": 1,
       "last_seen": "2026-10-20T08:37:40.314Z"
+    },
+    {
+      "id": "bug-098",
+      "timestamp": "2026-10-20T08:42:51.041Z",
+      "error_message": "Significant refactor of ",
+      "file": "start.bat",
+      "root_cause": "2 lines replaced/restructured",
+      "fix": "Rewrote 18→11 lines (2 removed)",
+      "tags": [
+        "auto-detected",
+        "refactor",
+        "bat"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-20T08:42:51.041Z"
+    },
+    {
+      "id": "bug-099",
+      "timestamp": "2026-10-20T08:44:28.204Z",
+      "error_message": "Significant refactor of ",
+      "file": "README_EN.md",
+      "root_cause": "2 lines replaced/restructured",
+      "fix": "Rewrote 3→3 lines (2 removed)",
+      "tags": [
+        "auto-detected",
+        "refactor",
+        "md"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-20T08:44:28.204Z"
     }
   ]
 }

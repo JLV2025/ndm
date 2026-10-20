@@ -85,9 +85,9 @@ cd frontend && npm run build && cd ..
 python backend/main.py
 ```
 
-Open `http://localhost:8002` — all clients on the LAN can access it.
+Open `http://localhost:8002` — the service listens on loopback only, so other machines cannot access it.
 
-On Windows, double-click `start.bat` to launch. It auto-builds the frontend if not yet built.
+On Windows, double-click `start.bat` to launch. If `frontend/dist` already exists it starts the backend directly without rebuilding; run `start.bat build` after changing frontend sources.
 
 ### Uninstall
 

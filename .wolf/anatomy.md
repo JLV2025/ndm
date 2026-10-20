@@ -1,16 +1,17 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-10-20T08:37:40.224Z
-> Files: 75 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-10-20T08:48:54.431Z
+> Files: 79 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ./
 
 - `CLAUDE.md` — OpenWolf (~1916 tok)
-- `NDM用户使用文档.html` — NDM User Guide / 用户使用文档 — Network Device Management (~17108 tok)
+- `NDM用户使用文档.html` — NDM User Guide / 用户使用文档 — Network Device Management (~17166 tok)
 - `README_EN.html` — NDM — Network Device Manager (~2571 tok)
+- `README_EN.md` — NDM — Network Device Manager (~1985 tok)
 - `README.html` — NDM — 网络设备配置管理系统 (~2064 tok)
-- `README.md` — Project documentation (~3542 tok)
-- `start.bat` (~1023 tok)
+- `README.md` — Project documentation (~3557 tok)
+- `start.bat` (~1159 tok)
 - `VERSION` (~3 tok)
 
 ## .claude/
@@ -33,6 +34,15 @@
 
 ## .gitnexus/
 
+
+## C:/Users/jingl/AppData/Local/Temp/ndm-startbat-test/
+
+- `run_test.bat` (~24 tok)
+
+## C:/Users/jingl/AppData/Local/Temp/ndm-startbat-test/bin/
+
+- `npm.bat` (~36 tok)
+- `python.bat` (~12 tok)
 
 ## agents/
 
@@ -141,7 +151,7 @@
 
 ## frontend/src/
 
-- `App.tsx` — 侧栏分组展开态的 localStorage 键 (~4810 tok)
+- `App.tsx` — 侧栏分组展开态的 localStorage 键 (~4815 tok)
 
 ## frontend/src/components/
 

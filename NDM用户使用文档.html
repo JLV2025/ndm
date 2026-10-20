@@ -308,7 +308,7 @@ is the number of entries inside).</p>
   <h4>Production Mode</h4>
   <p>Build the frontend (<code>cd frontend &amp;&amp; npm run build &amp;&amp; cd ..</code>), then run <code>python backend/main.py</code>.
   FastAPI serves the static files directly — everything on one port. Open <a href="http://localhost:8002">http://localhost:8002</a>.</p>
-  <p class="note">On Windows you can simply double-click <code>start.bat</code>.</p>
+  <p class="note">On Windows you can simply double-click <code>start.bat</code>. It reuses the existing <code>frontend/dist</code> without rebuilding; run <code>start.bat build</code> after changing frontend sources.</p>
 </div>
 
 <h3>2.4 Configuration Files</h3>
@@ -807,7 +807,7 @@ data/
   <h4>生产部署</h4>
   <p>先构建前端（<code>cd frontend &amp;&amp; npm run build &amp;&amp; cd ..</code>），再运行 <code>python backend/main.py</code>。
   FastAPI 直接托管前端静态文件，前后端同一端口。浏览器访问 <a href="http://localhost:8002">http://localhost:8002</a>。</p>
-  <p class="note">Windows 下可直接双击 <code>start.bat</code> 一键启动。</p>
+  <p class="note">Windows 下可直接双击 <code>start.bat</code> 一键启动；已有 <code>frontend/dist</code> 时不会重复构建。改过前端源码后运行 <code>start.bat build</code> 重新构建。</p>
 </div>
 
 <h3>20.4 配置文件</h3>

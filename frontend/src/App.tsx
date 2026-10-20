@@ -81,7 +81,7 @@ function Layout() {
       .catch(() => setVersion(''))
   }, [])
 
-  // 构建新鲜度检查：标签页长期开着时，后台重建（start.bat 每次启动都会重建）后
+  // 构建新鲜度检查：标签页长期开着时，后台重建（`start.bat build` 或 `npm run build`）后
   // 内存里跑的还是旧 JS —— 界面看着是旧版、接口却是新版，数据对不上号。
   // 取当前 index.html 引用的 bundle 名与正在运行的对不上 → 提示刷新。
   const [staleBuild, setStaleBuild] = useState(false)

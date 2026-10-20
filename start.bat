@@ -56,23 +56,36 @@ if !ERRORLEVEL! neq 0 (
     exit /b 1
 )
 
-where npm >nul 2>&1
-if !ERRORLEVEL! neq 0 (
-    echo([ERROR] npm not found. Install Node.js 18+ and retry.
-    pause
-    exit /b 1
-)
-
 if exist "venv\Scripts\activate.bat" (
     call venv\Scripts\activate.bat
     echo([0/2] Virtual environment activated
 )
 
 REM ============================================================
-REM 3. Frontend build
+REM 3. Frontend build (only if dist is missing or "build" is passed)
 REM ============================================================
 if not exist "frontend" (
     echo([ERROR] frontend/ directory missing.
+    pause
+    exit /b 1
+)
+
+set "FORCE_BUILD=0"
+if /I "%~1"=="build" set "FORCE_BUILD=1"
+if /I "%~1"=="--build" set "FORCE_BUILD=1"
+
+if "%FORCE_BUILD%"=="1" goto :BUILD_FRONTEND
+if not exist "frontend\dist\index.html" goto :BUILD_FRONTEND
+
+for %%I in ("frontend\dist\index.html") do set "DIST_TIME=%%~tI"
+echo([1/2] Frontend already built: !DIST_TIME!
+echo(      Skipping build. Run "start.bat build" after frontend changes.
+goto :START_BACKEND
+
+:BUILD_FRONTEND
+where npm >nul 2>&1
+if !ERRORLEVEL! neq 0 (
+    echo([ERROR] npm not found. Install Node.js 18+ and retry.
     pause
     exit /b 1
 )
@@ -108,6 +121,7 @@ if not exist "frontend\dist\index.html" (
 )
 echo(  Build OK
 
+:START_BACKEND
 REM ============================================================
 REM 4. Start backend
 REM ============================================================
