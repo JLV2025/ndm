@@ -1716,6 +1716,38 @@
       "related_bugs": [],
       "occurrences": 1,
       "last_seen": "2026-10-20T08:44:28.204Z"
+    },
+    {
+      "id": "bug-100",
+      "timestamp": "2026-10-20T08:53:43.883Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/package.json",
+      "root_cause": "Had \"2.10.19\"",
+      "fix": "Changed to \"2.10.20\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "json"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-20T08:53:43.883Z"
+    },
+    {
+      "id": "bug-101",
+      "timestamp": "2026-10-20T08:53:53.798Z",
+      "error_message": "Incorrect value in code",
+      "file": "README.md",
+      "root_cause": "Had \"https://img.shields.io/badge/Version-2.10.19-2DD4",
+      "fix": "Changed to \"https://img.shields.io/badge/Version-2.10.20-2DD4",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "md"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-20T08:53:53.798Z"
     }
   ]
 }

@@ -144,6 +144,7 @@
 - **本地 LLM（2026-10-19 用户确认）**：Strata @ `http://127.0.0.1:8080/v1`，模型 `qwen3.8-flash-next-iq3_s`；用户网络是「互联网 + VPN 内网」，开 VPN 时 DeepSeek 不可达 → provider 顺序必须 **Strata 第一、DeepSeek 第二**。`_load_providers`（log_analyzer.py:184）会跳过空 api_key，本地 provider 要填占位 key（`local`）；真实日志 prompt 实测约 30s，`llm.timeout` 已设 120。Strata 支持 `chat_template_kwargs.enable_thinking=false` / `reasoning_effort=none`，但 NDM 当前不发这些参数（如需消 reasoning 要加 extra_body 透传）。
 - **本机部署（2026-10-20 用户确认）**：NDM 浏览器始终在本机 → `BIND_HOST=127.0.0.1`；`backend/api/auth.py` 是死代码（前端登录页只调 `sessionManager.setCredentials`，不调 `/api/auth/login`），已删除；`/data` 静态挂载已删（文件统一走 `/api/data/...`）。
 - **SQLite 连接唯一入口 `_create_connection`**（WAL + `busy_timeout=30000` + foreign_keys）；采集写库失败 → `_save_data` 返回 error → `collect_device` 返回 `status=partial` + `db_error`，前端批量芯片/结果对话框显示「部分成功」。
+- **start.bat 验证方式**：复制到临时目录、只改端口、PATH 前置假的 `python.bat`/`npm.bat`，可验证分支而不停用户正在运行的服务；副本用二进制读写保持 CRLF（2026-10-20）。
 - **采集连接超时**：`collect_device` 硬编码 120s（`collector_service.py:780/857`），经 `DeviceConnection` 传给 Netmiko 的 `conn_timeout` / `auth_timeout` / `banner_timeout`；`settings.yaml` 的 `ssh_timeout`（20/20/20）**未被采集链路读取**。Ping 预检 2s + 子进程 5s + TCP22 回退 3s。
 
 ## 当前状态（2026-10-20）
@@ -155,7 +156,7 @@
 - **发布 2.9.28**（2026-09-28）：版本号 6 处同步（VERSION / start.bat / package.json / README 徽章 /
   使用文档页头+页脚）。本版内容：EoL「未发布」状态（schema v19）、简报表格插播、两个修复
   （型号含斜杠打不开 EoL 编辑 bug-298、查看器审计模式切设备不刷新 bug-300）。
-- 版本 **2.10.19**；schema **v20**；测试 **653 全绿**；dist 已入库（版号不在前端包里，改版号无需重建）。
+- 版本 **2.10.20**；schema **v20**；测试 **653 全绿**；dist 已入库（版号不在前端包里，改版号无需重建）。
 - **EoL 三态**（2026-09-28）：Aruba 12 个型号已批量标记「未发布」，全网「生命周期待查」25 → **7 台**
   （余 5 台 Cisco 待标记 + PVGD1SWI03/04 缺保修）。审计简报话术已同步（未登记才计入缺口）。
 - 生产库 61 行（12 stack / 24 standalone / 25 member）→ 物理 **49 台**。
