@@ -1,9 +1,11 @@
 import axios from 'axios'
 import type { Device } from '../types'
 
-const API_BASE = import.meta.env.PROD ? 'http://localhost:8002/api' : '/api'
+// 生产包由后端同源托管，开发环境由 Vite proxy 转发 —— 统一用相对路径，
+// 否则从别的机器访问时请求会打到访问者自己的 localhost:8002
+const API_BASE = '/api'
 
-// fetch 用绝对路径（preview 模式不代理）
+// fetch 与 axios 共用同一基址
 const apiUrl = (path: string) => `${API_BASE}${path}`
 
 // 创建 JSON 实例

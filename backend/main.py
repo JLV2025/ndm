@@ -68,9 +68,9 @@ data_root = settings.get("data_root", "./data")
 if not os.path.isabs(data_root):
     data_root = os.path.join(BASE_DIR, data_root)
 
-# 挂载数据目录（自动创建 data/ 目录）
+# 确保数据目录存在，但**不**整体挂成静态目录：
+# data_root 里有 ndm.db、备份与设备 running-config，文件访问统一走 /api/data/... 路由
 os.makedirs(data_root, exist_ok=True)
-app.mount("/data", StaticFiles(directory=data_root), name="data")
 
 # 初始化 SQLite 数据库
 db_path = init_db(data_root)
