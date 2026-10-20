@@ -8,6 +8,7 @@
 ## Do-Not-Repeat
 
 ### 工具与流程
+- [2026-10-20] 用户问「有没有必要 / 可不可以」这类问题时，**先回答问题和给方案，等确认后再动手**；不要边解释边改代码。start.bat 重建问题曾未回答就先改，被用户指出。
 - buglog 按 `error_message` 匹配改，**不按 id**（钩子条目会撞名）。
 - OpenWolf 全局包（npm `openwolf/dist/hooks`）部署时会用**出厂版覆盖项目里定制过的 config.json / post-write.js**（auto_log 开关、跨盘守卫都被抹过，2026-09-22 撞见；copy 保留 mtime=安装日）→ 发现 .wolf 配置"自己变回去"就先 `git checkout -- .wolf/` 还原；想永久修得改全局包（影响所有 OpenWolf 项目，先问用户）。
 - bash 不写大段内容（heredoc/f-string 裸花括号/反引号）与**内联一行命令**（`$()`、引号 JSON）→ 0 字节怪文件（bug-151，11 次）；Markdown/JSON/代码用 Write/Edit；读 .wolf 用 Read 工具（别打到 GBK 控制台）；`git add` 前 `git status --short`，兜底 `%TEMP%\wolf_sweep.py`。
@@ -81,6 +82,7 @@
 - **保留（2026-10-20 改版）**：取消自动删除与月归档；用户选保留周数（默认 16，日历周），在「数据清理」页面查看磁盘占用、预览并确认。每周每类留代表：配置/日志/STP/邻居留最后一次；端口留第一次（流量周锚定）；`collections` 元数据行全留。磁盘低于 max(5GB, 10%) 拒绝采集（`disk_full`）。
 - **LLM 配置独立页（2026-10-20 用户定案）**：从日志分析对话框抽成 `/llm-settings`，侧栏「监控与报告」加入口；日志分析页不再保留设置图标。Provider 顺序仍是回退顺序，页面直接展示并编辑。
 - **侧栏 logo（2026-10-20 用户定案）**：原 `new logo.jpg`（172×64，白底深蓝字）转成白色透明 PNG；侧栏顶部 150px 宽显示，下面保留 `NDM · app.title` 小字。不直接把白底图贴上。
+- **start.bat 启动策略（2026-10-20 用户确认）**：默认复用已入库的 `frontend/dist`，直接启动后端，不再每次 `npm run build`；`dist` 缺失时自动构建；`start.bat build` / `--build` 强制重建。日常启动不依赖 Node，改前端时仍由我们构建并提交 dist。
 - startup-config：DB 同 running（2 次）；文件只留最新覆盖写；running/startup 比对**双轨**（`config_drift` 告警 + `ops_config_not_saved` 审计）。
 - is_uplink 自动推导（STP 根端口 → 对端 SD-WAN → 描述关键词 → 手工覆盖 + LAG 展开），真机 34/36。
 - 端口角色**按信号优先级分层不投票**：`vlan trunk allowed <列举>` 不是上行（电话口），`allowed all` 才是干道；判断不出的不进"拿不准"。
@@ -145,6 +147,7 @@
 - **采集连接超时**：`collect_device` 硬编码 120s（`collector_service.py:780/857`），经 `DeviceConnection` 传给 Netmiko 的 `conn_timeout` / `auth_timeout` / `banner_timeout`；`settings.yaml` 的 `ssh_timeout`（20/20/20）**未被采集链路读取**。Ping 预检 2s + 子进程 5s + TCP22 回退 3s。
 
 ## 当前状态（2026-10-20）
+- **start.bat 启动优化（2026-10-20）**：默认复用 `frontend/dist` 直接启动，`dist` 缺失才构建；`start.bat build` / `--build` 强制重建；隔离测试覆盖默认跳过、build、--build、dist 缺失 4 种分支。
 - **LLM 配置独立页 + 侧栏 logo（2026-10-20，commit `6cc9781` / `1346eb2`）**：新增 `/llm-settings`（侧栏「监控与报告」），日志分析页不再保留设置入口；侧栏顶部换白色透明 Skyworks logo + `NDM · app.title` 小字；侧栏按钮间距收紧 1/3；i18n 同步；构建通过、浏览器冒烟无 console 错误。
 - **安全修复（2026-10-20，未发版）**：删 `/data` 静态挂载、API 基址改相对路径、绑 `127.0.0.1`、删死 auth 模块；`busy_timeout=30s` + 写库失败 `partial`；批量采集熔断/重试；后端 653 测试全绿；前端构建通过（tsc 仍有既有错误、vitest 缺 `@testing-library/dom`）。
 - **数据清理（2026-10-20，未发版）**：按周保留 + 用户确认（默认 16 周可调）；采集不再自动删除；磁盘防呆 `disk_full`；后端 `/api/retention/{status,preview,apply,settings}`，前端「数据清理」页（资产与操作组）；653 后端测试 + 11 策略测试全绿。
