@@ -126,7 +126,7 @@ cd frontend && npm run build && cd ..
 
 # 2. Start (frontend + backend on single port)
 python backend/main.py</code></pre>
-<p>Open <code>http://localhost:8002</code> — all clients on the LAN can access it.</p>
+<p>Open <code>http://localhost:8002</code>. The server binds to <code>127.0.0.1</code> only; other machines cannot access it. To expose it on the LAN, change <code>BIND_HOST</code> in <code>backend/main.py</code> and add authentication.</p>
 <p>On Windows, double-click <code>start.bat</code> to launch. It auto-builds the frontend if not yet built.</p>
 
 <h3>Uninstall</h3>

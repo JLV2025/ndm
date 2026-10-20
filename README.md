@@ -113,7 +113,7 @@ cd frontend && npm run build && cd ..
 python backend/main.py
 ```
 
-浏览器访问 `http://localhost:8002`，局域网内均可使用。
+浏览器访问 `http://localhost:8002`。服务仅监听本机回环（`127.0.0.1`），其他机器无法访问；如需局域网访问，需修改 `backend/main.py` 的 `BIND_HOST` 并自行加鉴权。
 
 Windows 下可直接双击 `start.bat`，脚本会自动构建前端（如未构建）并启动后端。
 
