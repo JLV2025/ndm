@@ -145,4 +145,8 @@ if os.path.exists(FRONTEND_DIST):
 
 if __name__ == "__main__":
     import uvicorn
+    from utils.logging_setup import setup_logging
+
+    log_path = setup_logging(data_root)
+    print(f"[启动] 日志文件: {log_path}")
     uvicorn.run(app, host=BIND_HOST, port=BIND_PORT)

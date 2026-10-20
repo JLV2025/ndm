@@ -1364,6 +1364,38 @@
       "related_bugs": [],
       "occurrences": 1,
       "last_seen": "2026-10-20T05:37:09.033Z"
+    },
+    {
+      "id": "bug-078",
+      "timestamp": "2026-10-20T05:52:10.071Z",
+      "error_message": "Incorrect value in code",
+      "file": "backend/services/collector_service.py",
+      "root_cause": "Had \"[收集异常] {e}\"",
+      "fix": "Changed to \"[收集异常] %s: %s\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "py"
+      ],
+      "related_bugs": [],
+      "occurrences": 4,
+      "last_seen": "2026-10-20T05:52:34.776Z"
+    },
+    {
+      "id": "bug-079",
+      "timestamp": "2026-10-20T05:53:06.564Z",
+      "error_message": "Incorrect value in code",
+      "file": "backend/api/collector.py",
+      "root_cause": "Had \"收集过程出错: {e}\"",
+      "fix": "Changed to \"收集过程出错: %s\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "py"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-20T05:53:06.564Z"
     }
   ]
 }

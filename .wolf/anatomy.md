@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-10-20T05:48:40.212Z
-> Files: 61 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-10-20T05:53:11.428Z
+> Files: 64 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ./
 
@@ -38,7 +38,7 @@
 
 ## backend/
 
-- `main.py` — API: 3 endpoints (~1467 tok)
+- `main.py` — API: 3 endpoints (~1491 tok)
 - `requirements.txt` — Python dependencies (~75 tok)
 
 ## backend/analyzers/
@@ -47,13 +47,13 @@
 ## backend/analyzers/compliance/
 
 - `checks.py` — 内置判定器 —— 规则通过 `check` 名 + `params` 引用这里面的函数。 (~7402 tok)
-- `runner.py` — 全网审计执行器 —— API 端点与「采集后自动跑」共用同一实现。 (~1442 tok)
+- `runner.py` — 全网审计执行器 —— API 端点与「采集后自动跑」共用同一实现。 (~1474 tok)
 
 ## backend/api/
 
 - `__init__.py` — API 路由模块 (~125 tok)
 - `audit.py` — 配置审计 API 路由。 (~7685 tok)
-- `collector.py` — 配置收集 API 路由 (~1853 tok)
+- `collector.py` — 配置收集 API 路由 (~1875 tok)
 - `lifecycle.py` — 设备生命周期 API —— EoL 与保修期的登记、批量导入、刷新与概况。 (~1945 tok)
 - `logs.py` — 日志分析 API 路由 (~2678 tok)
 
@@ -71,13 +71,14 @@
 
 - `audit_briefing.py` — AI 专家简报 —— 让 AI 把**确定性审计结论**讲成人话。 (~3866 tok)
 - `audit_scheduler.py` — 采集后自动审计（去抖）。 (~634 tok)
-- `collector_service.py` — 配置收集服务 (~23717 tok)
+- `collector_service.py` — 配置收集服务 (~23763 tok)
 - `eox_client.py` — Cisco EoX 客户端 —— 按型号批量查生命周期（停止销售 / 停止支持）。 (~1613 tok)
 - `lifecycle_status.py` — 生命周期三色判定 —— 唯一实现（spec 第十三节） (~645 tok)
 
 ## backend/storage/
 
 - `database.py` — init_db, get_connection, close_connection (~9806 tok)
+- `file_manager.py` — 存储管理模块 (~2862 tok)
 - `lifecycle_dal.py` — 设备生命周期数据访问 —— EoL 型号缓存 + 逐序列号保修登记。 (~3970 tok)
 
 ## backend/tests/
@@ -94,12 +95,14 @@
 - `test_lifecycle_api.py` — 生命周期 API 端点测试 —— 临时库直接调端点函数（HTTP 层之下）。 (~3915 tok)
 - `test_lifecycle_checks.py` — 生命周期判定器与「集体性折叠」测试。 (~2784 tok)
 - `test_lifecycle_status.py` — 三色状态判定测试（spec 第十三节：绿在保 / 橙临近 / 红出保） (~763 tok)
+- `test_logging_setup.py` — 日志框架测试：关键错误必须写进可轮转的文件。 (~222 tok)
 - `test_logs_async.py` — 日志分析端点的异步行为测试。 (~763 tok)
 - `test_migration_v18.py` — v18/v19 迁移测试：设备身份模型（kind + 物理成员行）+ EoL「未发布」列 (~1364 tok)
 - `test_static_exposure.py` — 静态目录暴露回归测试。 (~344 tok)
 
 ## backend/utils/
 
+- `logging_setup.py` — 应用日志：把关键错误写到 ``data_root/logs/ndm.log``（可轮转）。 (~421 tok)
 
 ## config/
 

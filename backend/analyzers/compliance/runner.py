@@ -16,9 +16,12 @@ from __future__ import annotations
 
 import datetime
 import json
+import logging
 import time
 
 from . import engine, loader, source
+
+logger = logging.getLogger("ndm.audit")
 
 
 def _now() -> str:
@@ -118,4 +121,5 @@ def run_full_audit(db, std: dict, trigger: str = "manual") -> dict:
         # 回滚半截 findings，再把已落库的 running 行改成 failed
         db.rollback()
         _mark_failed(db, run_id)
+        logger.exception("审计运行失败 run_id=%s", run_id)
         raise

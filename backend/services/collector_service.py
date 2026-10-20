@@ -1,5 +1,6 @@
 """配置收集服务"""
 
+import logging
 import os
 import json
 import re
@@ -27,6 +28,8 @@ from analyzers.hardware_change import compute_fingerprint, diff_fingerprints, re
 from storage.file_manager import get_week_dir, run_retention
 from storage.database import get_connection as get_db
 from models.devices import Device
+
+logger = logging.getLogger("ndm.collector_service")
 
 
 # 全局收集进度追踪
@@ -1087,18 +1090,19 @@ def collect_device(
             retention = run_retention(data_root, conn=get_db())
             if retention["archived"] or retention["deleted"] or retention["config_cleared"] \
                     or retention["stp_deleted"]:
-                print(f"[保留策略] 归档 {retention['archived']} 个周目录、"
-                      f"删除 {retention['deleted']} 个、"
-                      f"配置全文置空 {retention['config_cleared']} 条、"
-                      f"日志删除 {retention['logs_deleted']} 条、"
-                      f"STP 快照删除 {retention['stp_deleted']} 条")
+                logger.info("[保留策略] 归档 %s 个周目录、删除 %s 个、配置全文置空 %s 条、"
+                            "日志删除 %s 条、STP 快照删除 %s 条",
+                            retention["archived"], retention["deleted"],
+                            retention["config_cleared"], retention["logs_deleted"],
+                            retention["stp_deleted"])
         except Exception as e:
-            print(f"[保留策略] 跳过：{e}")
+            logger.exception("[保留策略] 跳过: %s", e)
 
         if config_degraded:
             # 降级采集按失败返回（记录已带 % 标记，审计会报「最近一次采集失败」）；
             # 不安排采集后审计 —— 失败采集不触发新一轮。
             msg = "running-config 为空或过短（断线复采后仍如此，疑似 SSH 会话失步）"
+            logger.error("[收集失败] %s: %s", device_name, msg)
             _set_progress(device_name, "failed", msg, cmd_done=cmd_done, total_cmds=total_cmds)
             return {"name": device_name, "ip": device_ip, "status": "failed",
                     "error": msg, "error_code": "empty_config"}
@@ -1131,8 +1135,7 @@ def collect_device(
         return result
 
     except Exception as e:
-        print(f"[收集异常] {e}")
-        traceback.print_exc()
+        logger.exception("[收集异常] %s: %s", device_name, e)
         _set_progress(device_name, "failed", str(e), cmd_done=cmd_done, total_cmds=total_cmds)
         return {
             "name": device_name,
@@ -1602,8 +1605,7 @@ def _save_to_sqlite(
         return stats
 
     except Exception as e:
-        print(f"[SQLite] 写入失败: {e}")
-        traceback.print_exc()
+        logger.exception("[SQLite] 写入失败: %s", e)
         try:
             db.rollback()
         except Exception:
@@ -1878,7 +1880,7 @@ def _save_data(
         return sqlite_result
 
     except Exception as e:
-        print(f"[SQLite] 双轨写入失败（不影响文件存储）: {e}")
+        logger.exception("[SQLite] 双轨写入失败（文件已保存）: %s", e)
         return {"status": "error", "error": str(e)}
 
 

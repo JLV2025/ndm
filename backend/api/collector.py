@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import logging
 from fastapi import APIRouter, Form, HTTPException
 from fastapi.responses import StreamingResponse
 from typing import Dict
@@ -13,6 +14,7 @@ from utils.settings_loader import load_settings
 from storage.device_dal import get_device_by_name, member_reject_message
 
 router = APIRouter()
+logger = logging.getLogger("ndm.collector_api")
 
 
 @router.get("/progress/{device_name}")
@@ -175,7 +177,7 @@ async def collect_config(
     except ImportError as e:
         raise HTTPException(status_code=500, detail=f"模块导入失败: {str(e)}")
     except Exception as e:
-        print(f"收集过程出错: {e}")
+        logger.exception("收集过程出错: %s", e)
         raise HTTPException(status_code=500, detail="收集过程出错，请稍后重试")
 
 

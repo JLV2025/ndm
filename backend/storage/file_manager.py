@@ -19,10 +19,13 @@
 该月状态），流量是**累计值**（需要最早读数作基线）。
 """
 
+import logging
 import os
 import re
 import shutil
 from datetime import date, datetime
+
+logger = logging.getLogger("ndm.file_manager")
 
 # 周目录按周保留的周数。16 = 流量排行最大窗口 13 周 + 余量：
 # 窗口要用 13 周前的计数器读数做基线，留少了排行榜会静默缺数据。
@@ -273,6 +276,8 @@ def run_retention(data_root: str, conn=None, dry_run: bool = False,
         result["archived"] = applied["archived"]
         result["deleted"] = applied["deleted"]
         result["errors"] = applied["errors"]
+        for err in applied["errors"]:
+            logger.error("[保留策略] %s", err)
 
     if conn is not None:
         pruned = prune_db(conn)
