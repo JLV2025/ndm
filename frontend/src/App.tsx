@@ -232,11 +232,17 @@ function Layout() {
             <Typography
               variant="caption"
               sx={{
-                display: 'block',
-                mt: 0.5,
-                color: 'text.disabled',
-                fontSize: '0.65rem',
-                letterSpacing: '0.04em',
+                display: 'inline-block',
+                mt: 0.75,
+                color: '#FFFFFF',
+                fontSize: '0.8rem',
+                fontWeight: 600,
+                lineHeight: 1.4,
+                letterSpacing: '0.03em',
+                textDecoration: 'underline',
+                textDecorationColor: '#FFFFFF',
+                textDecorationThickness: '2px',
+                textUnderlineOffset: '4px',
               }}
             >
               NDM · {t('app.title')}
