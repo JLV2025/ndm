@@ -109,12 +109,12 @@ const DeviceTable: React.FC<DeviceTableProps> = React.memo(({
                         <Typography variant="body2" sx={{ color: 'text.primary', fontWeight: 500 }}>{device.name}</Typography>
                         {bs && (
                           <Chip
-                            label={bs.status === 'success' ? t('collect.success') : bs.status === 'failed' ? t('collect.failed') : bs.status}
+                            label={bs.status === 'success' ? t('collect.success') : bs.status === 'partial' ? t('collect.partial') : bs.status === 'failed' ? t('collect.failed') : bs.status}
                             size="small"
                             sx={{
                               height: 16, fontSize: '0.65rem', mt: 0.25,
-                              bgcolor: bs.status === 'success' ? 'rgba(45,212,110,0.1)' : bs.status === 'failed' ? 'rgba(239,68,68,0.1)' : 'rgba(148,163,184,0.06)',
-                              color: bs.status === 'success' ? 'success.main' : bs.status === 'failed' ? 'error.main' : 'text.secondary',
+                              bgcolor: bs.status === 'success' ? 'rgba(45,212,110,0.1)' : bs.status === 'partial' ? 'rgba(245,158,11,0.1)' : bs.status === 'failed' ? 'rgba(239,68,68,0.1)' : 'rgba(148,163,184,0.06)',
+                              color: bs.status === 'success' ? 'success.main' : bs.status === 'partial' ? 'warning.main' : bs.status === 'failed' ? 'error.main' : 'text.secondary',
                             }}
                           />
                         )}

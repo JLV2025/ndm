@@ -103,9 +103,10 @@ const BatchCollectionPanel: React.FC<BatchCollectionPanelProps> = React.memo(
     devices.forEach((d) => deviceMap.set(d.name, d))
 
     const successCount = Object.values(statuses).filter((s) => s.status === 'success').length
+    const partialCount = Object.values(statuses).filter((s) => s.status === 'partial').length
     const failedCount = Object.values(statuses).filter((s) => s.status === 'failed').length
     const totalCount = Object.keys(statuses).length
-    const doneCount = successCount + failedCount
+    const doneCount = successCount + partialCount + failedCount
 
     // 活跃设备
     const activeNames = Object.entries(statuses)
@@ -113,7 +114,7 @@ const BatchCollectionPanel: React.FC<BatchCollectionPanelProps> = React.memo(
       .map(([name]) => name)
 
     const doneEntries = Object.entries(statuses).filter(
-      ([, s]) => s.status === 'success' || s.status === 'failed'
+      ([, s]) => s.status === 'success' || s.status === 'partial' || s.status === 'failed'
     )
 
     // 总进度 = 按所有设备的步骤数加权计算
@@ -127,7 +128,7 @@ const BatchCollectionPanel: React.FC<BatchCollectionPanelProps> = React.memo(
       for (const s of Object.values(statuses)) {
         const tc = s.totalCmds || 0
         const cd = s.cmdDone || 0
-        if (s.status === 'success' || s.status === 'failed') {
+        if (s.status === 'success' || s.status === 'partial' || s.status === 'failed') {
           totalStepsDone += tc || 8
           totalStepsAll += tc || 8
         } else if (s.status === 'pending') {
@@ -190,16 +191,24 @@ const BatchCollectionPanel: React.FC<BatchCollectionPanelProps> = React.memo(
                   label={`${name}: ${
                     s.status === 'success'
                       ? t('collect.success')
-                      : s.error || t('collect.failed')
+                      : s.status === 'partial'
+                        ? `${t('collect.partial')}${s.error ? ` (${s.error})` : ''}`
+                        : s.error || t('collect.failed')
                   }`}
                   size="small"
                   sx={{
                     bgcolor:
                       s.status === 'success'
                         ? 'rgba(45,212,110,0.1)'
-                        : 'rgba(239,68,68,0.1)',
+                        : s.status === 'partial'
+                          ? 'rgba(245,158,11,0.1)'
+                          : 'rgba(239,68,68,0.1)',
                     color:
-                      s.status === 'success' ? 'success.main' : 'error.main',
+                      s.status === 'success'
+                        ? 'success.main'
+                        : s.status === 'partial'
+                          ? 'warning.main'
+                          : 'error.main',
                     fontSize: '0.7rem',
                   }}
                 />

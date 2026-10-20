@@ -1057,7 +1057,7 @@ def collect_device(
         # 传 device_type（配置的设备类别）而非 effective_type（Netmiko 驱动名）——
         # effective_type 会把 cisco_ios_router 降级成 cisco_ios，写回 devices.type 后
         # 路由器身份就永久丢了（_is_router_device 恒为 False，show ip route 不再采集）。
-        _save_data(
+        save_result = _save_data(
             device_name, device_ip, device_type,
             week, data_root, settings,
             running_config, startup_config, logs,
@@ -1073,6 +1073,7 @@ def collect_device(
             svl_uptime_raw=svl_uptime_raw,
             skip_anomaly=config_degraded,
         )
+        status, db_error = _collection_status(save_result)
 
         # 分层保留：配置文本按周保留（更早的按月归档）、DB 配置全文与日志各留最近 2 次。
         # 只有确实存在超过保留周数的周目录时才动手（plan 是列目录级别，代价可忽略）。
@@ -1107,10 +1108,10 @@ def collect_device(
             schedule_post_collect_audit()
         except Exception as e:              # noqa: BLE001 —— 审计不能拖累采集
             print(f"[审计] 安排采集后自动审计失败（不影响采集）：{e}")
-        return {
+        result = {
             "name": device_name,
             "ip": device_ip,
-            "status": "success",
+            "status": status,
             "device_type": effective_type,
             "type_mismatch": type_mismatch,
             "configured_type": device_type if type_mismatch else None,
@@ -1119,6 +1120,9 @@ def collect_device(
             "serial_number": serial_number,
             "model": device_model
         }
+        if db_error:
+            result["db_error"] = db_error
+        return result
 
     except Exception as e:
         print(f"[收集异常] {e}")
@@ -1600,6 +1604,17 @@ def _save_to_sqlite(
         return {"status": "error", "error": str(e)}
 
 
+def _collection_status(sqlite_result) -> tuple[str, str | None]:
+    """把 SQLite 写入结果映射为采集状态。
+
+    返回 ``(status, db_error)``：写库失败时 ``status='partial'`` ——
+    原始文件已保存，但端口/邻居/日志等库数据缺失，不能报 success。
+    """
+    if isinstance(sqlite_result, dict) and sqlite_result.get("status") == "error":
+        return "partial", sqlite_result.get("error") or "SQLite 写入失败"
+    return "success", None
+
+
 def _save_data(
     device_name: str, device_ip: str, device_type: str,
     week: str, data_dir: str, settings: Dict,
@@ -1616,7 +1631,7 @@ def _save_data(
     stp_rows: list | None = None,
     svl_uptime_raw: str = "",
     skip_anomaly: bool = False,
-) -> None:
+) -> dict:
     """保存数据到本地"""
 
     device_base_dir = os.path.join(data_dir, device_name)
@@ -1853,8 +1868,11 @@ def _save_data(
             except Exception as e:
                 print(f"[异常检测] 失败: {e}")
 
+        return sqlite_result
+
     except Exception as e:
         print(f"[SQLite] 双轨写入失败（不影响文件存储）: {e}")
+        return {"status": "error", "error": str(e)}
 
 
 def _get_device_id(device_name: str) -> int | None:

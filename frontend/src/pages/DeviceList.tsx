@@ -251,9 +251,15 @@ const DeviceList: React.FC = () => {
       setBatchStatus(prev => ({ ...prev, [deviceName]: { ...prev[deviceName], status: 'collecting' } }))
       try {
         const data = await collectorApi.collect(deviceName, session.username, session.password)
+        const collected = data.result as CollectResult
+        const itemStatus = collected?.status === 'partial' ? 'partial' : 'success'
         setBatchStatus(prev => ({
           ...prev,
-          [deviceName]: { status: 'success', result: data.result },
+          [deviceName]: {
+            status: itemStatus,
+            result: data.result,
+            error: itemStatus === 'partial' ? collected.db_error : undefined,
+          },
         }))
       } catch (error: unknown) {
         const errMsg = error instanceof Error ? error.message : t('common.collectFailed')
@@ -463,7 +469,7 @@ const DeviceList: React.FC = () => {
           onDeviceProgress={(name, pct, cmdDone, totalCmds) => {
             setBatchStatus(prev => {
               const cur = prev[name]
-              if (!cur || cur.status === 'success' || cur.status === 'failed') return prev
+              if (!cur || cur.status === 'success' || cur.status === 'partial' || cur.status === 'failed') return prev
               return { ...prev, [name]: { ...cur, progress: pct, cmdDone, totalCmds } }
             })
           }}

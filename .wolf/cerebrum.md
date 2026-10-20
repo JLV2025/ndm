@@ -124,6 +124,7 @@
 - `for` 循环别用 `queue.length`（预计算）；`Promise.all` 必须有 `finally`。
 - Blob 下载延迟 1s revoke（先 appendChild）；CSV 三件套 = BOM + CRLF/RFC4180 + Blob 时机。
 - SPA 缓存：index.html no-cache + bundle 名比对提示；`/assets/` 404 **不回落** index.html。
+- 前端测试并非 0 个：`src/test/test_login.tsx` 命中 vitest include，但缺 `@testing-library/dom`（peer）会在 import 阶段整套失败；用 `find -name "*.test.*"` 会漏掉 `test_*.tsx` 命名（2026-10-20 核实）。
 
 ### 环境
 - 模型**不支持图像输入**（看页面用 `--dump-dom` 或截图给用户）。
@@ -132,13 +133,16 @@
 - **浏览器实测是必过关**（单测挡不住接线/真实数据形态问题）。
 - OpenWolf 钩子：auto buglog 已关（`config.json` → `openwolf.buglog.auto_log`）；anatomy/memory 不收项目外文件。
 - **本地 LLM（2026-10-19 用户确认）**：Strata @ `http://127.0.0.1:8080/v1`，模型 `qwen3.8-flash-next-iq3_s`；用户网络是「互联网 + VPN 内网」，开 VPN 时 DeepSeek 不可达 → provider 顺序必须 **Strata 第一、DeepSeek 第二**。`_load_providers`（log_analyzer.py:184）会跳过空 api_key，本地 provider 要填占位 key（`local`）；真实日志 prompt 实测约 30s，`llm.timeout` 已设 120。Strata 支持 `chat_template_kwargs.enable_thinking=false` / `reasoning_effort=none`，但 NDM 当前不发这些参数（如需消 reasoning 要加 extra_body 透传）。
+- **本机部署（2026-10-20 用户确认）**：NDM 浏览器始终在本机 → `BIND_HOST=127.0.0.1`；`backend/api/auth.py` 是死代码（前端登录页只调 `sessionManager.setCredentials`，不调 `/api/auth/login`），已删除；`/data` 静态挂载已删（文件统一走 `/api/data/...`）。
+- **SQLite 连接唯一入口 `_create_connection`**（WAL + `busy_timeout=30000` + foreign_keys）；采集写库失败 → `_save_data` 返回 error → `collect_device` 返回 `status=partial` + `db_error`，前端批量芯片/结果对话框显示「部分成功」。
 
 ## 当前状态（2026-10-19）
+- **安全修复（2026-10-20，未发版）**：删 `/data` 静态挂载、API 基址改相对路径、绑 `127.0.0.1`、删死 auth 模块；`busy_timeout=30s` + 写库失败 `partial`；后端 645 测试全绿；前端构建通过（tsc 仍有既有错误、vitest 缺 `@testing-library/dom`）。
 - **2.10.19（2026-10-19）**：本地 LLM（Strata）接入 + 日志分析 `asyncio.to_thread` 修复（不再阻塞事件循环）；638 测试全绿。
 - **发布 2.9.28**（2026-09-28）：版本号 6 处同步（VERSION / start.bat / package.json / README 徽章 /
   使用文档页头+页脚）。本版内容：EoL「未发布」状态（schema v19）、简报表格插播、两个修复
   （型号含斜杠打不开 EoL 编辑 bug-298、查看器审计模式切设备不刷新 bug-300）。
-- 版本 **2.10.19**；schema **v20**；测试 **638 全绿**；dist 已入库（版号不在前端包里，改版号无需重建）。
+- 版本 **2.10.19**；schema **v20**；测试 **645 全绿**；dist 已入库（版号不在前端包里，改版号无需重建）。
 - **EoL 三态**（2026-09-28）：Aruba 12 个型号已批量标记「未发布」，全网「生命周期待查」25 → **7 台**
   （余 5 台 Cisco 待标记 + PVGD1SWI03/04 缺保修）。审计简报话术已同步（未登记才计入缺口）。
 - 生产库 61 行（12 stack / 24 standalone / 25 member）→ 物理 **49 台**。
@@ -146,3 +150,4 @@
   「批量执行」「设备生命周期」两章中英各一（编号 15/16 与 33/34，其余整段顺延）；数据存储章节
   的"最多 10 个周版本"过期内容已改为分层保留。
 - 待办：Cisco EoX 凭据；SNTC 确认；CUI/CMMC/等保 待合规口；生命周期数据待登记。
+- **待办（2026-10-20 用户提出，采集保护，尚未实现）**：① 连续 3 个设备 Ping 不通 → 提示网络问题并停止后续；② 连续 3 台登录报用户名/密码错 → 提示密码可能过期并停止；③ 个别设备 Ping 通但鉴权失败 → 等 1 分钟重试，或整批结束后统一重试 3 次（实现前先确认交互与阈值）。

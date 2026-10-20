@@ -1108,6 +1108,150 @@
       "related_bugs": [],
       "occurrences": 1,
       "last_seen": "2026-10-19T08:59:02.170Z"
+    },
+    {
+      "id": "bug-062",
+      "timestamp": "2026-10-20T04:41:26.697Z",
+      "error_message": "Incorrect value in code",
+      "file": "backend/main.py",
+      "root_cause": "Had \"/api/auth\"",
+      "fix": "Changed to \"/api/stats\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "py"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-20T04:41:26.697Z"
+    },
+    {
+      "id": "bug-063",
+      "timestamp": "2026-10-20T04:42:01.208Z",
+      "error_message": "Incorrect value in code",
+      "file": "backend/api/__init__.py",
+      "root_cause": "Had \"auth_router\"",
+      "fix": "Changed to \"stats_router\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "py"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-20T04:42:01.208Z"
+    },
+    {
+      "id": "bug-064",
+      "timestamp": "2026-10-20T04:50:08.956Z",
+      "error_message": "Null/undefined access in ",
+      "file": "frontend/src/pages/DeviceList.tsx",
+      "root_cause": "Property access on potentially null/undefined value",
+      "fix": "Added null safety (optional chaining or null check)",
+      "tags": [
+        "auto-detected",
+        "null-safety",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-20T04:50:08.957Z"
+    },
+    {
+      "id": "bug-065",
+      "timestamp": "2026-10-20T04:50:13.015Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/pages/DeviceList.tsx",
+      "root_cause": "Had 'failed'",
+      "fix": "Changed to 'partial'",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-20T04:50:13.015Z"
+    },
+    {
+      "id": "bug-066",
+      "timestamp": "2026-10-20T04:50:28.203Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/components/devices/BatchCollectionPanel.tsx",
+      "root_cause": "Had 'failed'",
+      "fix": "Changed to 'partial'",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 2,
+      "last_seen": "2026-10-20T04:50:32.956Z"
+    },
+    {
+      "id": "bug-067",
+      "timestamp": "2026-10-20T04:50:37.933Z",
+      "error_message": "CSS fix: color",
+      "file": "frontend/src/components/devices/BatchCollectionPanel.tsx",
+      "root_cause": "color: s.status === 'success' ? 'success.main' : 'error.main', → s.status === 'success'",
+      "fix": "Changed color: s.status === 'success' ? 'success.main' : 'error.main', → s.status === 'success'",
+      "tags": [
+        "auto-detected",
+        "style-fix",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-20T04:50:37.933Z"
+    },
+    {
+      "id": "bug-068",
+      "timestamp": "2026-10-20T04:50:47.094Z",
+      "error_message": "CSS fix: bgcolor, color",
+      "file": "frontend/src/components/devices/DeviceTable.tsx",
+      "root_cause": "bgcolor: bs.status === 'success' ? 'rgba(45,212,110,0.1)' : bs.status === 'failed' ? 'rgba(239,68,68,0.1)' : 'rgba(148,163,184,0.06)', → bs.status === 'success' ? 'rgba(45,212,110,0.1)' : bs.status === 'partial' ? 'rgba(245,158,11,0.1)' : bs.status === 'failed' ? 'rgba(239,68,68,0.1)' : 'rgba(148,163,184,0.06)',; color: bs.status === 'success' ? 'success.main' : bs.status === 'failed' ? 'error.main' : 'text.secondary', → bs.status === 'success' ? 'success.main' : bs.status === 'partial' ? 'warning.main' : bs.status === 'failed' ? 'error.main' : 'text.secondary',",
+      "fix": "Changed bgcolor: bs.status === 'success' ? 'rgba(45,212,110,0.1)' : bs.status === 'failed' ? 'rgba(239,68,68,0.1)' : 'rgba(148,163,184,0.06)', → bs.status === 'success' ? 'rgba(45,212,110,0.1)' : bs.status === 'partial' ? 'rgba(245,158,11,0.1)' : bs.status === 'failed' ? 'rgba(239,68,68,0.1)' : 'rgba(148,163,184,0.06)',; color: bs.status === 'success' ? 'success.main' : bs.status === 'failed' ? 'error.main' : 'text.secondary', → bs.status === 'success' ? 'success.main' : bs.status === 'partial' ? 'warning.main' : bs.status === 'failed' ? 'error.main' : 'text.secondary',",
+      "tags": [
+        "auto-detected",
+        "style-fix",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-20T04:50:47.094Z"
+    },
+    {
+      "id": "bug-069",
+      "timestamp": "2026-10-20T04:50:59.896Z",
+      "error_message": "Null/undefined access in ",
+      "file": "frontend/src/components/devices/CollectResultDialog.tsx",
+      "root_cause": "Property access on potentially null/undefined value",
+      "fix": "Added null safety (optional chaining or null check)",
+      "tags": [
+        "auto-detected",
+        "null-safety",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-20T04:50:59.896Z"
+    },
+    {
+      "id": "bug-070",
+      "timestamp": "2026-10-20T04:51:09.694Z",
+      "error_message": "Wrong operator: === should be ||",
+      "file": "frontend/src/components/devices/CollectResultDialog.tsx",
+      "root_cause": "Used \"===\" instead of \"||\"",
+      "fix": "Changed operator === → ||",
+      "tags": [
+        "auto-detected",
+        "operator-fix",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-20T04:51:09.694Z"
     }
   ]
 }

@@ -34,19 +34,20 @@ export interface OfflineDevice {
 export interface CollectResult {
   name: string
   ip: string
-  status: 'success' | 'failed'
+  status: 'success' | 'partial' | 'failed'
   running_lines?: number
   software_version?: string
   serial_number?: string
   model?: string
   error?: string
+  db_error?: string
   type_mismatch?: boolean
   configured_type?: string
   device_type?: string
 }
 
 export interface BatchItemStatus {
-  status: 'pending' | 'pinging' | 'collecting' | 'success' | 'failed'
+  status: 'pending' | 'pinging' | 'collecting' | 'success' | 'partial' | 'failed'
   error?: string
   result?: Record<string, unknown>
   progress?: number  // 0-100，由轮询实时更新
