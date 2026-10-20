@@ -1,14 +1,15 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-10-20T05:53:11.428Z
-> Files: 64 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-10-20T07:10:36.018Z
+> Files: 73 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ./
 
-- `CLAUDE.md` — OpenWolf (~1889 tok)
+- `CLAUDE.md` — OpenWolf (~1916 tok)
+- `NDM用户使用文档.html` — NDM User Guide / 用户使用文档 — Network Device Management (~17108 tok)
 - `README_EN.html` — NDM — Network Device Manager (~2571 tok)
 - `README.html` — NDM — 网络设备配置管理系统 (~2064 tok)
-- `README.md` — Project documentation (~3453 tok)
+- `README.md` — Project documentation (~3542 tok)
 - `start.bat` (~1023 tok)
 - `VERSION` (~3 tok)
 
@@ -38,7 +39,7 @@
 
 ## backend/
 
-- `main.py` — API: 3 endpoints (~1491 tok)
+- `main.py` — API: 3 endpoints (~1523 tok)
 - `requirements.txt` — Python dependencies (~75 tok)
 
 ## backend/analyzers/
@@ -56,6 +57,7 @@
 - `collector.py` — 配置收集 API 路由 (~1875 tok)
 - `lifecycle.py` — 设备生命周期 API —— EoL 与保修期的登记、批量导入、刷新与概况。 (~1945 tok)
 - `logs.py` — 日志分析 API 路由 (~2678 tok)
+- `retention.py` — 数据清理 API —— 用户选保留周数、预览、确认后执行。 (~1649 tok)
 
 ## backend/collectors/
 
@@ -66,19 +68,21 @@
 
 ## backend/scripts/
 
+- `retention.py` — 数据保留工具 —— 按周清理（与“数据清理”页面同一套规则） (~862 tok)
 
 ## backend/services/
 
 - `audit_briefing.py` — AI 专家简报 —— 让 AI 把**确定性审计结论**讲成人话。 (~3866 tok)
 - `audit_scheduler.py` — 采集后自动审计（去抖）。 (~634 tok)
-- `collector_service.py` — 配置收集服务 (~23763 tok)
+- `collector_service.py` — 配置收集服务 (~23894 tok)
 - `eox_client.py` — Cisco EoX 客户端 —— 按型号批量查生命周期（停止销售 / 停止支持）。 (~1613 tok)
 - `lifecycle_status.py` — 生命周期三色判定 —— 唯一实现（spec 第十三节） (~645 tok)
 
 ## backend/storage/
 
-- `database.py` — init_db, get_connection, close_connection (~9806 tok)
-- `file_manager.py` — 存储管理模块 (~2862 tok)
+- `__init__.py` — 数据存储服务模块 (~175 tok)
+- `database.py` — init_db, get_connection, close_connection (~9802 tok)
+- `file_manager.py` — 存储管理模块 —— 按周保留（无月归档） (~4096 tok)
 - `lifecycle_dal.py` — 设备生命周期数据访问 —— EoL 型号缓存 + 逐序列号保修登记。 (~3970 tok)
 
 ## backend/tests/
@@ -91,6 +95,7 @@
 - `test_connection_error_code.py` — 连接失败分类测试。 (~639 tok)
 - `test_database_connection.py` — 数据库连接层 PRAGMA 配置测试。 (~124 tok)
 - `test_database_migration.py` — 数据库迁移测试（重点 v10 计数器列 / v11 生成树快照表） (~4863 tok)
+- `test_disk_guard.py` — 采集前磁盘防呆测试。 (~528 tok)
 - `test_eox_client.py` — Cisco EoX 客户端测试 —— mock HTTP（凭据到位前无法实盘验证，如实标注）。 (~1598 tok)
 - `test_lifecycle_api.py` — 生命周期 API 端点测试 —— 临时库直接调端点函数（HTTP 层之下）。 (~3915 tok)
 - `test_lifecycle_checks.py` — 生命周期判定器与「集体性折叠」测试。 (~2784 tok)
@@ -98,6 +103,8 @@
 - `test_logging_setup.py` — 日志框架测试：关键错误必须写进可轮转的文件。 (~222 tok)
 - `test_logs_async.py` — 日志分析端点的异步行为测试。 (~763 tok)
 - `test_migration_v18.py` — v18/v19 迁移测试：设备身份模型（kind + 物理成员行）+ EoL「未发布」列 (~1364 tok)
+- `test_retention_api.py` — 数据清理 API 测试（临时库 + 临时 data_root，直接调端点函数）。 (~1250 tok)
+- `test_retention.py` — 按周保留测试（用户确认口径：日历周、取消月归档）。 (~3076 tok)
 - `test_static_exposure.py` — 静态目录暴露回归测试。 (~344 tok)
 
 ## backend/utils/
@@ -106,6 +113,7 @@
 
 ## config/
 
+- `settings.example.yaml` — NDM 全局配置模板 (~312 tok)
 
 ## config/audit/
 
@@ -133,7 +141,7 @@
 
 ## frontend/src/
 
-- `App.tsx` — 侧栏分组展开态的 localStorage 键 (~4636 tok)
+- `App.tsx` — 侧栏分组展开态的 localStorage 键 (~4694 tok)
 
 ## frontend/src/components/
 
@@ -153,20 +161,21 @@
 
 ## frontend/src/i18n/
 
-- `en.ts` — Declares en (~10539 tok)
-- `zh.ts` — Declares zh (~7870 tok)
+- `en.ts` — Declares en (~11128 tok)
+- `zh.ts` — Declares zh (~8291 tok)
 
 ## frontend/src/pages/
 
-- `batchPolicy.ts` — 批量采集的熔断/重试判定（纯函数，便于单测）。 (~537 tok)
+- `batchPolicy.ts` — 批量采集的熔断/重试判定（纯函数，便于单测）。 (~570 tok)
 - `ComplianceAudit.tsx` — 与仪表盘一致的图表配色（深色主题） (~8725 tok)
-- `DeviceList.tsx` — 单个设备的完整收集流程（Ping → Collect）。position < 0 / skipPing 表示第二轮重试。 (~7037 tok)
+- `DeviceList.tsx` — 单个设备的完整收集流程（Ping → Collect）。position < 0 / skipPing 表示第二轮重试。 (~7152 tok)
 - `Lifecycle.tsx` — 生命周期页 —— 全部物理设备（堆叠成员逐台 + 单机）一行一台。 (~4873 tok)
+- `Retention.tsx` — GB — renders table, modal (~3466 tok)
 - `Viewer.tsx` — 语义颜色常量 — 对应 MUI OLED Dark 主题 (~12959 tok)
 
 ## frontend/src/services/
 
-- `api.ts` — Visio 导出 — 发送拓扑数据，返回 .vsdx 文件 Blob (~3914 tok)
+- `api.ts` — Visio 导出 — 发送拓扑数据，返回 .vsdx 文件 Blob (~4105 tok)
 - `auth.ts` — Exports sessionManager (~596 tok)
 
 ## frontend/src/shared/
@@ -175,11 +184,11 @@
 
 ## frontend/src/test/
 
-- `batchPolicy.test.tsx` — outcome (~714 tok)
+- `batchPolicy.test.tsx` — outcome (~778 tok)
 
 ## frontend/src/types/
 
-- `index.ts` — 离线物理设备档案（device_members 表） (~3429 tok)
+- `index.ts` — 离线物理设备档案（device_members 表） (~3859 tok)
 
 ## tests/
 

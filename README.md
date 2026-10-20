@@ -42,6 +42,7 @@
 - **STP 生成树拓扑图** — 采集 `show spanning-tree`（AOS-CX RPVST / Cisco Rapid-PVST 双平台解析，跨厂商 MAC 归一化认根），按站点绘制：交换机按 STP 深度分层（根桥第一层、金色高亮；多根桥并排顶层），每个 VLAN 是一个彩色伪端口（★ 根 / ✕ 阻塞、悬停看端口角色/优先级/根 MAC），链路按 VLAN 着色、转发实线 / 阻塞虚线、**连线形态自适应**（两端列对齐走直线，星型等走管道折线），左侧 VLAN 图例点击高亮单棵生成树，PNG 导出；站点 STP 模式一致性检查（同族 RPVST ≡ Rapid-PVST，混用告警），根在站点外时自动标注。同一对设备的多条物理链路按 VLAN 取真实跑 STP 的端口成边
 - **基础分析** — 配置完整性验证、接口状态统计、利用率分析、变更检测
 - **SQLite 全量存储** — running-config 双轨（文件 + 库），其余数据全量入 SQLite，日志按时间戳自动去重
+- **数据清理** — 按日历周保留（默认 16 周，可在页面调整）；用户查看磁盘占用与清理预览后手动确认，采集不再自动删除；磁盘剩余低于 max(5 GB, 10%) 时拒绝采集
 - **双语文案** — 中 / 英文界面一键切换
 - **单一端口部署** — 前端静态文件由 FastAPI 直接托管，一个命令启动
 
@@ -177,8 +178,10 @@ devices:
 ```yaml
 data_root: "./data"        # 数据存储目录
 ssh_timeout: 30             # SSH 连接超时（秒）
-# 数据保留为分层规则，见「数据存储」一节（周目录 16 周 + 更早按月归档、
-# DB 配置全文与日志各留 2 次），无单一 max_versions 配置项
+retention:
+  weeks: 16                 # 保留最近 N 个日历周（「数据清理」页面可改）
+  min_free_gb: 5            # 采集前磁盘防呆：剩余空间下限
+  min_free_percent: 10      # 与上一项取较大值
 
 # LLM 配置（可选，用于日志 AI 分析）
 llm:
@@ -209,38 +212,41 @@ llm:
 ```
 data/
 ├── ndm.db                       # SQLite 数据库（所有数据主存储）
+├── logs/ndm.log                 # 轮转日志（10 MB × 5）
 └── {设备名称}/
-    ├── YYYY-WW/                 # 按周归档
-    │   └── running-config.raw   # 双轨保留（唯一文件）
-    └── archive/
-        └── YYYY-M{MM}/          # 超过 16 周的按月收缩
-            └── running-config.raw
+    ├── YYYY-WW/                 # 周目录（按保留周数）
+    │   └── running-config.raw   # 配置文本文件副本
+    ├── startup-config.raw       # 最新一份（覆盖写）
+    └── archive/                 # 历史月归档（已停用；清理时作为遗留数据）
 ```
 
 ### 数据保留（分层规则）
 
 | 对象 | 规则 |
 |------|------|
-| 配置文本文件 | 最近 **16 周**按周保留；更早的**按月收缩**——该月最后一个版本移入 `archive/{YYYY}-M{MM}/`，该月其余版本删除 |
-| `collections.running_config` | 每设备留最近 **2 次**采集的全文，更早的置 NULL |
-| `device_logs` | 每设备留最近 **2 次**采集的日志 |
-| `stp_snapshots` | 每设备留最近 **2 次**采集的生成树快照（最新一轮画图，上一轮作根桥/阻塞变化对比基线）|
+| 文件周目录 | 保留最近 N 个日历周（默认 16，可在「数据清理」页面调整）；超期整周目录删除；**不再按月归档** |
+| `collections.running_config` / `startup_config` | 每周只留该周**最后一次**采集的全文 |
+| `device_logs` | 每周只留该周**最后一次**采集的日志 |
+| `stp_snapshots` | 每周只留该周**最后一次**采集的生成树快照 |
+| `neighbors` | 每周只留该周**最后一次**采集的邻居 |
+| `port_snapshots` | 每周只留该周**第一次**采集（流量按周锚定的基线） |
+| `collections` 元数据行 | **全部保留**（采集历史）；只清 payload |
 | `audit_runs` / `audit_findings` | 审计结果**自包含**留档（证据、行号、指纹随结果保存），历史运行可回看与下钻 |
 | `eol_models` / `device_lifecycle` | 型号 EoL 与逐序列号保修登记（手工值不被自动刷新覆盖） |
 | `batch_runs` / `batch_results` | 批量执行的留痕（命令全文存一份、逐台结果与输出；**凭据绝不入库**） |
 | `devices`（`kind` / `stack_name` / `member_no`）/ `device_members` / `device_change_events` | 设备身份：位置行（stack / standalone）+ **物理成员行**；离线物理档案（序列号唯一追踪）；硬件变更事件留痕（换件 / 增减成员 / 整机换代） |
 
-- **16 周** = 流量排行最大窗口 13 周 + 余量：区间流量需要 13 周前的计数器读数作基线
-- 配置全文留 **2 次**即可：变更检测只用「上一次采集」作基线（按记录数而非时间，不受采集间隔不均影响）
-- 归档的动机是**可查看性**，不是省空间（实测约 140 MB/年）
-- 「配置取月末」与「流量取周初」方向相反但都对：配置是状态快照，流量是累计值需最早读数作基线
+- 默认 **16 周** = 流量排行最大窗口 13 周 + 余量；调到 14 周以下会让 13 周窗口缺少基线
+- **采集不再自动删除**：到「数据清理」页面选择保留周数、查看磁盘占用与预览，确认后才执行
+- 磁盘剩余低于 `max(min_free_gb, min_free_percent%)`（默认 5 GB / 10%）时拒绝采集并提示清理
+- 配置是状态快照（留周内最后一次），流量是累计值（留周内第一次作基线）
 
-采集结束后自动执行，只有确实存在过期周目录时才动手。也可手动触发——**归档是不可逆删除**，先跑 `--dry-run` 看清单：
+也可手动触发——**清理是不可逆删除**，先跑 `--dry-run` 看清单：
 
 ```bash
-python backend/scripts/retention.py --dry-run   # 只列清单，不改任何文件与数据
-python backend/scripts/retention.py             # 执行归档 + DB 收缩
-python backend/scripts/retention.py --db-only   # 只收缩 DB，不碰文件
+python backend/scripts/retention.py --dry-run --weeks 16   # 只列清单，不改任何文件与数据
+python backend/scripts/retention.py --weeks 16             # 执行清理（不可逆）
+python backend/scripts/retention.py --db-only --weeks 16   # 只清理 DB payload，不碰文件
 ```
 
 ## 日志 AI 分析

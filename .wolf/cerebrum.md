@@ -74,7 +74,7 @@
   mockup 后选定**只要表格**（趋势含环比列 / 按档位 / 收敛恶化），理由：精确数字用表格更准，且图的交互价值不值这个复杂度。
 - 批量执行：三层保护（静态拦截/逐台预览/二次确认）；串行、前端编排、留痕、凭据不入库。
 - 采集后自动跑审计：服务端**去抖 60s**，失败隔离。
-- 保留（分层）：配置文本 16 周→按月归档；DB running_config/device_logs/stp_snapshots 各留 2 次；port_snapshots/neighbors 16 周；归档不可逆要 `--dry-run`；不做 collections 行删除。
+- **保留（2026-10-20 改版）**：取消自动删除与月归档；用户选保留周数（默认 16，日历周），在「数据清理」页面查看磁盘占用、预览并确认。每周每类留代表：配置/日志/STP/邻居留最后一次；端口留第一次（流量周锚定）；`collections` 元数据行全留。磁盘低于 max(5GB, 10%) 拒绝采集（`disk_full`）。
 - startup-config：DB 同 running（2 次）；文件只留最新覆盖写；running/startup 比对**双轨**（`config_drift` 告警 + `ops_config_not_saved` 审计）。
 - is_uplink 自动推导（STP 根端口 → 对端 SD-WAN → 描述关键词 → 手工覆盖 + LAG 展开），真机 34/36。
 - 端口角色**按信号优先级分层不投票**：`vlan trunk allowed <列举>` 不是上行（电话口），`allowed all` 才是干道；判断不出的不进"拿不准"。
@@ -138,12 +138,13 @@
 - **采集连接超时**：`collect_device` 硬编码 120s（`collector_service.py:780/857`），经 `DeviceConnection` 传给 Netmiko 的 `conn_timeout` / `auth_timeout` / `banner_timeout`；`settings.yaml` 的 `ssh_timeout`（20/20/20）**未被采集链路读取**。Ping 预检 2s + 子进程 5s + TCP22 回退 3s。
 
 ## 当前状态（2026-10-19）
-- **安全修复（2026-10-20，未发版）**：删 `/data` 静态挂载、API 基址改相对路径、绑 `127.0.0.1`、删死 auth 模块；`busy_timeout=30s` + 写库失败 `partial`；批量采集熔断/重试；后端 649 测试全绿；前端构建通过（tsc 仍有既有错误、vitest 缺 `@testing-library/dom`）。
+- **安全修复（2026-10-20，未发版）**：删 `/data` 静态挂载、API 基址改相对路径、绑 `127.0.0.1`、删死 auth 模块；`busy_timeout=30s` + 写库失败 `partial`；批量采集熔断/重试；后端 653 测试全绿；前端构建通过（tsc 仍有既有错误、vitest 缺 `@testing-library/dom`）。
+- **数据清理（2026-10-20，未发版）**：按周保留 + 用户确认（默认 16 周可调）；采集不再自动删除；磁盘防呆 `disk_full`；后端 `/api/retention/{status,preview,apply,settings}`，前端「数据清理」页（资产与操作组）；653 后端测试 + 11 策略测试全绿。
 - **2.10.19（2026-10-19）**：本地 LLM（Strata）接入 + 日志分析 `asyncio.to_thread` 修复（不再阻塞事件循环）；638 测试全绿。
 - **发布 2.9.28**（2026-09-28）：版本号 6 处同步（VERSION / start.bat / package.json / README 徽章 /
   使用文档页头+页脚）。本版内容：EoL「未发布」状态（schema v19）、简报表格插播、两个修复
   （型号含斜杠打不开 EoL 编辑 bug-298、查看器审计模式切设备不刷新 bug-300）。
-- 版本 **2.10.19**；schema **v20**；测试 **649 全绿**；dist 已入库（版号不在前端包里，改版号无需重建）。
+- 版本 **2.10.19**；schema **v20**；测试 **653 全绿**；dist 已入库（版号不在前端包里，改版号无需重建）。
 - **EoL 三态**（2026-09-28）：Aruba 12 个型号已批量标记「未发布」，全网「生命周期待查」25 → **7 台**
   （余 5 台 Cisco 待标记 + PVGD1SWI03/04 缺保修）。审计简报话术已同步（未登记才计入缺口）。
 - 生产库 61 行（12 stack / 24 standalone / 25 member）→ 物理 **49 台**。

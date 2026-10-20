@@ -80,8 +80,10 @@ python config/manager.py
    （`analyze(..., port_context=, lifecycle=)`），判定器不直接查库
 3. **标准是数据不是代码** —— 新增标准 = 加一条 YAML；新增判定方式 = 加一个 `checks.py` 函数
 4. **指纹贯穿** —— `config_hash` / `ruleset_hash` / `exceptions_hash` 用于判断"配置/标准/豁免变没变"
-5. **分层保留** —— 配置文本按周留 16 周，更早按月归档；DB 配置全文与日志各留最近 2 次；
-   采集结束时执行，也可跑 `backend/scripts/retention.py`
+5. **按周保留（用户确认）** —— 默认保留最近 16 个日历周，可在「数据清理」页面调整；
+   每周每类数据只留一份代表（配置/日志/STP/邻居留最后一次，端口留第一次），
+   `collections` 元数据行全留；**采集不自动删除**，用户预览并确认后执行；
+   也可跑 `backend/scripts/retention.py`。磁盘低于 max(5 GB, 10%) 时拒绝采集。
 6. **身份模型：位置身份 vs 硬件身份** —— `devices.kind`（stack / standalone / member）：
    配置、采集、审计、告警挂**位置行**（stack/standalone，用名字 + IP）；序列号、型号、保修、
    软件版本挂**物理设备**（member 行有 `stack_name` + `member_no`，或 standalone 行）。

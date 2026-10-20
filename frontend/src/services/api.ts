@@ -1,5 +1,10 @@
 import axios from 'axios'
-import type { Device } from '../types'
+import type {
+  Device,
+  RetentionApplyResult,
+  RetentionPreview,
+  RetentionStatus,
+} from '../types'
 
 // 生产包由后端同源托管，开发环境由 Vite proxy 转发 —— 统一用相对路径，
 // 否则从别的机器访问时请求会打到访问者自己的 localhost:8002
@@ -76,6 +81,19 @@ export const collectorApi = {
     return data
   },
 
+}
+
+// 数据清理
+export const retentionApi = {
+  status: () => apiJson.get('/retention/status').then(r => r.data as RetentionStatus),
+  preview: (weeks?: number) =>
+    apiJson.get('/retention/preview', { params: weeks ? { weeks } : undefined })
+      .then(r => r.data as RetentionPreview),
+  apply: (weeks: number) =>
+    apiJson.post('/retention/apply', { weeks, confirm: true })
+      .then(r => r.data as RetentionApplyResult),
+  saveSettings: (data: { weeks: number; min_free_gb: number; min_free_percent: number }) =>
+    apiJson.put('/retention/settings', data).then(r => r.data),
 }
 
 // 数据文件

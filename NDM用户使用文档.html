@@ -680,19 +680,24 @@ same status logic. Unregistered models or serials still show up as <strong>Manua
 <pre class="card" style="font-size:0.8rem;line-height:1.7;overflow-x:auto;">
 data/
 ├── ndm.db                    # SQLite database (primary store)
-├── YYYY-WW/                  # weekly archive directory
-│   └── {device-name}/
-│       └── running-config.raw   # dual-track copy (only file kept)
-└── {device-name}/            # legacy layout (backward compatible)
-    └── YYYY-WW/
+├── logs/ndm.log              # rotating log (10 MB × 5)
+└── {device-name}/
+    ├── YYYY-WW/              # weekly directory (retention window)
+    │   └── running-config.raw
+    ├── startup-config.raw    # latest copy (overwritten)
+    └── archive/              # legacy monthly archive (disabled; shown as legacy data)
 </pre>
 <ul>
-  <li>Config text files: the latest <strong>16 weeks</strong> are kept per week; older weeks collapse to monthly
-      archives (the month's last version moves into <code>archive/{YYYY}-M{MM}/</code>, the rest are deleted)</li>
-  <li>In the database: <code>collections.running_config</code>, <code>device_logs</code> and <code>stp_snapshots</code>
-      keep the latest <strong>2</strong> collections per device; <code>port_snapshots</code> / <code>neighbors</code> span 16 weeks</li>
-  <li>Retention runs automatically after a collection (only when stale weeks exist). <strong>Archiving is an
-      irreversible delete</strong> — run <code>python backend/scripts/retention.py --dry-run</code> first</li>
+  <li>Retention is measured in <strong>calendar weeks</strong> (default 16, configurable on the
+      <strong>Data Cleanup</strong> page); week directories beyond the window are deleted. Monthly archiving is
+      <strong>disabled</strong></li>
+  <li>One representative data set is kept per week: config / logs / STP / neighbors keep the
+      <strong>last</strong> collection, port snapshots keep the <strong>first</strong> (weekly traffic baseline);
+      all <code>collections</code> metadata rows are kept</li>
+  <li><strong>Collection no longer deletes automatically</strong>: open <strong>Data Cleanup</strong>, choose the
+      retention weeks, review disk usage and the preview, then confirm. Cleanup is irreversible; you can also run
+      <code>python backend/scripts/retention.py --dry-run --weeks 16</code> first</li>
+  <li>Collection is refused when free disk space is below max(5 GB, 10%); clean up data first</li>
   <li>Logs are de-duplicated by timestamp</li>
 </ul>
 
@@ -1158,19 +1163,22 @@ EoS / EoL 日期、维保到期与三色状态一目了然。</p>
 <pre class="card" style="font-size:0.8rem;line-height:1.7;overflow-x:auto;">
 data/
 ├── ndm.db                    # SQLite 数据库（所有数据主存储）
-├── YYYY-WW/                  # 周归档目录
-│   └── {设备名称}/
-│       └── running-config.raw   # 双轨保留（唯一文件）
-└── {设备名称}/               # 旧版数据目录（向后兼容）
-    └── YYYY-WW/
+├── logs/ndm.log              # 轮转日志（10 MB × 5）
+└── {设备名称}/
+    ├── YYYY-WW/              # 周目录（按保留周数）
+    │   └── running-config.raw
+    ├── startup-config.raw    # 最新一份（覆盖写）
+    └── archive/              # 历史月归档（已停用；清理时作为遗留数据）
 </pre>
 <ul>
-  <li>配置文件：最近 <strong>16 周</strong>按周保留；更早的按月收缩（该月最后一个版本移入
-      <code>archive/{YYYY}-M{MM}/</code>，该月其余删除）</li>
-  <li>库里：<code>collections.running_config</code>、<code>device_logs</code>、<code>stp_snapshots</code>
-      每台各留最近 <strong>2</strong> 次；<code>port_snapshots</code> / <code>neighbors</code> 保留 16 周</li>
-  <li>采集结束后自动执行（确有过期周目录时才动手）。<strong>归档是不可逆删除</strong> —— 先跑
-      <code>python backend/scripts/retention.py --dry-run</code> 看清单</li>
+  <li>保留单位是<strong>日历周</strong>（默认 16 周，可在「数据清理」页面调整）；超过保留期的整周目录删除，
+      <strong>不再按月归档</strong></li>
+  <li>每周每类数据只留一份代表：配置 / 日志 / STP / 邻居留<strong>最后一次</strong>，
+      端口快照留<strong>第一次</strong>（流量按周锚定的基线）；<code>collections</code> 元数据行全部保留</li>
+  <li><strong>采集不再自动删除</strong>：到「数据清理」页面选择保留周数，查看磁盘占用与清理预览，
+      确认后才执行。<strong>清理不可逆</strong>，也可以先跑
+      <code>python backend/scripts/retention.py --dry-run --weeks 16</code> 看清单</li>
+  <li>磁盘剩余低于 max(5 GB, 10%) 时会拒绝采集，提示先清理数据</li>
   <li>日志按时间戳自动去重</li>
 </ul>
 

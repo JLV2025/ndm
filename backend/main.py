@@ -32,6 +32,7 @@ from api.logs import router as logs_router
 from api.audit import router as audit_router
 from api.lifecycle import router as lifecycle_router
 from api.batch import router as batch_router
+from api.retention import router as retention_router
 
 VERSION_FILE = os.path.join(BASE_DIR, "VERSION")
 
@@ -92,6 +93,7 @@ app.include_router(logs_router, prefix="/api", tags=["logs"])
 app.include_router(audit_router, tags=["audit"])
 app.include_router(lifecycle_router, tags=["lifecycle"])
 app.include_router(batch_router, tags=["batch"])
+app.include_router(retention_router, tags=["retention"])
 
 # ============ 健康检查 ============
 

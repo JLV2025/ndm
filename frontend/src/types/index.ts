@@ -55,6 +55,79 @@ export interface BatchItemStatus {
   totalCmds?: number // 总命令数
 }
 
+// ---- 数据清理 ----
+
+export interface RetentionTotals {
+  config_rows: number
+  startup_rows: number
+  logs_rows: number
+  logs_bytes: number
+  stp_rows: number
+  port_rows: number
+  neighbors_rows: number
+  estimated_bytes: number
+  weeks: number
+  files_bytes?: number
+  files_count?: number
+}
+
+export interface RetentionFileItem {
+  device: string
+  week: string
+  path: string
+  size_bytes: number
+  legacy: boolean
+}
+
+export interface RetentionWeekItem {
+  week: string
+  config_rows: number
+  startup_rows: number
+  config_bytes: number
+  logs_rows: number
+  logs_bytes: number
+  stp_rows: number
+  port_rows: number
+  neighbors_rows: number
+  estimated_bytes: number
+}
+
+export interface RetentionDbDevice {
+  device: string
+  weeks: RetentionWeekItem[]
+  totals: RetentionTotals
+}
+
+export interface RetentionPreview {
+  cutoff_week: string
+  keep_weeks: number
+  files: RetentionFileItem[]
+  db: {
+    cutoff_week: string
+    keep_weeks: number
+    devices: RetentionDbDevice[]
+    totals: RetentionTotals
+  }
+  totals: RetentionTotals
+}
+
+export interface RetentionStatus {
+  weeks: number
+  min_free_gb: number
+  min_free_percent: number
+  disk: { total: number; used: number; free: number; free_percent: number }
+  data_root_bytes: number
+  db_bytes: number
+}
+
+export interface RetentionApplyResult {
+  cutoff_week: string
+  files_deleted: number
+  bytes_freed: number
+  db_stats: Record<string, number>
+  errors: string[]
+}
+
 export interface Session {
   username: string
   password: string

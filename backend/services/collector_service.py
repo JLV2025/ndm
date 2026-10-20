@@ -4,6 +4,7 @@ import logging
 import os
 import json
 import re
+import shutil
 import sys
 import traceback
 import threading
@@ -25,7 +26,7 @@ from utils.password import password_manager
 from utils.port_names import normalize_port_name, norm_lag_name, member_no_from_port
 from utils.device_identity import kind_from_config, member_suffixes, physical_name
 from analyzers.hardware_change import compute_fingerprint, diff_fingerprints, record_event
-from storage.file_manager import get_week_dir, run_retention
+from storage.file_manager import get_week_dir
 from storage.database import get_connection as get_db
 from models.devices import Device
 
@@ -684,6 +685,32 @@ def _config_degenerate(text: str) -> bool:
     return len((text or "").strip()) < MIN_CONFIG_LEN
 
 
+def _disk_guard(data_root: str, settings: Dict) -> str | None:
+    """采集前磁盘防呆：剩余空间低于 max(min_free_gb, min_free_percent) 时拒绝采集。"""
+    cfg = settings.get("retention") or {}
+    try:
+        min_gb = float(cfg.get("min_free_gb", 5))
+    except (TypeError, ValueError):
+        min_gb = 5.0
+    try:
+        min_pct = float(cfg.get("min_free_percent", 10))
+    except (TypeError, ValueError):
+        min_pct = 10.0
+
+    try:
+        usage = shutil.disk_usage(data_root)
+    except OSError:
+        return None                       # 拿不到磁盘信息时不阻断采集
+
+    threshold = max(min_gb * 1024 ** 3, usage.total * min_pct / 100.0)
+    if usage.free < threshold:
+        free_gb = usage.free / 1024 ** 3
+        need_gb = threshold / 1024 ** 3
+        return (f"磁盘剩余空间不足（剩余 {free_gb:.1f} GB，"
+                f"低于阈值 {need_gb:.1f} GB），请先在「数据清理」页面清理数据")
+    return None
+
+
 def collect_device(
     device: Device,
     username: str,
@@ -700,6 +727,18 @@ def collect_device(
     # C9500 SVL 特例分支里用 —— 采集当下要等 show version 才知道型号，赶不上进度条。
     device_model_hint = getattr(device, 'model', '') or ''
     data_root = settings.get("data_root", "./data")
+
+    # 磁盘将满时不再发起采集：先让用户清理数据
+    disk_error = _disk_guard(data_root, settings)
+    if disk_error:
+        logger.error("[收集失败] %s: %s", device_name, disk_error)
+        return {
+            "name": device_name,
+            "ip": device_ip,
+            "status": "failed",
+            "error": disk_error,
+            "error_code": "disk_full",
+        }
 
     # ---- 预计算命令总数（含 Ping），用于进度条百分比 ----
     # 基础命令（所有设备）：running-config, logs, interface status, version, utilization,
@@ -1082,21 +1121,6 @@ def collect_device(
             skip_anomaly=config_degraded,
         )
         status, db_error = _collection_status(save_result)
-
-        # 分层保留：配置文本按周保留（更早的按月归档）、DB 配置全文与日志各留最近 2 次。
-        # 只有确实存在超过保留周数的周目录时才动手（plan 是列目录级别，代价可忽略）。
-        # 保留策略失败绝不能影响采集结果，故整体兜住。
-        try:
-            retention = run_retention(data_root, conn=get_db())
-            if retention["archived"] or retention["deleted"] or retention["config_cleared"] \
-                    or retention["stp_deleted"]:
-                logger.info("[保留策略] 归档 %s 个周目录、删除 %s 个、配置全文置空 %s 条、"
-                            "日志删除 %s 条、STP 快照删除 %s 条",
-                            retention["archived"], retention["deleted"],
-                            retention["config_cleared"], retention["logs_deleted"],
-                            retention["stp_deleted"])
-        except Exception as e:
-            logger.exception("[保留策略] 跳过: %s", e)
 
         if config_degraded:
             # 降级采集按失败返回（记录已带 % 标记，审计会报「最近一次采集失败」）；

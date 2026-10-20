@@ -18,12 +18,14 @@ export interface CollectOutcome {
   errorCode?: string
 }
 
-export type InitialDecision = 'network' | 'auth' | null
+export type InitialDecision = 'network' | 'auth' | 'disk' | null
 
 /** 首轮 3 台（按队列顺序）的判定。 */
 export function decideInitialWave(results: CollectOutcome[]): InitialDecision {
   if (results.length < 3) return null
   const first3 = results.slice(0, 3)
+  // 磁盘满时所有设备都会立刻返回 disk_full —— 优先停止整批
+  if (first3.some((r) => r.errorCode === 'disk_full')) return 'disk'
   if (first3.every((r) => !r.pingOk)) return 'network'
   if (first3.every((r) => r.pingOk && r.authFailed)) return 'auth'
   return null

@@ -664,7 +664,7 @@ def _migrate_v14(conn: sqlite3.Connection) -> None:
 
     用途：与 running_config 比对，发现「改了但没保存」——设备重启会丢配置。
 
-    **保留策略与 running_config 一致**（`retention.CONFIG_KEEP=2`，更早置 NULL）：
+    **保留策略与 running_config 一致**（按周保留该周最后一次全文，更早置 NULL）：
     两份配置的差异只在"当下"有意义，不需要长期历史。
 
     刻意**不给 startup 存周文件历史**：配置文本本身按周存一年是 62 MB，

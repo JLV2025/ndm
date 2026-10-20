@@ -1,57 +1,46 @@
-"""存储管理模块
+"""存储管理模块 —— 按周保留（无月归档）
 
-- 按周组织数据：``{data_root}/{device}/YYYY-WW/running-config.raw``
-- 分层保留（取代原先从未生效的 ``max_versions`` 单一阈值）：
+- 文件：``{data_root}/{device}/YYYY-WW/running-config.raw``；超过保留周数的
+  **整周目录删除**，不再做月归档。
+- DB：按周保留“代表数据”，每周每类只留一份：
 
-  | 对象 | 规则 |
+  | 数据 | 保留该周的 |
   |---|---|
-  | 配置文本文件 | 最近 ``WEEKLY_KEEP`` 周按周保留；更早的**按月收缩** —— 该月**最后一个**版本移入 ``archive/{YYYY}-M{MM}/running-config.raw``，该月其余版本删除 |
-  | DB ``collections.running_config`` | 每设备留最近 ``CONFIG_KEEP`` 次全文，更早的置 NULL |
-  | DB ``device_logs`` | 每设备留最近 ``LOGS_KEEP`` 次采集的日志 |
-  | DB ``stp_snapshots`` | 每设备留最近 ``STP_KEEP`` 次采集的生成树快照 |
+  | ``collections.running_config`` / ``startup_config`` | **最后一次**采集的全文 |
+  | ``port_snapshots`` | **第一次**采集（流量按周锚定，需要周初基线） |
+  | ``device_logs`` | **最后一次**采集的日志 |
+  | ``stp_snapshots`` | **最后一次**采集的快照 |
+  | ``neighbors`` | **最后一次**采集的邻居 |
 
-归档的动机是**可查看性**，不是省空间（实测约 140 MB/年）。能保留就保留，只把粒度放粗。
+- ``collections`` 元数据行**全部保留** —— 记录“哪天什么时间对哪台设备采集过”，
+  采集历史不丢；只清理 payload。
+- 清理不再自动执行：由用户在“数据清理”页面选择保留周数、预览并确认。
 
-**归档是不可逆删除** —— 该月非末周的配置会被永久删除。调用 ``apply_archive`` 前
-先用 ``plan_archive`` 拿清单（命令行脚本提供 ``--dry-run``）。
-
-"配置取月末"与"流量取周初"方向相反但都对：配置是**状态快照**（月末那份最能代表
-该月状态），流量是**累计值**（需要最早读数作基线）。
+``archive/`` 是历史上按月归档的遗留目录；月度归档已取消，清理时作为遗留数据
+一并展示，用户确认后整目录删除。
 """
 
 import logging
 import os
 import re
 import shutil
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 logger = logging.getLogger("ndm.file_manager")
 
-# 周目录按周保留的周数。16 = 流量排行最大窗口 13 周 + 余量：
-# 窗口要用 13 周前的计数器读数做基线，留少了排行榜会静默缺数据。
-WEEKLY_KEEP = 16
-
-# DB 配置全文保留次数。**不能小于 2** —— 变更检测读的是「倒数第二次」采集的配置
-# （collector_service 里 ORDER BY id DESC LIMIT 1 OFFSET 1），只留 1 次就没有基线了。
-CONFIG_KEEP = 2
-
-# DB 日志保留次数
-LOGS_KEEP = 2
-
-# DB 生成树快照保留次数。图只读最新一轮；留第 2 轮是为了将来能做
-# 「根桥/阻塞变化」的对比基线（与配置全文留 2 次同理）。
-STP_KEEP = 2
+# 默认保留周数（settings.yaml → retention.weeks 覆盖）
+RETENTION_WEEKS_DEFAULT = 16
 
 ARCHIVE_DIR = "archive"
+LOGS_DIR = "logs"
 CONFIG_FILENAME = "running-config.raw"
 
-# 周目录识别**必须用严格正则**，否则月归档目录 2026-M09 会被当成周目录参与清理。
+# 周目录识别必须用严格正则，避免把 archive/、logs/ 或月归档目录当成周目录
 WEEK_DIR_RE = re.compile(r"^\d{4}-\d{2}$")
-ARCHIVE_DIR_RE = re.compile(r"^\d{4}-M\d{2}$")
 
 
 # ============================================================
-# 路径
+# 路径与周计算
 # ============================================================
 
 def get_week_dir(base_path: str) -> str:
@@ -59,6 +48,19 @@ def get_week_dir(base_path: str) -> str:
     now = datetime.now()
     iso_cal = now.isocalendar()
     return f"{iso_cal[0]}-{iso_cal[1]:02d}"
+
+
+def cutoff_week(keep_weeks: int, today: date | None = None) -> str:
+    """返回保留窗口内**最老**的一周（含）；比它更小的周即过期。
+
+    按日历周计算：保留最近 ``keep_weeks`` 个 ISO 周（含当前周）。
+    """
+    weeks = max(1, int(keep_weeks))
+    d = today or date.today()
+    monday = d - timedelta(days=d.weekday())
+    start = monday - timedelta(weeks=weeks - 1)
+    iso = start.isocalendar()
+    return f"{iso[0]}-{iso[1]:02d}"
 
 
 def get_device_path(base_path: str, device_name: str, week: str) -> str:
@@ -73,217 +75,338 @@ def create_device_dir(base_path: str, device_name: str, week: str) -> str:
     return device_dir
 
 
-def week_to_month(week_dir: str) -> str:
-    """周目录名 → 月归档目录名：``2026-38`` → ``2026-M09``
-
-    取该 ISO 周**周一**所在的月份 —— 跨月的周归属到周一那天，保证确定性
-    （同一个周目录在任何时候算出的月份都一样）。
-    """
-    year, week = week_dir.split("-")
-    monday = date.fromisocalendar(int(year), int(week), 1)
-    return f"{monday.year}-M{monday.month:02d}"
+def _dir_size(path: str) -> int:
+    total = 0
+    for root, _dirs, files in os.walk(path):
+        for name in files:
+            try:
+                total += os.path.getsize(os.path.join(root, name))
+            except OSError:
+                pass
+    return total
 
 
 # ============================================================
-# 配置文本文件：按周保留 + 按月归档
+# 文件：按周删除（无月归档）
 # ============================================================
 
-def plan_archive(data_root: str, weekly_keep: int = WEEKLY_KEEP) -> list:
-    """扫描所有设备，列出归档计划（**只读，不修改任何文件**）
+def plan_file_retention(data_root: str, keep_weeks: int = RETENTION_WEEKS_DEFAULT,
+                        today: date | None = None,
+                        device_name: str | None = None) -> list[dict]:
+    """列出过期文件周目录（只读）。
 
-    规则：周目录按名称升序排，超出最近 ``weekly_keep`` 周的为过期；
-    过期目录按所属月份分组，每组**只留最后一个**（该月最有代表性的一份）归档，
-    其余删除。
-
-    返回 ``[{"device", "week", "action", "path", "target", "archive"}]``，
-    action 为 ``"archive"``（移入月目录）或 ``"delete"``（永久删除）。
+    返回 ``[{"device", "week", "path", "size_bytes", "legacy"}]``：
+    ``legacy=True`` 表示历史上的 ``archive/`` 目录（月度归档已取消）。
     """
-    plan: list = []
     if not os.path.isdir(data_root):
-        return plan
+        return []
 
-    for device in sorted(os.listdir(data_root)):
+    cutoff = cutoff_week(keep_weeks, today)
+    devices = [device_name] if device_name else sorted(os.listdir(data_root))
+    plan: list[dict] = []
+
+    for device in devices:
         device_dir = os.path.join(data_root, device)
-        # archive/ 自身要跳过 —— 它不是设备目录
-        if not os.path.isdir(device_dir) or device == ARCHIVE_DIR:
+        if not os.path.isdir(device_dir) or device in (ARCHIVE_DIR, LOGS_DIR):
             continue
 
-        weeks = sorted(
-            d for d in os.listdir(device_dir)
-            if WEEK_DIR_RE.match(d) and os.path.isdir(os.path.join(device_dir, d))
-        )
-        if len(weeks) <= weekly_keep:
-            continue
-
-        by_month: dict = {}
-        for w in weeks[: len(weeks) - weekly_keep]:
-            by_month.setdefault(week_to_month(w), []).append(w)
-
-        for month, month_weeks in sorted(by_month.items()):
-            month_weeks.sort()
-            target = os.path.join(device_dir, ARCHIVE_DIR, month)
-            for w in month_weeks[:-1]:
+        for week in sorted(os.listdir(device_dir)):
+            if not WEEK_DIR_RE.match(week):
+                continue
+            path = os.path.join(device_dir, week)
+            if not os.path.isdir(path):
+                continue
+            if week < cutoff:
                 plan.append({
-                    "device": device, "week": w, "action": "delete",
-                    "path": os.path.join(device_dir, w),
-                    "target": "", "archive": "",
+                    "device": device, "week": week, "path": path,
+                    "size_bytes": _dir_size(path), "legacy": False,
                 })
-            last = month_weeks[-1]
+
+        archive_dir = os.path.join(device_dir, ARCHIVE_DIR)
+        if os.path.isdir(archive_dir):
             plan.append({
-                "device": device, "week": last, "action": "archive",
-                "path": os.path.join(device_dir, last),
-                "target": target, "archive": month,
+                "device": device, "week": ARCHIVE_DIR, "path": archive_dir,
+                "size_bytes": _dir_size(archive_dir), "legacy": True,
             })
 
     return plan
 
 
-def apply_archive(plan: list) -> dict:
-    """执行归档计划 —— **不可逆删除**，调用前务必先看过 plan_archive 的清单"""
-    stats = {"archived": 0, "deleted": 0, "errors": []}
+def apply_file_retention(plan: list[dict]) -> dict:
+    """删除过期周目录 —— **不可逆**，调用前先看 plan_file_retention 清单。"""
+    stats = {"files_deleted": 0, "bytes_freed": 0, "errors": []}
 
     for item in plan:
+        path = item.get("path", "")
         try:
-            if item["action"] == "archive":
-                os.makedirs(item["target"], exist_ok=True)
-                src = os.path.join(item["path"], CONFIG_FILENAME)
-                dst = os.path.join(item["target"], CONFIG_FILENAME)
-                # 同月再次归档时用更新的版本覆盖：越晚成为过期的周，越是该月最后一个版本
-                if os.path.exists(dst):
-                    os.remove(dst)
-                if os.path.exists(src):
-                    shutil.move(src, dst)
-                shutil.rmtree(item["path"])
-                stats["archived"] += 1
-            else:
-                shutil.rmtree(item["path"])
-                stats["deleted"] += 1
+            if os.path.isdir(path):
+                shutil.rmtree(path)
+                stats["files_deleted"] += 1
+                stats["bytes_freed"] += int(item.get("size_bytes") or 0)
         except OSError as e:
-            stats["errors"].append(f"{item['path']}: {e}")
+            stats["errors"].append(f"{path}: {e}")
+            logger.error("[保留策略] 删除失败 %s: %s", path, e)
 
     return stats
 
 
 # ============================================================
-# DB：配置全文与日志按次数保留
+# DB：按周保留代表数据
 # ============================================================
 
-def prune_db(conn, config_keep: int = CONFIG_KEEP, logs_keep: int = LOGS_KEEP,
-             stp_keep: int = STP_KEEP) -> dict:
-    """DB 分层保留
+def _zero_totals() -> dict:
+    return {
+        "config_rows": 0, "startup_rows": 0, "logs_rows": 0, "logs_bytes": 0,
+        "stp_rows": 0, "port_rows": 0, "neighbors_rows": 0,
+        "estimated_bytes": 0, "weeks": 0,
+    }
 
-    - ``collections.running_config``：每设备只留最近 ``config_keep`` 次采集的**全文**
-      （即 682 份 = 22.93 MB，占 43 MB 库的 53%）。``running_config_lines`` 保留 ——
-      配置变更趋势图要用它。
-    - ``device_logs``：每设备只留最近 ``logs_keep`` 次采集的日志。
-    - ``stp_snapshots``：每设备只留最近 ``stp_keep`` 次采集的生成树快照。
 
-    按**记录数**而非时间 —— 不受采集间隔不均影响（实测 13 分钟到 21 天不等）。
-    三种数据各自按自己的保留次数取 keep 列表（此前 logs/stp 误用 config 的列表，
-    参数形同虚设——都默认 2 才没出事）。
-    """
-    stats = {"config_cleared": 0, "startup_cleared": 0, "logs_deleted": 0, "stp_deleted": 0}
+def _device_rows(conn, device_name: str | None):
+    sql = "SELECT id, name FROM devices WHERE kind != 'member'"
+    params: tuple = ()
+    if device_name:
+        sql += " AND name = ?"
+        params = (device_name,)
+    return conn.execute(sql + " ORDER BY name", params).fetchall()
 
-    def _keep_ids(device_id: int, limit: int) -> list:
-        return [
-            r[0] for r in conn.execute(
-                "SELECT id FROM collections WHERE device_id = ? AND phase = '1' "
-                "ORDER BY collected_at DESC, id DESC LIMIT ?",
-                (device_id, limit),
-            ).fetchall()
-        ]
 
-    for (device_id,) in conn.execute(
-            "SELECT id FROM devices WHERE kind != 'member'").fetchall():
-        keep_ids = _keep_ids(device_id, config_keep)
-        if keep_ids:
-            marks = ",".join("?" * len(keep_ids))
-            # running 与 startup 同一套保留策略：两者的差异只在"当下"有意义，
-            # 不需要长期历史（startup 变化极少，历史全是重复副本）。
-            stats["config_cleared"] += conn.execute(
-                f"UPDATE collections SET running_config = NULL "
-                f"WHERE device_id = ? AND phase = '1' AND running_config IS NOT NULL "
-                f"AND id NOT IN ({marks})",
-                (device_id, *keep_ids),
-            ).rowcount
-            stats["startup_cleared"] += conn.execute(
-                f"UPDATE collections SET startup_config = NULL "
-                f"WHERE device_id = ? AND phase = '1' AND startup_config IS NOT NULL "
-                f"AND id NOT IN ({marks})",
-                (device_id, *keep_ids),
-            ).rowcount
+def _count_rows(conn, table: str, ids: list[int]) -> int:
+    if not ids:
+        return 0
+    marks = ",".join("?" * len(ids))
+    return conn.execute(
+        f"SELECT COUNT(*) FROM {table} WHERE collection_id IN ({marks})",
+        tuple(ids)).fetchone()[0]
 
-        log_keep_ids = _keep_ids(device_id, logs_keep)
-        if log_keep_ids:
-            marks = ",".join("?" * len(log_keep_ids))
-            stats["logs_deleted"] += conn.execute(
-                f"DELETE FROM device_logs WHERE device_id = ? AND collection_id NOT IN ({marks})",
-                (device_id, *log_keep_ids),
-            ).rowcount
 
-        stp_keep_ids = _keep_ids(device_id, stp_keep)
-        if stp_keep_ids:
-            marks = ",".join("?" * len(stp_keep_ids))
-            stats["stp_deleted"] += conn.execute(
-                f"DELETE FROM stp_snapshots WHERE device_id = ? AND collection_id NOT IN ({marks})",
-                (device_id, *stp_keep_ids),
-            ).rowcount
+def _log_stats(conn, ids: list[int]) -> tuple[int, int]:
+    if not ids:
+        return 0, 0
+    marks = ",".join("?" * len(ids))
+    row = conn.execute(
+        f"SELECT COUNT(*), COALESCE(SUM(LENGTH(message)), 0) "
+        f"FROM device_logs WHERE collection_id IN ({marks})",
+        tuple(ids)).fetchone()
+    return int(row[0]), int(row[1])
+
+
+def plan_db_retention(conn, keep_weeks: int = RETENTION_WEEKS_DEFAULT,
+                      today: date | None = None,
+                      device_name: str | None = None) -> dict:
+    """计算 DB 侧的按周保留计划（只读，不修改任何数据）。"""
+    cutoff = cutoff_week(keep_weeks, today)
+    devices: list[dict] = []
+    grand = _zero_totals()
+
+    for device_id, name in _device_rows(conn, device_name):
+        rows = conn.execute(
+            "SELECT id, week, collected_at, "
+            "LENGTH(running_config) AS running_len, "
+            "LENGTH(startup_config) AS startup_len "
+            "FROM collections WHERE device_id = ? AND phase = '1' "
+            "ORDER BY week, collected_at, id",
+            (device_id,)).fetchall()
+
+        by_week: dict[str, list] = {}
+        for row in rows:
+            by_week.setdefault(row["week"] or "", []).append(row)
+
+        weeks: list[dict] = []
+        dev_total = _zero_totals()
+
+        for week in sorted(by_week):
+            group = by_week[week]
+            first_id = group[0]["id"]
+            last_id = group[-1]["id"]
+            old = week < cutoff
+
+            if old:
+                config_clear = [
+                    r["id"] for r in group
+                    if r["running_len"] is not None or r["startup_len"] is not None
+                ]
+                port_delete = [r["id"] for r in group]
+                logs_delete = [r["id"] for r in group]
+                stp_delete = [r["id"] for r in group]
+                nb_delete = [r["id"] for r in group]
+            else:
+                # 配置/日志/STP/邻居留最后一次；端口留第一次
+                config_clear = [
+                    r["id"] for r in group
+                    if r["id"] != last_id
+                    and (r["running_len"] is not None or r["startup_len"] is not None)
+                ]
+                port_delete = [r["id"] for r in group if r["id"] != first_id]
+                logs_delete = [r["id"] for r in group if r["id"] != last_id]
+                stp_delete = [r["id"] for r in group if r["id"] != last_id]
+                nb_delete = [r["id"] for r in group if r["id"] != last_id]
+
+            clear_set = set(config_clear)
+            config_rows = sum(
+                1 for r in group
+                if r["id"] in clear_set and r["running_len"] is not None
+            )
+            startup_rows = sum(
+                1 for r in group
+                if r["id"] in clear_set and r["startup_len"] is not None
+            )
+            config_bytes = sum(
+                (r["running_len"] or 0) + (r["startup_len"] or 0)
+                for r in group if r["id"] in clear_set
+            )
+            logs_rows, logs_bytes = _log_stats(conn, logs_delete)
+            stp_rows = _count_rows(conn, "stp_snapshots", stp_delete)
+            port_rows = _count_rows(conn, "port_snapshots", port_delete)
+            nb_rows = _count_rows(conn, "neighbors", nb_delete)
+
+            if not (config_rows or startup_rows or logs_rows
+                    or stp_rows or port_rows or nb_rows):
+                continue
+
+            estimated = (config_bytes + logs_bytes
+                         + stp_rows * 128 + port_rows * 256 + nb_rows * 128)
+            item = {
+                "week": week,
+                "config_clear_ids": config_clear,
+                "port_delete_ids": port_delete,
+                "logs_delete_ids": logs_delete,
+                "stp_delete_ids": stp_delete,
+                "neighbors_delete_ids": nb_delete,
+                "config_rows": config_rows,
+                "startup_rows": startup_rows,
+                "config_bytes": config_bytes,
+                "logs_rows": logs_rows,
+                "logs_bytes": logs_bytes,
+                "stp_rows": stp_rows,
+                "port_rows": port_rows,
+                "neighbors_rows": nb_rows,
+                "estimated_bytes": estimated,
+            }
+            weeks.append(item)
+            for key in dev_total:
+                if key == "weeks":
+                    continue
+                dev_total[key] += item[key]
+            dev_total["weeks"] += 1
+
+        if weeks:
+            devices.append({
+                "device": name, "device_id": device_id,
+                "weeks": weeks, "totals": dev_total,
+            })
+            for key in grand:
+                grand[key] += dev_total[key]
+
+    return {
+        "cutoff_week": cutoff,
+        "keep_weeks": max(1, int(keep_weeks)),
+        "devices": devices,
+        "totals": grand,
+    }
+
+
+def apply_db_retention(conn, plan: dict) -> dict:
+    """执行 DB 计划；失败时回滚，不留下半截清理。"""
+    stats = {
+        "config_cleared": 0, "startup_cleared": 0,
+        "logs_deleted": 0, "stp_deleted": 0,
+        "port_deleted": 0, "neighbors_deleted": 0,
+        "bytes_freed": 0,
+    }
+
+    try:
+        for dev in plan.get("devices", []):
+            for item in dev.get("weeks", []):
+                config_ids = item.get("config_clear_ids") or []
+                if config_ids:
+                    marks = ",".join("?" * len(config_ids))
+                    stats["config_cleared"] += conn.execute(
+                        f"UPDATE collections SET running_config = NULL "
+                        f"WHERE id IN ({marks}) AND running_config IS NOT NULL",
+                        tuple(config_ids)).rowcount
+                    stats["startup_cleared"] += conn.execute(
+                        f"UPDATE collections SET startup_config = NULL "
+                        f"WHERE id IN ({marks}) AND startup_config IS NOT NULL",
+                        tuple(config_ids)).rowcount
+
+                for table, key, id_key in (
+                    ("device_logs", "logs_deleted", "logs_delete_ids"),
+                    ("stp_snapshots", "stp_deleted", "stp_delete_ids"),
+                    ("port_snapshots", "port_deleted", "port_delete_ids"),
+                    ("neighbors", "neighbors_deleted", "neighbors_delete_ids"),
+                ):
+                    ids = item.get(id_key) or []
+                    if not ids:
+                        continue
+                    marks = ",".join("?" * len(ids))
+                    stats[key] += conn.execute(
+                        f"DELETE FROM {table} WHERE collection_id IN ({marks})",
+                        tuple(ids)).rowcount
+
+                stats["bytes_freed"] += int(item.get("estimated_bytes") or 0)
+
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
 
     return stats
 
 
 # ============================================================
-# 统一入口
+# 统一入口（命令行 / 服务层共用）
 # ============================================================
 
-def run_retention(data_root: str, conn=None, dry_run: bool = False,
-                  weekly_keep: int = WEEKLY_KEEP) -> dict:
-    """执行分层保留。采集结束后调用，也可由命令行脚本手动触发
+def run_retention(data_root: str, conn=None,
+                  keep_weeks: int = RETENTION_WEEKS_DEFAULT,
+                  today: date | None = None,
+                  device_name: str | None = None,
+                  dry_run: bool = False,
+                  include_files: bool = True) -> dict:
+    """按周清理；``dry_run=True`` 只返回计划，不动任何文件/数据。"""
+    keep = max(1, int(keep_weeks))
+    file_plan = plan_file_retention(
+        data_root, keep, today=today, device_name=device_name) if include_files else []
+    db_plan = plan_db_retention(
+        conn, keep, today=today, device_name=device_name) if conn is not None else {
+        "cutoff_week": cutoff_week(keep, today), "keep_weeks": keep,
+        "devices": [], "totals": _zero_totals(),
+    }
 
-    ``dry_run=True`` 时**只列清单不动手** —— 归档是不可逆删除，先用它确认。
-    """
-    plan = plan_archive(data_root, weekly_keep=weekly_keep)
+    files_bytes = sum(int(i.get("size_bytes") or 0) for i in file_plan)
+    totals = dict(db_plan["totals"])
+    totals["files_bytes"] = files_bytes
+    totals["files_count"] = len(file_plan)
+    totals["estimated_bytes"] = int(totals.get("estimated_bytes") or 0) + files_bytes
 
     result = {
-        "planned": len(plan),
-        "archived": 0,
-        "deleted": 0,
-        "config_cleared": 0,
-        "startup_cleared": 0,
-        "logs_deleted": 0,
-        "stp_deleted": 0,
-        "errors": [],
+        "cutoff_week": db_plan["cutoff_week"],
+        "keep_weeks": keep,
         "dry_run": dry_run,
+        "files": file_plan,
+        "db": db_plan,
+        "totals": totals,
+        "files_deleted": 0,
+        "bytes_freed": 0,
+        "db_stats": {},
+        "errors": [],
     }
 
     if dry_run:
-        result["plan"] = [
-            f"{i['action']:7s} {i['device']}/{i['week']}"
-            + (f" -> archive/{i['archive']}" if i["archive"] else "")
-            for i in plan
-        ]
-        if conn is not None:
-            # DB 侧也如实报数：先跑一遍再回滚，避免为了「预览」写一套重复的统计查询
-            pruned = prune_db(conn)
-            conn.rollback()
-            result["config_cleared"] = pruned["config_cleared"]
-            result["logs_deleted"] = pruned["logs_deleted"]
-            result["stp_deleted"] = pruned["stp_deleted"]
         return result
 
-    if plan:
-        applied = apply_archive(plan)
-        result["archived"] = applied["archived"]
-        result["deleted"] = applied["deleted"]
-        result["errors"] = applied["errors"]
-        for err in applied["errors"]:
-            logger.error("[保留策略] %s", err)
+    applied = apply_file_retention(file_plan)
+    result["files_deleted"] = applied["files_deleted"]
+    result["bytes_freed"] += applied["bytes_freed"]
+    result["errors"] = applied["errors"]
 
     if conn is not None:
-        pruned = prune_db(conn)
-        result["config_cleared"] = pruned["config_cleared"]
-        result["logs_deleted"] = pruned["logs_deleted"]
-        result["stp_deleted"] = pruned["stp_deleted"]
-        conn.commit()
+        db_stats = apply_db_retention(conn, db_plan)
+        result["db_stats"] = db_stats
+        result["bytes_freed"] += db_stats["bytes_freed"]
 
+    logger.info("[保留策略] keep_weeks=%s cutoff=%s 删除文件 %s 项，释放约 %.1f MB",
+                keep, result["cutoff_week"], result["files_deleted"],
+                result["bytes_freed"] / 1024 / 1024)
     return result

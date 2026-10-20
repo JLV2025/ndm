@@ -61,7 +61,7 @@ const DeviceList: React.FC = () => {
   const [selectedDevices, setSelectedDevices] = useState<Set<string>>(new Set())
   const [batchRunning, setBatchRunning] = useState(false)
   const [batchStatus, setBatchStatus] = useState<Record<string, BatchItemStatus>>({})
-  const [batchStopReason, setBatchStopReason] = useState<'network' | 'auth' | null>(null)
+  const [batchStopReason, setBatchStopReason] = useState<'network' | 'auth' | 'disk' | null>(null)
   const [batchRetryNotice, setBatchRetryNotice] = useState('')
   const [batchSummary, setBatchSummary] = useState('')
   const [sortField, setSortField] = useState<string>('name')
@@ -325,6 +325,11 @@ const DeviceList: React.FC = () => {
         if (position >= deviceNames.length) return
         const outcome = await worker(deviceNames[position], position)
         allResults.push(outcome)
+        if (outcome.errorCode === 'disk_full') {
+          stopped = true
+          setBatchStopReason('disk')
+          return
+        }
         if (pingBreakerArmed && hasThreeConsecutivePingFailures(allResults)) {
           stopped = true
           setBatchStopReason('network')
@@ -351,6 +356,10 @@ const DeviceList: React.FC = () => {
             const name = retryQueue.shift()
             if (!name) return
             const outcome = await worker(name, -1, true)
+            if (outcome.errorCode === 'disk_full') {
+              setBatchStopReason('disk')
+              return
+            }
             if (outcome.authFailed) {
               retryFailed.push(name)
               setBatchStatus(prev => ({
@@ -562,6 +571,9 @@ const DeviceList: React.FC = () => {
       )}
       {batchStopReason === 'auth' && (
         <Alert severity="error" sx={{ mb: 2 }}>{t('collect.stopAuth')}</Alert>
+      )}
+      {batchStopReason === 'disk' && (
+        <Alert severity="error" sx={{ mb: 2 }}>{t('collect.stopDisk')}</Alert>
       )}
       {batchRetryNotice && (
         <Alert severity="info" sx={{ mb: 2 }}>{batchRetryNotice}</Alert>

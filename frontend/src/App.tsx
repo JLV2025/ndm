@@ -32,6 +32,7 @@ import {
   FactCheck as AuditIcon,
   Bolt as BoltIcon,
   VerifiedUser as LifecycleIcon,
+  DeleteSweep,
   ExpandLess,
   ExpandMore,
 } from '@mui/icons-material'
@@ -50,6 +51,7 @@ import ComplianceStandard from './pages/ComplianceStandard'
 import ComplianceAudit from './pages/ComplianceAudit'
 import BatchExec from './pages/BatchExec'
 import Lifecycle from './pages/Lifecycle'
+import Retention from './pages/Retention'
 import MatrixRain from './components/MatrixRain'
 import { sessionManager } from './services/auth'
 import { useI18n } from './i18n'
@@ -124,6 +126,7 @@ function Layout() {
     { key: 'assets', label: t('nav.group.assets'), items: [
       { label: t('nav.lifecycle'), icon: <LifecycleIcon />, path: '/lifecycle' },
       { label: t('nav.batchExec'), icon: <BoltIcon />, path: '/batch-exec' },
+      { label: t('nav.retention'), icon: <DeleteSweep />, path: '/retention' },
     ] },
   ]
 
@@ -456,6 +459,7 @@ const App: React.FC = () => {
           <Route path="compliance-audit" element={<ComplianceAudit />} />
           <Route path="lifecycle" element={<Lifecycle />} />
           <Route path="batch-exec" element={<BatchExec />} />
+          <Route path="retention" element={<Retention />} />
         </Route>
       </Routes>
       </ErrorBoundary>

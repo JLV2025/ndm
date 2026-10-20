@@ -50,6 +50,16 @@ describe('decideInitialWave', () => {
   it('不足 3 台不熔断', () => {
     expect(decideInitialWave([outcome(0, 'a', true, true)])).toBeNull()
   })
+
+  it('任一台磁盘空间不足 → disk', () => {
+    const a = outcome(0, 'a', true)
+    a.errorCode = 'disk_full'
+    expect(decideInitialWave([
+      a,
+      outcome(1, 'b', true),
+      outcome(2, 'c', true),
+    ])).toBe('disk')
+  })
 })
 
 describe('shouldArmPingBreaker', () => {

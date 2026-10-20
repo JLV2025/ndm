@@ -23,6 +23,12 @@ audit:
   # 采集后自动跑一轮全网审计（去抖：一整批采集静默 delay 秒后跑一次，实测 <1 秒）
   run_after_collect: true
   post_collect_delay: 60
+retention:
+  # 数据清理页面的默认保留周数；采集流程不再自动删除
+  weeks: 16
+  # 采集前磁盘防呆：剩余空间低于 max(min_free_gb, min_free_percent%) 时拒绝采集
+  min_free_gb: 5
+  min_free_percent: 10
 llm:
   timeout: 30
   providers:
