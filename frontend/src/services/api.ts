@@ -90,19 +90,6 @@ export const dataApi = {
     apiJson.get(`/data/${deviceName}/${week}/raw/${dataType}`),
 }
 
-// 认证 - 使用 fetch 发送 FormData
-export const authApi = {
-  login: (username: string, password: string) => {
-    const params = new URLSearchParams({ username, password })
-    return fetch(apiUrl('/auth/login'), {
-      method: 'POST',
-      body: params,
-      credentials: 'include',
-    }).then(res => res.json())
-  },
-  logout: () => fetch(apiUrl('/auth/logout'), { method: 'POST', credentials: 'include' }).then(res => res.json()),
-}
-
 // 拓扑图
 export const topologyApi = {
   getTopology: (deviceName: string): Promise<{ device_name: string; neighbors: any[]; endpoints: any[]; network_devices: any[]; stack_members?: string[]; member_neighbors?: Record<string, any[]> }> =>

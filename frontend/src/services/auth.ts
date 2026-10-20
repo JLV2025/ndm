@@ -7,8 +7,8 @@ interface Session {
 
 const SESSION_KEY = 'ndm_session'
 
-// 简单的前端加密/解密（基于 base64 编码，防止明文存储）
-// 生产环境应使用 Web Crypto API 的 SubtleCrypto
+// 注意：base64 不是加密，只是避免凭据在 sessionStorage 里直接可读；
+// 凭据只存 sessionStorage，关闭标签页即失效。
 function encode(value: string): string {
   return btoa(encodeURIComponent(value))
 }
@@ -19,36 +19,6 @@ function decode(value: string): string {
 
 class SessionManager {
   private session: Session | null = null
-
-  async login(username: string, password: string): Promise<string> {
-    const formData = new FormData()
-    formData.append('username', username)
-    formData.append('password', password)
-    formData.append('device_ip', '10.210.255.1')
-
-    const response = await fetch('/api/auth/login', {
-      method: 'POST',
-      body: formData,
-    })
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ detail: '登录失败' }))
-      throw new Error(errorData.detail || '登录失败')
-    }
-    const data = await response.json()
-    if (!data.success) {
-      throw new Error(data.detail || '登录失败')
-    }
-
-    this.session = {
-      username,
-      password,
-      deviceIp: data.device_ip,
-      expiresAt: Date.now() + 4 * 60 * 60 * 1000,
-    }
-
-    this.save()
-    return data.device_ip
-  }
 
   setCredentials(username: string, password: string): void {
     this.session = {

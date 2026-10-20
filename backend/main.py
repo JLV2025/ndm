@@ -24,9 +24,8 @@ sys.path.insert(0, _BACKEND_DIR)
 
 from services.collector_service import collect_device
 from utils.settings_loader import load_settings
-from utils.password import password_manager
 from storage import init_db
-from api import devices_router, collector_router, data_router, auth_router, stats_router, topology_router, topology_visio_router
+from api import devices_router, collector_router, data_router, stats_router, topology_router, topology_visio_router
 from api.alerts import router as alerts_router
 from api.reports import router as reports_router
 from api.logs import router as logs_router
@@ -35,6 +34,10 @@ from api.lifecycle import router as lifecycle_router
 from api.batch import router as batch_router
 
 VERSION_FILE = os.path.join(BASE_DIR, "VERSION")
+
+# 本机使用场景：只绑回环，避免把配置写入/数据下载能力暴露到所在网络
+BIND_HOST = "127.0.0.1"
+BIND_PORT = 8002
 
 
 def _load_version() -> str:
@@ -80,7 +83,6 @@ print(f"[启动] SQLite 数据库已初始化: {db_path}")
 app.include_router(devices_router, prefix="/api/devices", tags=["devices"])
 app.include_router(collector_router, prefix="/api/collect", tags=["collection"])
 app.include_router(data_router, prefix="/api/data", tags=["data"])
-app.include_router(auth_router, prefix="/api/auth", tags=["authentication"])
 app.include_router(stats_router, prefix="/api/stats", tags=["stats"])
 app.include_router(topology_router, prefix="/api", tags=["topology"])
 app.include_router(topology_visio_router, prefix="/api", tags=["topology"])
@@ -143,4 +145,4 @@ if os.path.exists(FRONTEND_DIST):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8002)
+    uvicorn.run(app, host=BIND_HOST, port=BIND_PORT)

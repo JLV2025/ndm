@@ -43,3 +43,16 @@ def test_data_root_is_not_served_as_static_directory(app_client):
     response = client.get("/data/ndm.db")
 
     assert response.status_code == 404, "data_root 不应通过 /data 静态目录暴露"
+
+
+def test_server_binds_loopback_only(app_client):
+    """本机使用场景：服务只监听回环，不暴露到所在网络。"""
+    _, _, main = app_client
+    assert getattr(main, "BIND_HOST", "0.0.0.0") == "127.0.0.1"
+
+
+def test_dead_auth_endpoint_removed(app_client):
+    """装饰性 auth 接口已删除，避免“有鉴权外观、无鉴权实效”。"""
+    client, _, _ = app_client
+    response = client.post("/api/auth/login", json={"username": "x", "password": "y"})
+    assert response.status_code == 404
