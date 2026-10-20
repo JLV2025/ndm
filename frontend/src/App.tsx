@@ -241,7 +241,7 @@ function Layout() {
                 letterSpacing: '0.03em',
                 textDecoration: 'underline',
                 textDecorationColor: '#FFFFFF',
-                textDecorationThickness: '2px',
+                textDecorationThickness: '1px',
                 textUnderlineOffset: '4px',
               }}
             >
