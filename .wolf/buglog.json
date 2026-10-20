@@ -1524,6 +1524,70 @@
       "related_bugs": [],
       "occurrences": 1,
       "last_seen": "2026-10-20T07:10:16.380Z"
+    },
+    {
+      "id": "bug-088",
+      "timestamp": "2026-10-20T08:08:08.389Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/pages/LogAnalyzer.tsx",
+      "root_cause": "Had \"small\"",
+      "fix": "Changed to \"/llm-settings\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-20T08:08:08.389Z"
+    },
+    {
+      "id": "bug-089",
+      "timestamp": "2026-10-20T08:08:17.434Z",
+      "error_message": "Significant refactor of ",
+      "file": "frontend/src/pages/LogAnalyzer.tsx",
+      "root_cause": "2 lines replaced/restructured",
+      "fix": "Rewrote 5→3 lines (2 removed)",
+      "tags": [
+        "auto-detected",
+        "refactor",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-20T08:08:17.434Z"
+    },
+    {
+      "id": "bug-090",
+      "timestamp": "2026-10-20T08:08:53.530Z",
+      "error_message": "Significant refactor of ",
+      "file": "frontend/src/i18n/zh.ts",
+      "root_cause": "11 lines replaced/restructured",
+      "fix": "Rewrote 16→25 lines (11 removed)",
+      "tags": [
+        "auto-detected",
+        "refactor",
+        "ts"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-20T08:08:53.530Z"
+    },
+    {
+      "id": "bug-091",
+      "timestamp": "2026-10-20T08:09:03.132Z",
+      "error_message": "Significant refactor of ",
+      "file": "frontend/src/i18n/en.ts",
+      "root_cause": "11 lines replaced/restructured",
+      "fix": "Rewrote 16→25 lines (11 removed)",
+      "tags": [
+        "auto-detected",
+        "refactor",
+        "ts"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-20T08:09:03.132Z"
     }
   ]
 }

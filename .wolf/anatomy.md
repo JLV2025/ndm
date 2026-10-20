@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-10-20T07:10:36.018Z
-> Files: 73 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-10-20T08:09:31.654Z
+> Files: 75 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ./
 
@@ -141,7 +141,7 @@
 
 ## frontend/src/
 
-- `App.tsx` — 侧栏分组展开态的 localStorage 键 (~4694 tok)
+- `App.tsx` — 侧栏分组展开态的 localStorage 键 (~4736 tok)
 
 ## frontend/src/components/
 
@@ -161,8 +161,8 @@
 
 ## frontend/src/i18n/
 
-- `en.ts` — Declares en (~11128 tok)
-- `zh.ts` — Declares zh (~8291 tok)
+- `en.ts` — Declares en (~11272 tok)
+- `zh.ts` — Declares zh (~8371 tok)
 
 ## frontend/src/pages/
 
@@ -170,6 +170,8 @@
 - `ComplianceAudit.tsx` — 与仪表盘一致的图表配色（深色主题） (~8725 tok)
 - `DeviceList.tsx` — 单个设备的完整收集流程（Ping → Collect）。position < 0 / skipPing 表示第二轮重试。 (~7152 tok)
 - `Lifecycle.tsx` — 生命周期页 —— 全部物理设备（堆叠成员逐台 + 单机）一行一台。 (~4873 tok)
+- `LLMSettings.tsx` — LLM 配置页：日志分析与专家简报共用，Provider 列表顺序即回退顺序 (~1911 tok)
+- `LogAnalyzer.tsx` — 严重级别 → 颜色 (数字→hex) (~6964 tok)
 - `Retention.tsx` — GB — renders table, modal (~3466 tok)
 - `Viewer.tsx` — 语义颜色常量 — 对应 MUI OLED Dark 主题 (~12959 tok)
 

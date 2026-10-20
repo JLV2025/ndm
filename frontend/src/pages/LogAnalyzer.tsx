@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
+import { Link } from 'react-router-dom'
 import {
   Box, Typography, FormControl, InputLabel, Select, MenuItem,
   Button, CircularProgress, Alert, Dialog, DialogTitle,
-  DialogContent, DialogActions, TextField, IconButton, Tooltip,
+  DialogContent, DialogActions, IconButton, Tooltip,
   Card, CardContent, Chip, Paper,
 } from '@mui/material'
 import {
@@ -10,11 +11,10 @@ import {
   Description as FileIcon,
   SmartToy as AIIcon, History as HistoryIcon,
   Settings as SettingsIcon, Refresh as RefreshIcon,
-  Delete as DeleteIcon, Add as AddIcon,
 } from '@mui/icons-material'
 import { TreeView, TreeItem } from '@mui/x-tree-view'
 import { useI18n } from '../i18n'
-import { logApi, llmApi } from '../services/api'
+import { logApi } from '../services/api'
 
 // ==============================
 // 常量
@@ -110,7 +110,6 @@ export default function LogAnalyzer() {
   // 对话框
   const [history, setHistory] = useState<any[]>([])
   const [histOpen, setHistOpen] = useState(false)
-  const [settingsOpen, setSettingsOpen] = useState(false)
 
   // ===================== 数据加载 =====================
 
@@ -283,7 +282,7 @@ export default function LogAnalyzer() {
             <IconButton onClick={() => setHistOpen(true)} size="small"><HistoryIcon fontSize="small" /></IconButton>
           </Tooltip>
           <Tooltip title={t('logs.settings')}>
-            <IconButton onClick={() => setSettingsOpen(true)} size="small"><SettingsIcon fontSize="small" /></IconButton>
+            <IconButton component={Link} to="/llm-settings" size="small"><SettingsIcon fontSize="small" /></IconButton>
           </Tooltip>
         </Box>
 
@@ -548,8 +547,6 @@ export default function LogAnalyzer() {
         <DialogActions><Button onClick={() => setHistOpen(false)}>{t('common.close')}</Button></DialogActions>
       </Dialog>
 
-      {/* ============ LLM 设置对话框 ============ */}
-      <LLMSettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} t={t} />
     </Box>
   )
 }
@@ -644,92 +641,5 @@ function AnalysisResult({ result, t }: { result: any; t: any }) {
         </Box>
       )}
     </Box>
-  )
-}
-
-// ==============================
-// LLM 设置对话框（保留）
-// ==============================
-
-function LLMSettingsDialog({ open, onClose, t }: { open: boolean; onClose: () => void; t: any }) {
-  const [timeout, setTimeout_] = useState(30)
-  const [providers, setProviders] = useState<any[]>([])
-  const [saving, setSaving] = useState(false)
-  const [msg, setMsg] = useState('')
-
-  useEffect(() => {
-    if (open) {
-      llmApi.getSettings().then(r => {
-        setTimeout_(r.data.timeout || 30)
-        setProviders(r.data.providers || [])
-      }).catch(() => {})
-      setMsg('')
-    }
-  }, [open])
-
-  const handleSave = async () => {
-    setSaving(true)
-    setMsg('')
-    try {
-      await llmApi.saveSettings({ timeout, providers })
-      setMsg(t('logs.llmSaveSuccess'))
-    } catch {
-      setMsg(t('logs.llmSaveFailed'))
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  const addProvider = () => {
-    setProviders([...providers, { name: '', base_url: '', api_key: '', model: '' }])
-  }
-
-  const updateProvider = (i: number, field: string, val: string) => {
-    const next = [...providers]
-    next[i] = { ...next[i], [field]: val }
-    setProviders(next)
-  }
-
-  const removeProvider = (i: number) => {
-    setProviders(providers.filter((_, idx) => idx !== i))
-  }
-
-  return (
-    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
-      <DialogTitle>{t('logs.llmConfig')}</DialogTitle>
-      <DialogContent dividers>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <TextField label={t('logs.llmTimeout')} type="number" size="small"
-            value={timeout} onChange={e => setTimeout_(Number(e.target.value))}
-            sx={{ width: 120 }} />
-
-          {providers.map((p, i) => (
-            <Box key={i} sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 1 }}>
-              <TextField label={t('logs.llmProviderName')} size="small" value={p.name}
-                onChange={e => updateProvider(i, 'name', e.target.value)} sx={{ width: 120 }} />
-              <TextField label={t('logs.llmBaseUrl')} size="small" value={p.base_url}
-                onChange={e => updateProvider(i, 'base_url', e.target.value)} sx={{ flex: 1 }} />
-              <TextField label={t('logs.llmApiKey')} size="small" type="password" value={p.api_key}
-                onChange={e => updateProvider(i, 'api_key', e.target.value)} sx={{ width: 200 }} />
-              <TextField label={t('logs.llmModel')} size="small" value={p.model}
-                onChange={e => updateProvider(i, 'model', e.target.value)} sx={{ width: 160 }} />
-              <IconButton onClick={() => removeProvider(i)} color="error" size="small"><DeleteIcon /></IconButton>
-            </Box>
-          ))}
-
-          <Button startIcon={<AddIcon />} variant="outlined" size="small" onClick={addProvider}>
-            {t('logs.llmAddProvider')}
-          </Button>
-
-          {msg && <Alert severity={msg.includes('失败') ? 'error' : 'success'}>{msg}</Alert>}
-        </Box>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>{t('common.close')}</Button>
-        <Button variant="contained" onClick={handleSave} disabled={saving}>
-          {saving ? <CircularProgress size={16} /> : null} {t('logs.llmSave')}
-        </Button>
-      </DialogActions>
-    </Dialog>
   )
 }

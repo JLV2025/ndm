@@ -33,6 +33,7 @@ import {
   Bolt as BoltIcon,
   VerifiedUser as LifecycleIcon,
   DeleteSweep,
+  Settings as SettingsIcon,
   ExpandLess,
   ExpandMore,
 } from '@mui/icons-material'
@@ -52,7 +53,9 @@ import ComplianceAudit from './pages/ComplianceAudit'
 import BatchExec from './pages/BatchExec'
 import Lifecycle from './pages/Lifecycle'
 import Retention from './pages/Retention'
+import LLMSettings from './pages/LLMSettings'
 import MatrixRain from './components/MatrixRain'
+import logoUrl from './assets/skyworks-logo.png'
 import { sessionManager } from './services/auth'
 import { useI18n } from './i18n'
 
@@ -121,6 +124,7 @@ function Layout() {
     { key: 'monitor', label: t('nav.group.monitor'), items: [
       { label: t('alerts.title'), icon: <AlertIcon />, path: '/alerts' },
       { label: t('logs.title'), icon: <BugIcon />, path: '/log-analyzer' },
+      { label: t('nav.llmSettings'), icon: <SettingsIcon />, path: '/llm-settings' },
       { label: t('reports.title'), icon: <ReportsIcon />, path: '/reports' },
     ] },
     { key: 'assets', label: t('nav.group.assets'), items: [
@@ -211,33 +215,34 @@ function Layout() {
     <Box sx={{ position: 'relative', overflow: 'hidden', height: '100%' }}>
       <MatrixRain />
       <Box sx={{ position: 'relative', zIndex: 1, height: '100%', display: 'flex', flexDirection: 'column' }}>
-        <Toolbar sx={{ px: 2, minHeight: '64px !important' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-          <Box
-            sx={{
-              width: 36,
-              height: 36,
-              borderRadius: 1.5,
-              bgcolor: 'rgba(45, 212, 110, 0.12)',
-              border: '1px solid',
-              borderColor: 'rgba(45, 212, 110, 0.2)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Storage sx={{ color: 'primary.main', fontSize: 20 }} />
-          </Box>
-          <Box>
-            <Typography variant="subtitle2" sx={{ color: 'text.primary', fontWeight: 700, fontSize: '0.8rem', lineHeight: 1.2 }}>
-              NDM
+        <Toolbar sx={{ px: 2, minHeight: '92px !important', py: 1.5 }}>
+          <Box sx={{ width: '100%' }}>
+            <Box
+              component={Link}
+              to="/"
+              sx={{ display: 'inline-flex', maxWidth: '100%', textDecoration: 'none' }}
+            >
+              <Box
+                component="img"
+                src={logoUrl}
+                alt="Skyworks"
+                sx={{ width: 150, maxWidth: '100%', height: 'auto', display: 'block' }}
+              />
+            </Box>
+            <Typography
+              variant="caption"
+              sx={{
+                display: 'block',
+                mt: 0.5,
+                color: 'text.disabled',
+                fontSize: '0.65rem',
+                letterSpacing: '0.04em',
+              }}
+            >
+              NDM · {t('app.title')}
             </Typography>
-            <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 600, fontSize: '0.72rem', letterSpacing: '0.05em' }}>
-              网络设备管理
-            </Typography>
           </Box>
-        </Box>
-      </Toolbar>
+        </Toolbar>
 
       <Divider />
 
@@ -455,6 +460,7 @@ const App: React.FC = () => {
           <Route path="alerts" element={<Alerts />} />
           <Route path="reports" element={<Reports />} />
           <Route path="log-analyzer" element={<LogAnalyzer />} />
+          <Route path="llm-settings" element={<LLMSettings />} />
           <Route path="compliance-standard" element={<ComplianceStandard />} />
           <Route path="compliance-audit" element={<ComplianceAudit />} />
           <Route path="lifecycle" element={<Lifecycle />} />
