@@ -1,0 +1,62 @@
+/**
+ * 批量采集的熔断/重试判定（纯函数，便于单测）。
+ *
+ * 规则：
+ * - 队列前 3 台同时 Ping + 登录；3 台都 Ping 不通 → 网络问题；
+ *   3 台都 Ping 通但都登录失败 → 疑似密码过期。
+ * - 后续任意连续 3 个队列位置都 Ping 不通 → 网络问题。
+ * - 登录失败设备在主批次结束后统一重试一轮。
+ */
+
+export interface CollectOutcome {
+  /** 队列位置（0 开始）；重试轮用 -1，不参与判定 */
+  position: number
+  name: string
+  pingOk: boolean
+  authFailed: boolean
+  status: 'success' | 'partial' | 'failed'
+  errorCode?: string
+}
+
+export type InitialDecision = 'network' | 'auth' | null
+
+/** 首轮 3 台（按队列顺序）的判定。 */
+export function decideInitialWave(results: CollectOutcome[]): InitialDecision {
+  if (results.length < 3) return null
+  const first3 = results.slice(0, 3)
+  if (first3.every((r) => !r.pingOk)) return 'network'
+  if (first3.every((r) => r.pingOk && r.authFailed)) return 'auth'
+  return null
+}
+
+/** 队首前 3 台都 Ping 通 → 第一道熔断保险取消（返回 false）。 */
+export function shouldArmPingBreaker(firstResults: CollectOutcome[]): boolean {
+  return !firstResults.every((r) => r.pingOk)
+}
+
+/** 任意连续 3 个队列位置都 Ping 不通 → 网络问题。 */
+export function hasThreeConsecutivePingFailures(results: CollectOutcome[]): boolean {
+  const byPosition = new Map(results.map((r) => [r.position, r.pingOk]))
+  const positions = [...byPosition.keys()].sort((a, b) => a - b)
+  for (let i = 0; i + 2 < positions.length; i++) {
+    const start = positions[i]
+    if (positions[i + 1] !== start + 1 || positions[i + 2] !== start + 2) continue
+    if (!byPosition.get(start) && !byPosition.get(start + 1) && !byPosition.get(start + 2)) {
+      return true
+    }
+  }
+  return false
+}
+
+/** 主批次结束后需要重试的登录失败设备（按队列顺序去重）。 */
+export function authFailureNames(results: CollectOutcome[]): string[] {
+  const seen = new Set<string>()
+  const names: string[] = []
+  for (const r of [...results].sort((a, b) => a.position - b.position)) {
+    if (r.authFailed && !seen.has(r.name)) {
+      seen.add(r.name)
+      names.push(r.name)
+    }
+  }
+  return names
+}

@@ -1252,6 +1252,118 @@
       "related_bugs": [],
       "occurrences": 1,
       "last_seen": "2026-10-20T04:51:09.694Z"
+    },
+    {
+      "id": "bug-071",
+      "timestamp": "2026-10-20T05:21:51.827Z",
+      "error_message": "Wrong return value",
+      "file": "backend/services/collector_service.py",
+      "root_cause": "Was returning: {\"name\": device_name, \"ip\": device_ip, \"status\": \"",
+      "fix": "Now returns: {\"name\": device_name, \"ip\": device_ip, \"status\": \"",
+      "tags": [
+        "auto-detected",
+        "return-value",
+        "py"
+      ],
+      "related_bugs": [],
+      "occurrences": 3,
+      "last_seen": "2026-10-20T05:22:19.708Z"
+    },
+    {
+      "id": "bug-072",
+      "timestamp": "2026-10-20T05:25:20.050Z",
+      "error_message": "CSS fix: status, deviceName",
+      "file": "frontend/src/pages/DeviceList.tsx",
+      "root_cause": "status: 'failed', error: errMsg → 'failed', error: t('collect.retryAuthFailed'); deviceName: string) => { → string, position: number): Promise<CollectOutcome> => {",
+      "fix": "Changed status: 'failed', error: errMsg → 'failed', error: t('collect.retryAuthFailed'); deviceName: string) => { → string, position: number): Promise<CollectOutcome> => {",
+      "tags": [
+        "auto-detected",
+        "style-fix",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-20T05:25:20.050Z"
+    },
+    {
+      "id": "bug-073",
+      "timestamp": "2026-10-20T05:25:30.556Z",
+      "error_message": "Type error",
+      "file": "frontend/src/pages/DeviceList.tsx",
+      "root_cause": "Missing or incorrect type annotation",
+      "fix": "Added type assertion/annotation",
+      "tags": [
+        "auto-detected",
+        "type-fix",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-20T05:25:30.556Z"
+    },
+    {
+      "id": "bug-074",
+      "timestamp": "2026-10-20T05:25:35.765Z",
+      "error_message": "Null/undefined access in ",
+      "file": "frontend/src/services/api.ts",
+      "root_cause": "Property access on potentially null/undefined value",
+      "fix": "Added null safety (optional chaining or null check)",
+      "tags": [
+        "auto-detected",
+        "null-safety",
+        "ts"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-20T05:25:35.765Z"
+    },
+    {
+      "id": "bug-075",
+      "timestamp": "2026-10-20T05:35:40.792Z",
+      "error_message": "CSS fix: deviceName",
+      "file": "frontend/src/pages/DeviceList.tsx",
+      "root_cause": "deviceName: string, position: number): Promise<CollectOutcome> => { → string, position: number, skipPing = false): Promise<CollectOutcome> => {",
+      "fix": "Changed deviceName: string, position: number): Promise<CollectOutcome> => { → string, position: number, skipPing = false): Promise<CollectOutcome> => {",
+      "tags": [
+        "auto-detected",
+        "style-fix",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-20T05:35:40.792Z"
+    },
+    {
+      "id": "bug-076",
+      "timestamp": "2026-10-20T05:35:58.828Z",
+      "error_message": "Significant refactor of ",
+      "file": "frontend/src/pages/DeviceList.tsx",
+      "root_cause": "2 lines replaced/restructured",
+      "fix": "Rewrote 25→38 lines (2 removed)",
+      "tags": [
+        "auto-detected",
+        "refactor",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-20T05:35:58.828Z"
+    },
+    {
+      "id": "bug-077",
+      "timestamp": "2026-10-20T05:37:09.033Z",
+      "error_message": "Type error",
+      "file": "frontend/src/pages/batchPolicy.ts",
+      "root_cause": "Missing or incorrect type annotation",
+      "fix": "Added type assertion/annotation",
+      "tags": [
+        "auto-detected",
+        "type-fix",
+        "ts"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-20T05:37:09.033Z"
     }
   ]
 }

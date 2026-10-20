@@ -67,9 +67,11 @@ export const collectorApi = {
       credentials: 'include',
     })
     const data = await res.json()
-    // 后端返回 success: false 表示收集失败
+    // 后端返回 success: false 表示收集失败；error_code 供批量熔断区分鉴权失败
     if (!data.success) {
-      throw new Error(data.detail || `收集失败 (${data.error || '未知错误'})`)
+      const err = new Error(data.detail || `收集失败 (${data.error || '未知错误'})`) as Error & { code?: string }
+      err.code = data.error_code || data.result?.error_code || 'collect_failed'
+      throw err
     }
     return data
   },

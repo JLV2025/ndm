@@ -24,6 +24,13 @@ import { deviceApi, collectorApi } from '../services/api'
 import { sessionManager } from '../services/auth'
 import DeviceForm from './DeviceForm'
 import type { Device, OfflineDevice, BatchItemStatus, CollectResult } from '../types'
+import {
+  authFailureNames,
+  decideInitialWave,
+  hasThreeConsecutivePingFailures,
+  shouldArmPingBreaker,
+  type CollectOutcome,
+} from './batchPolicy'
 import { useI18n } from '../i18n'
 import LocationFilter from '../components/devices/LocationFilter'
 import CollectionProgress from '../components/devices/CollectionProgress'
@@ -54,6 +61,9 @@ const DeviceList: React.FC = () => {
   const [selectedDevices, setSelectedDevices] = useState<Set<string>>(new Set())
   const [batchRunning, setBatchRunning] = useState(false)
   const [batchStatus, setBatchStatus] = useState<Record<string, BatchItemStatus>>({})
+  const [batchStopReason, setBatchStopReason] = useState<'network' | 'auth' | null>(null)
+  const [batchRetryNotice, setBatchRetryNotice] = useState('')
+  const [batchSummary, setBatchSummary] = useState('')
   const [sortField, setSortField] = useState<string>('name')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
   const [openImport, setOpenImport] = useState(false)
@@ -218,33 +228,44 @@ const DeviceList: React.FC = () => {
     if (deviceNames.length === 0) { alert(t('common.pleaseSelectDevice')); return }
 
     setBatchRunning(true)
+    setBatchStopReason(null)
+    setBatchRetryNotice('')
+    setBatchSummary('')
 
     const initial: Record<string, BatchItemStatus> = {}
     deviceNames.forEach((n) => { initial[n] = { status: 'pending' } })
     setBatchStatus(initial)
 
-    const queue = [...deviceNames]
     const maxConcurrent = 3
+    const allResults: CollectOutcome[] = []
 
-    /** 单个设备的完整收集流程（Ping → Collect） */
-    const worker = async (deviceName: string) => {
-      // Ping 预检
-      setBatchStatus(prev => ({ ...prev, [deviceName]: { ...prev[deviceName], status: 'pinging' } }))
-      try {
-        const pingResult = await collectorApi.ping(deviceName)
-        if (!pingResult.reachable) {
+    /** 单个设备的完整收集流程（Ping → Collect）。position < 0 / skipPing 表示第二轮重试。 */
+    const worker = async (deviceName: string, position: number, skipPing = false): Promise<CollectOutcome> => {
+      if (!skipPing) {
+        // Ping 预检
+        setBatchStatus(prev => ({ ...prev, [deviceName]: { ...prev[deviceName], status: 'pinging' } }))
+        try {
+          const pingResult = await collectorApi.ping(deviceName)
+          if (!pingResult.reachable) {
+            setBatchStatus(prev => ({
+              ...prev,
+              [deviceName]: { status: 'failed', error: pingResult.detail },
+            }))
+            return {
+              position, name: deviceName, pingOk: false, authFailed: false,
+              status: 'failed', errorCode: 'unreachable',
+            }
+          }
+        } catch {
           setBatchStatus(prev => ({
             ...prev,
-            [deviceName]: { status: 'failed', error: pingResult.detail },
+            [deviceName]: { status: 'failed', error: t('devices.pinging') },
           }))
-          return
+          return {
+            position, name: deviceName, pingOk: false, authFailed: false,
+            status: 'failed', errorCode: 'ping_error',
+          }
         }
-      } catch {
-        setBatchStatus(prev => ({
-          ...prev,
-          [deviceName]: { status: 'failed', error: t('devices.pinging') },
-        }))
-        return
       }
 
       // SSH 收集
@@ -261,32 +282,107 @@ const DeviceList: React.FC = () => {
             error: itemStatus === 'partial' ? collected.db_error : undefined,
           },
         }))
+        return { position, name: deviceName, pingOk: true, authFailed: false, status: itemStatus }
       } catch (error: unknown) {
         const errMsg = error instanceof Error ? error.message : t('common.collectFailed')
+        const errorCode = (error as { code?: string }).code
+        // 兼容旧后端：error_code 缺失时按中文文案兜底
+        const authFailed = errorCode === 'auth_failed' || /认证失败|用户名或密码错误|authentication failed/i.test(errMsg)
         setBatchStatus(prev => ({
           ...prev,
           [deviceName]: { status: 'failed', error: errMsg },
         }))
+        return {
+          position, name: deviceName, pingOk: true, authFailed, status: 'failed',
+          errorCode: errorCode || (authFailed ? 'auth_failed' : 'collect_failed'),
+        }
       }
     }
 
-    /** 从队列取一个设备执行，完成后递归取下一个 */
-    const runNext = async (): Promise<void> => {
-      const next = queue.shift()
-      if (!next) return
-      await worker(next)
-      await runNext()
-    }
+    try {
+      // 首轮：队列前 3 台同时执行，用于判断网络/密码问题
+      const waveSize = Math.min(maxConcurrent, deviceNames.length)
+      const firstResults = await Promise.all(
+        deviceNames.slice(0, waveSize).map((name, i) => worker(name, i)),
+      )
+      allResults.push(...firstResults)
 
-    // 启动初始并发 workers（最多 maxConcurrent 个）
-    const workers: Promise<void>[] = []
-    const numWorkers = Math.min(maxConcurrent, queue.length)
-    for (let i = 0; i < numWorkers; i++) {
-      workers.push(runNext())
+      const initialDecision = decideInitialWave(firstResults)
+      if (initialDecision) {
+        setBatchStopReason(initialDecision)
+        return
+      }
+
+      // 队首前 3 台都 Ping 通 → 第一道熔断保险取消；后续 Ping 失败只标记，不再熔断
+      const pingBreakerArmed = shouldArmPingBreaker(firstResults)
+
+      // 后续设备：保持 3 并发；保险未取消时按队列位置累计 Ping 连续失败
+      let nextPosition = waveSize
+      let stopped = false
+      const runNext = async (): Promise<void> => {
+        if (stopped) return
+        const position = nextPosition++
+        if (position >= deviceNames.length) return
+        const outcome = await worker(deviceNames[position], position)
+        allResults.push(outcome)
+        if (pingBreakerArmed && hasThreeConsecutivePingFailures(allResults)) {
+          stopped = true
+          setBatchStopReason('network')
+          return
+        }
+        await runNext()
+      }
+
+      const workers: Promise<void>[] = []
+      const numWorkers = Math.min(maxConcurrent, deviceNames.length - waveSize)
+      for (let i = 0; i < numWorkers; i++) {
+        workers.push(runNext())
+      }
+      await Promise.all(workers)
+
+      // 熔断后不再重试；否则对登录失败的设备统一跑第二轮（它们已 Ping 通过，跳过重复 Ping）
+      if (!stopped) {
+        const retryFailed: string[] = []
+        const retryNames = authFailureNames(allResults)
+        if (retryNames.length > 0) {
+          setBatchRetryNotice(t('collect.retryRound').replace('{n}', String(retryNames.length)))
+          const retryQueue = [...retryNames]
+          const retryNext = async (): Promise<void> => {
+            const name = retryQueue.shift()
+            if (!name) return
+            const outcome = await worker(name, -1, true)
+            if (outcome.authFailed) {
+              retryFailed.push(name)
+              setBatchStatus(prev => ({
+                ...prev,
+                [name]: { status: 'failed', error: t('collect.retryAuthFailed') },
+              }))
+            }
+            await retryNext()
+          }
+          const retryWorkers: Promise<void>[] = []
+          for (let i = 0; i < Math.min(maxConcurrent, retryQueue.length); i++) {
+            retryWorkers.push(retryNext())
+          }
+          await Promise.all(retryWorkers)
+        }
+
+        // 汇总提示：Ping 不通（未触发熔断）与第二轮仍登录失败的设备
+        const pingFailedCount = allResults.filter((r) => !r.pingOk).length
+        const parts: string[] = []
+        if (pingFailedCount > 0) {
+          parts.push(t('collect.summaryPingFailed').replace('{n}', String(pingFailedCount)))
+        }
+        if (retryFailed.length > 0) {
+          parts.push(t('collect.summaryAuthFailed').replace('{n}', String(retryFailed.length)))
+        }
+        if (parts.length > 0) setBatchSummary(parts.join('；'))
+      }
+    } finally {
+      setBatchRetryNotice('')
+      setBatchRunning(false)
+      loadDevices()
     }
-    await Promise.all(workers)
-    setBatchRunning(false)
-    loadDevices()
   }
 
   const handleSort = (field: string) => {
@@ -459,6 +555,19 @@ const DeviceList: React.FC = () => {
         <Alert severity="error" sx={{ mb: 3 }} onClose={() => setCollectError('')}>
           {collectError}
         </Alert>
+      )}
+
+      {batchStopReason === 'network' && (
+        <Alert severity="error" sx={{ mb: 2 }}>{t('collect.stopNetwork')}</Alert>
+      )}
+      {batchStopReason === 'auth' && (
+        <Alert severity="error" sx={{ mb: 2 }}>{t('collect.stopAuth')}</Alert>
+      )}
+      {batchRetryNotice && (
+        <Alert severity="info" sx={{ mb: 2 }}>{batchRetryNotice}</Alert>
+      )}
+      {batchSummary && (
+        <Alert severity="warning" sx={{ mb: 2 }}>{batchSummary}</Alert>
       )}
 
       {/* 批量收集进度 */}

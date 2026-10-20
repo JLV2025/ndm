@@ -737,10 +737,12 @@ def collect_device(
         ping_result = _sp.run(ping_cmd, capture_output=True, text=True, timeout=5)
     except _sp.TimeoutExpired:
         _set_progress(device_name, "failed", f"Ping 超时（{device_ip}）", cmd_done=0, total_cmds=total_cmds)
-        return {"name": device_name, "ip": device_ip, "status": "failed", "error": f"Ping 超时（{device_ip}）"}
+        return {"name": device_name, "ip": device_ip, "status": "failed",
+                "error": f"Ping 超时（{device_ip}）", "error_code": "unreachable"}
     except Exception as e:
         _set_progress(device_name, "failed", f"Ping 异常: {e}", cmd_done=0, total_cmds=total_cmds)
-        return {"name": device_name, "ip": device_ip, "status": "failed", "error": str(e)}
+        return {"name": device_name, "ip": device_ip, "status": "failed",
+                "error": str(e), "error_code": "unreachable"}
 
     if ping_result.returncode != 0:
         # ICMP 被拦截时，尝试 TCP 22 端口回退
@@ -753,13 +755,15 @@ def collect_device(
                 _set_progress(device_name, "failed", f"设备不可达（Ping {device_ip} 失败）", cmd_done=0, total_cmds=total_cmds)
                 return {
                     "name": device_name, "ip": device_ip,
-                    "status": "failed", "error": f"设备不可达（Ping {device_ip} 失败）"
+                    "status": "failed", "error": f"设备不可达（Ping {device_ip} 失败）",
+                    "error_code": "unreachable",
                 }
         except (_sock.timeout, ConnectionRefusedError, OSError):
             _set_progress(device_name, "failed", f"设备不可达（Ping {device_ip} 失败）", cmd_done=0, total_cmds=total_cmds)
             return {
                 "name": device_name, "ip": device_ip,
-                "status": "failed", "error": f"设备不可达（Ping {device_ip} 失败）"
+                "status": "failed", "error": f"设备不可达（Ping {device_ip} 失败）",
+                "error_code": "unreachable",
             }
     _advance("ping")
 
@@ -784,7 +788,8 @@ def collect_device(
             "name": device_name,
             "ip": device_ip,
             "status": "failed",
-            "error": error_msg
+            "error": error_msg,
+            "error_code": getattr(conn, "_last_error_code", "") or "connect_failed",
         }
 
     print(f"[收集进度] SSH 连接成功，开始收集数据...")
@@ -1095,7 +1100,8 @@ def collect_device(
             # 不安排采集后审计 —— 失败采集不触发新一轮。
             msg = "running-config 为空或过短（断线复采后仍如此，疑似 SSH 会话失步）"
             _set_progress(device_name, "failed", msg, cmd_done=cmd_done, total_cmds=total_cmds)
-            return {"name": device_name, "ip": device_ip, "status": "failed", "error": msg}
+            return {"name": device_name, "ip": device_ip, "status": "failed",
+                    "error": msg, "error_code": "empty_config"}
 
         _set_progress(device_name, "complete", progress=100, cmd_done=total_cmds, total_cmds=total_cmds)
         # 延迟清除，给前端轮询窗口读取 "complete" 状态
@@ -1132,7 +1138,8 @@ def collect_device(
             "name": device_name,
             "ip": device_ip,
             "status": "failed",
-            "error": str(e)
+            "error": str(e),
+            "error_code": "collect_failed",
         }
     finally:
         conn.disconnect()

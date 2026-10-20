@@ -1,0 +1,108 @@
+import { describe, expect, it } from 'vitest'
+import {
+  authFailureNames,
+  decideInitialWave,
+  hasThreeConsecutivePingFailures,
+  shouldArmPingBreaker,
+  type CollectOutcome,
+} from '../pages/batchPolicy'
+
+function outcome(
+  position: number,
+  name: string,
+  pingOk: boolean,
+  authFailed = false,
+): CollectOutcome {
+  return {
+    position,
+    name,
+    pingOk,
+    authFailed,
+    status: pingOk && !authFailed ? 'success' : 'failed',
+  }
+}
+
+describe('decideInitialWave', () => {
+  it('前 3 台都 Ping 不通 → network', () => {
+    expect(decideInitialWave([
+      outcome(0, 'a', false),
+      outcome(1, 'b', false),
+      outcome(2, 'c', false),
+    ])).toBe('network')
+  })
+
+  it('前 3 台都 Ping 通但都登录失败 → auth', () => {
+    expect(decideInitialWave([
+      outcome(0, 'a', true, true),
+      outcome(1, 'b', true, true),
+      outcome(2, 'c', true, true),
+    ])).toBe('auth')
+  })
+
+  it('有一台成功就不熔断', () => {
+    expect(decideInitialWave([
+      outcome(0, 'a', true, true),
+      outcome(1, 'b', true, false),
+      outcome(2, 'c', true, true),
+    ])).toBeNull()
+  })
+
+  it('不足 3 台不熔断', () => {
+    expect(decideInitialWave([outcome(0, 'a', true, true)])).toBeNull()
+  })
+})
+
+describe('shouldArmPingBreaker', () => {
+  it('队首前 3 台都 Ping 通 → 第一道保险取消', () => {
+    expect(shouldArmPingBreaker([
+      outcome(0, 'a', true),
+      outcome(1, 'b', true),
+      outcome(2, 'c', true),
+    ])).toBe(false)
+  })
+
+  it('有一台 Ping 不通 → 第一道保险保持', () => {
+    expect(shouldArmPingBreaker([
+      outcome(0, 'a', true),
+      outcome(1, 'b', false),
+      outcome(2, 'c', true),
+    ])).toBe(true)
+  })
+})
+
+describe('hasThreeConsecutivePingFailures', () => {
+  it('队列位置 1/2/3 连续失败 → true', () => {
+    expect(hasThreeConsecutivePingFailures([
+      outcome(0, 'a', true),
+      outcome(1, 'b', false),
+      outcome(2, 'c', false),
+      outcome(3, 'd', false),
+    ])).toBe(true)
+  })
+
+  it('中间夹一台成功 → false', () => {
+    expect(hasThreeConsecutivePingFailures([
+      outcome(0, 'a', false),
+      outcome(1, 'b', true),
+      outcome(2, 'c', false),
+      outcome(3, 'd', false),
+    ])).toBe(false)
+  })
+
+  it('只完成 2 台 → false', () => {
+    expect(hasThreeConsecutivePingFailures([
+      outcome(0, 'a', false),
+      outcome(1, 'b', false),
+    ])).toBe(false)
+  })
+})
+
+describe('authFailureNames', () => {
+  it('只收集鉴权失败的设备', () => {
+    expect(authFailureNames([
+      outcome(0, 'a', true, true),
+      outcome(1, 'b', false),
+      outcome(2, 'c', true, true),
+    ])).toEqual(['a', 'c'])
+  })
+})

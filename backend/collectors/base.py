@@ -17,6 +17,8 @@ class DeviceConnection:
         self.connection: Optional[ConnectHandler] = None
         self.hostname = device_config.get("name", "unknown")
         self._last_error = ""
+        # 失败分类：前端批量采集据此区分“密码错误”与网络/其他错误
+        self._last_error_code = ""
         self.configured_device_type = device_config.get("type", "cisco_ios")
         self.configured_platform = device_config.get("platform", "")
         self.actual_device_type = ""
@@ -41,6 +43,7 @@ class DeviceConnection:
 
         print(f"[连接] 设备={self.hostname}, IP={host}:{port}")
         print(f"[连接] 驱动={device_type}, 用户名={username}")
+        self._last_error_code = ""
 
         try:
             self.connection = ConnectHandler(
@@ -66,16 +69,19 @@ class DeviceConnection:
             print(f"SSH 认证失败：{e}")
             self.disconnect()
             self._last_error = f"SSH 认证失败：用户名或密码错误 ({str(e)[:100]})"
+            self._last_error_code = "auth_failed"
             return False
         except NetmikoTimeoutException as e:
             print(f"SSH 连接超时：{e}")
             self.disconnect()
             self._last_error = f"SSH 连接超时：设备不可达或端口不通 ({str(e)[:100]})"
+            self._last_error_code = "timeout"
             return False
         except Exception as e:
             print(f"SSH 连接异常：{e}")
             self.disconnect()
             self._last_error = f"SSH 连接异常：{str(e)[:200]}"
+            self._last_error_code = "connect_error"
             return False
 
     def connect(self, username: str, password: str) -> bool:

@@ -163,7 +163,9 @@ async def collect_config(
             return {
                 "success": False,
                 "result": result,
-                "detail": result.get("error", "收集失败")
+                "detail": result.get("error", "收集失败"),
+                # 前端批量采集据此区分 auth_failed / unreachable / collect_failed
+                "error_code": result.get("error_code", "collect_failed"),
             }
 
         return {
