@@ -1,12 +1,14 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-10-20T05:37:17.912Z
-> Files: 59 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-10-20T05:48:40.212Z
+> Files: 61 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ./
 
 - `CLAUDE.md` — OpenWolf (~1889 tok)
-- `README.md` — Project documentation (~3434 tok)
+- `README_EN.html` — NDM — Network Device Manager (~2571 tok)
+- `README.html` — NDM — 网络设备配置管理系统 (~2064 tok)
+- `README.md` — Project documentation (~3453 tok)
 - `start.bat` (~1023 tok)
 - `VERSION` (~3 tok)
 
@@ -45,14 +47,14 @@
 ## backend/analyzers/compliance/
 
 - `checks.py` — 内置判定器 —— 规则通过 `check` 名 + `params` 引用这里面的函数。 (~7402 tok)
-- `runner.py` — 全网审计执行器 —— API 端点与「采集后自动跑」共用同一实现。 (~1207 tok)
+- `runner.py` — 全网审计执行器 —— API 端点与「采集后自动跑」共用同一实现。 (~1442 tok)
 
 ## backend/api/
 
 - `__init__.py` — API 路由模块 (~125 tok)
 - `audit.py` — 配置审计 API 路由。 (~7685 tok)
 - `collector.py` — 配置收集 API 路由 (~1853 tok)
-- `lifecycle.py` — 设备生命周期 API —— EoL 与保修期的登记、批量导入、刷新与概况。 (~1899 tok)
+- `lifecycle.py` — 设备生命周期 API —— EoL 与保修期的登记、批量导入、刷新与概况。 (~1945 tok)
 - `logs.py` — 日志分析 API 路由 (~2678 tok)
 
 ## backend/collectors/
@@ -80,7 +82,7 @@
 
 ## backend/tests/
 
-- `test_audit_api.py` — 审计 API 端点测试 —— 临时库直接调端点函数（HTTP 层之下）。 (~4920 tok)
+- `test_audit_api.py` — 审计 API 端点测试 —— 临时库直接调端点函数（HTTP 层之下）。 (~5132 tok)
 - `test_audit_briefing.py` — AI 专家简报测试 —— prompt 构建（纯函数）+ 调用链 + 数据装配。 (~4013 tok)
 - `test_collection_status.py` — 采集落库失败的状态映射测试。 (~438 tok)
 - `test_collector_service.py` — collector_service 型号/序列号/成员ID提取测试 — 重点：Aruba CX VSF 堆叠 (~2619 tok)
@@ -89,7 +91,7 @@
 - `test_database_connection.py` — 数据库连接层 PRAGMA 配置测试。 (~124 tok)
 - `test_database_migration.py` — 数据库迁移测试（重点 v10 计数器列 / v11 生成树快照表） (~4863 tok)
 - `test_eox_client.py` — Cisco EoX 客户端测试 —— mock HTTP（凭据到位前无法实盘验证，如实标注）。 (~1598 tok)
-- `test_lifecycle_api.py` — 生命周期 API 端点测试 —— 临时库直接调端点函数（HTTP 层之下）。 (~3774 tok)
+- `test_lifecycle_api.py` — 生命周期 API 端点测试 —— 临时库直接调端点函数（HTTP 层之下）。 (~3915 tok)
 - `test_lifecycle_checks.py` — 生命周期判定器与「集体性折叠」测试。 (~2784 tok)
 - `test_lifecycle_status.py` — 三色状态判定测试（spec 第十三节：绿在保 / 橙临近 / 红出保） (~763 tok)
 - `test_logs_async.py` — 日志分析端点的异步行为测试。 (~763 tok)

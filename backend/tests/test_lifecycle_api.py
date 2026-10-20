@@ -83,6 +83,17 @@ def test_保存坏日期给可读400(conn):
     assert ei.value.status_code == 400 and "YYYY-MM-DD" in str(ei.value.detail)
 
 
+def test_保存中途失败必须回滚已写入行(conn):
+    """第 2 行日期非法时，第 1 行不能留在库里（半批写入最难排查）。"""
+    with pytest.raises(HTTPException) as ei:
+        call(lc.save_device_lifecycle("BJQD1SWI01", lc.DeviceLifecycleUpdate(
+            rows=[lc.WarrantyRow(serial="SG30LMQ17K", warranty_end="2028-05-01"),
+                  lc.WarrantyRow(serial="SG30LMQ108", warranty_end="2028/05/01")])))
+
+    assert ei.value.status_code == 400
+    assert conn.execute("SELECT COUNT(*) FROM device_lifecycle").fetchone()[0] == 0
+
+
 def test_批量导入_匹配与未匹配都报给用户(conn):
     res = call(lc.import_warranty(lc.ImportRequest(
         text="sg30lmq17k,2028-05-01,Smart Net\nCAT2322L0L4 2027-12-31\nNOSUCHX,2028-01-01\n乱写的行\n",

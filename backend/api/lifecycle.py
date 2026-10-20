@@ -92,7 +92,11 @@ async def save_device_lifecycle(name: str, body: DeviceLifecycleUpdate):
                                 model="", source="manual")
             saved.append(row.serial)
     except ValueError as e:
+        db.rollback()
         raise HTTPException(status_code=400, detail=str(e))
+    except Exception:
+        db.rollback()
+        raise
     db.commit()
     return {"ok": True, "saved": saved, "lifecycle": _lifecycle_payload(db, name)}
 
@@ -146,7 +150,11 @@ async def save_model_eol(model: str, body: ModelEolUpdate):
                              source="manual", updated_by=body.updated_by, force=True,
                              not_announced=body.not_announced)
     except ValueError as e:
+        db.rollback()
         raise HTTPException(status_code=400, detail=str(e))
+    except Exception:
+        db.rollback()
+        raise
     db.commit()
     return {"ok": True, "model": dal.get_model_eol(db, model)}
 

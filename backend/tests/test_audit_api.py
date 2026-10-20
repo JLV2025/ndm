@@ -59,6 +59,27 @@ def call(coro):
     return asyncio.run(coro)
 
 
+def test_审计中途异常把运行标记为failed(conn, monkeypatch):
+    """审计中途抛异常时，不能留下永远 running 的僵尸行。"""
+    from analyzers.compliance import runner
+
+    monkeypatch.setattr(runner.loader, "ruleset_hash", lambda std: "test")
+    monkeypatch.setattr(runner.loader, "exceptions_hash", lambda std: "test")
+
+    def boom(db):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(runner.source, "list_audit_inputs", boom)
+
+    with pytest.raises(RuntimeError, match="boom"):
+        runner.run_full_audit(conn, {"meta": {"version": "test"}}, "manual")
+
+    row = conn.execute(
+        "SELECT status, finished_at FROM audit_runs ORDER BY id DESC LIMIT 1").fetchone()
+    assert row["status"] == "failed"
+    assert row["finished_at"]
+
+
 # ---------------------------------------------------------------- 单台审计
 
 def test_audit_device_returns_full_envelope(conn):
