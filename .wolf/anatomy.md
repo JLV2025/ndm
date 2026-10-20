@@ -1,6 +1,6 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-10-20T08:21:32.552Z
+> Auto-maintained by OpenWolf. Last scanned: 2026-10-20T08:24:23.921Z
 > Files: 75 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ./
@@ -141,7 +141,7 @@
 
 ## frontend/src/
 
-- `App.tsx` — 侧栏分组展开态的 localStorage 键 (~4736 tok)
+- `App.tsx` — 侧栏分组展开态的 localStorage 键 (~4737 tok)
 
 ## frontend/src/components/
 

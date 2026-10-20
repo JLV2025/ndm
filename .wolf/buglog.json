@@ -1636,6 +1636,22 @@
       "related_bugs": [],
       "occurrences": 1,
       "last_seen": "2026-10-20T08:21:32.636Z"
+    },
+    {
+      "id": "bug-095",
+      "timestamp": "2026-10-20T08:24:01.746Z",
+      "error_message": "CSS fix: mb, py",
+      "file": "frontend/src/App.tsx",
+      "root_cause": "mb: 0.25 → 0.17; py: 1, → 0.67,",
+      "fix": "Changed mb: 0.25 → 0.17; py: 1, → 0.67,",
+      "tags": [
+        "auto-detected",
+        "style-fix",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 4,
+      "last_seen": "2026-10-20T08:24:24.008Z"
     }
   ]
 }

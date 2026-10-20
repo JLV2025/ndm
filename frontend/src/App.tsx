@@ -167,13 +167,13 @@ function Layout() {
   const renderNavItem = (item: NavEntry) => {
     const isActive = currentPath === item.path || (item.path !== '/' && currentPath.startsWith(item.path))
     return (
-      <ListItem key={item.path} disablePadding sx={{ mb: 0.25 }}>
+      <ListItem key={item.path} disablePadding sx={{ mb: 0.17 }}>
         <ListItemButton
           component={Link}
           to={item.path}
           sx={{
             borderRadius: 1.5,
-            py: 1,
+            py: 0.67,
             px: 1.5,
             bgcolor: isActive ? 'rgba(45, 212, 110, 0.08)' : 'transparent',
             border: '1px solid',
@@ -252,11 +252,11 @@ function Layout() {
         {navGroups.map(g => {
           const open = openGroups[g.key] ?? false
           return (
-            <Box key={g.key} sx={{ mt: 0.5 }}>
+            <Box key={g.key} sx={{ mt: 0.33 }}>
               {/* 组标题：可点、带箭头（折叠态 ▸ / 展开态 ▾）与条目数 */}
               <ListItemButton onClick={() => toggleGroup(g.key)}
                 sx={{
-                  borderRadius: 1.5, py: 0.75, px: 1.5,
+                  borderRadius: 1.5, py: 0.5, px: 1.5,
                   '&:hover': { bgcolor: 'rgba(45, 212, 110, 0.06)' },
                 }}>
                 <ListItemIcon sx={{ color: 'text.disabled', minWidth: 40 }}>
@@ -276,7 +276,7 @@ function Layout() {
                 <Typography sx={{ fontSize: '0.7rem', color: 'text.disabled' }}>{g.items.length}</Typography>
               </ListItemButton>
               <Collapse in={open} timeout={150} unmountOnExit>
-                <Box sx={{ mt: 0.25 }}>{g.items.map(renderNavItem)}</Box>
+                <Box sx={{ mt: 0.17 }}>{g.items.map(renderNavItem)}</Box>
               </Collapse>
             </Box>
           )
