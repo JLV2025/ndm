@@ -58,6 +58,8 @@
 - 凭据**绝不入文档/不外发**（redact 打码）；总部标准完整版只放 OneDrive，项目内放简化清单。
 - 使用文档章节编号**中英连续**（英文插章 → 中文全 +1）。
 - 版本号 = `2+月+日`（`2.9.21` = 2026-09-21），**不是 semver**。
+- [2026-10-20] **LLM 配置必须能从侧栏直接进入**，不能只藏在日志分析页（用户差点没找到）；独立页面 + 日志页保留快捷图标。
+- [2026-10-20] 侧栏顶部放 Skyworks logo：原图白底深蓝字，处理成**白字/白图形 + 透明底**，让深蓝侧栏自然透出，避免白色方块。
 
 ## Decision Log
 - 身份模型：`kind`(stack/standalone/member) + 成员行（`stack_name`+`member_no`，name 物化）；否决布尔列与全量重构（spec `docs/superpowers/specs/2026-09-22-device-identity-design.md`）；物理名唯一实现 `utils/device_identity.py`。
@@ -75,6 +77,8 @@
 - 批量执行：三层保护（静态拦截/逐台预览/二次确认）；串行、前端编排、留痕、凭据不入库。
 - 采集后自动跑审计：服务端**去抖 60s**，失败隔离。
 - **保留（2026-10-20 改版）**：取消自动删除与月归档；用户选保留周数（默认 16，日历周），在「数据清理」页面查看磁盘占用、预览并确认。每周每类留代表：配置/日志/STP/邻居留最后一次；端口留第一次（流量周锚定）；`collections` 元数据行全留。磁盘低于 max(5GB, 10%) 拒绝采集（`disk_full`）。
+- **LLM 配置独立页（2026-10-20 用户定案）**：从日志分析对话框抽成 `/llm-settings`，侧栏「监控与报告」加入口；日志分析页保留快捷图标。Provider 顺序仍是回退顺序，页面直接展示并编辑。
+- **侧栏 logo（2026-10-20 用户定案）**：原 `new logo.jpg`（172×64，白底深蓝字）转成白色透明 PNG；侧栏顶部 150px 宽显示，下面保留 `NDM · app.title` 小字。不直接把白底图贴上。
 - startup-config：DB 同 running（2 次）；文件只留最新覆盖写；running/startup 比对**双轨**（`config_drift` 告警 + `ops_config_not_saved` 审计）。
 - is_uplink 自动推导（STP 根端口 → 对端 SD-WAN → 描述关键词 → 手工覆盖 + LAG 展开），真机 34/36。
 - 端口角色**按信号优先级分层不投票**：`vlan trunk allowed <列举>` 不是上行（电话口），`allowed all` 才是干道；判断不出的不进"拿不准"。
@@ -125,6 +129,7 @@
 - Blob 下载延迟 1s revoke（先 appendChild）；CSV 三件套 = BOM + CRLF/RFC4180 + Blob 时机。
 - SPA 缓存：index.html no-cache + bundle 名比对提示；`/assets/` 404 **不回落** index.html。
 - 前端测试并非 0 个：`src/test/test_login.tsx` 命中 vitest include，但缺 `@testing-library/dom`（peer）会在 import 阶段整套失败；用 `find -name "*.test.*"` 会漏掉 `test_*.tsx` 命名（2026-10-20 核实）。
+- 白底深色 logo 转深色主题用图：Pillow 按 `alpha = ((250 - min(r,g,b)) / 250) ** 0.5 * 255` 生成白色透明 PNG，保留抗锯齿；不要用整图灰度或简单阈值，否则细线会消失/文字出白边。产物放 `frontend/src/assets/`，Vite 直接 import（2026-10-20）。
 
 ### 环境
 - 模型**不支持图像输入**（看页面用 `--dump-dom` 或截图给用户）。
@@ -137,7 +142,8 @@
 - **SQLite 连接唯一入口 `_create_connection`**（WAL + `busy_timeout=30000` + foreign_keys）；采集写库失败 → `_save_data` 返回 error → `collect_device` 返回 `status=partial` + `db_error`，前端批量芯片/结果对话框显示「部分成功」。
 - **采集连接超时**：`collect_device` 硬编码 120s（`collector_service.py:780/857`），经 `DeviceConnection` 传给 Netmiko 的 `conn_timeout` / `auth_timeout` / `banner_timeout`；`settings.yaml` 的 `ssh_timeout`（20/20/20）**未被采集链路读取**。Ping 预检 2s + 子进程 5s + TCP22 回退 3s。
 
-## 当前状态（2026-10-19）
+## 当前状态（2026-10-20）
+- **LLM 配置独立页 + 侧栏 logo（2026-10-20，commit `6cc9781`）**：新增 `/llm-settings`（侧栏「监控与报告」），日志分析页改为快捷跳转；侧栏顶部换白色透明 Skyworks logo + `NDM · app.title` 小字；i18n 同步；构建通过、浏览器冒烟无 console 错误。
 - **安全修复（2026-10-20，未发版）**：删 `/data` 静态挂载、API 基址改相对路径、绑 `127.0.0.1`、删死 auth 模块；`busy_timeout=30s` + 写库失败 `partial`；批量采集熔断/重试；后端 653 测试全绿；前端构建通过（tsc 仍有既有错误、vitest 缺 `@testing-library/dom`）。
 - **数据清理（2026-10-20，未发版）**：按周保留 + 用户确认（默认 16 周可调）；采集不再自动删除；磁盘防呆 `disk_full`；后端 `/api/retention/{status,preview,apply,settings}`，前端「数据清理」页（资产与操作组）；653 后端测试 + 11 策略测试全绿。
 - **2.10.19（2026-10-19）**：本地 LLM（Strata）接入 + 日志分析 `asyncio.to_thread` 修复（不再阻塞事件循环）；638 测试全绿。
