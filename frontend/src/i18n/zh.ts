@@ -475,7 +475,6 @@ const zh: Record<string, string> = {
   'logs.message': '消息',
   'logs.week': '周期',
   'logs.refresh': '刷新',
-  'logs.settings': 'LLM 设置',
   'logs.summary': '概述',
   'logs.rootCause': '根因分析',
   'logs.suggestion': '建议操作',

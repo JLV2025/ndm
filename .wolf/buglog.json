@@ -1588,6 +1588,54 @@
       "related_bugs": [],
       "occurrences": 1,
       "last_seen": "2026-10-20T08:09:03.132Z"
+    },
+    {
+      "id": "bug-092",
+      "timestamp": "2026-10-20T08:21:15.733Z",
+      "error_message": "Significant refactor of ",
+      "file": "frontend/src/pages/LogAnalyzer.tsx",
+      "root_cause": "2 lines replaced/restructured",
+      "fix": "Rewrote 7→4 lines (2 removed)",
+      "tags": [
+        "auto-detected",
+        "refactor",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-20T08:21:15.733Z"
+    },
+    {
+      "id": "bug-093",
+      "timestamp": "2026-10-20T08:21:25.478Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/i18n/zh.ts",
+      "root_cause": "Had 'logs.settings'",
+      "fix": "Changed to 'logs.summary'",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "ts"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-20T08:21:25.478Z"
+    },
+    {
+      "id": "bug-094",
+      "timestamp": "2026-10-20T08:21:32.636Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/i18n/en.ts",
+      "root_cause": "Had 'logs.settings'",
+      "fix": "Changed to 'logs.summary'",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "ts"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-10-20T08:21:32.636Z"
     }
   ]
 }

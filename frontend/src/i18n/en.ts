@@ -473,7 +473,6 @@ const en: Record<string, string> = {
   'logs.message': 'Message',
   'logs.week': 'Week',
   'logs.refresh': 'Refresh',
-  'logs.settings': 'LLM Settings',
   'logs.summary': 'Summary',
   'logs.rootCause': 'Root Cause',
   'logs.suggestion': 'Suggestion',

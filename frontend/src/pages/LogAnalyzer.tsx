@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Link } from 'react-router-dom'
 import {
   Box, Typography, FormControl, InputLabel, Select, MenuItem,
   Button, CircularProgress, Alert, Dialog, DialogTitle,
@@ -10,7 +9,7 @@ import {
   Folder as FolderIcon,
   Description as FileIcon,
   SmartToy as AIIcon, History as HistoryIcon,
-  Settings as SettingsIcon, Refresh as RefreshIcon,
+  Refresh as RefreshIcon,
 } from '@mui/icons-material'
 import { TreeView, TreeItem } from '@mui/x-tree-view'
 import { useI18n } from '../i18n'
@@ -280,9 +279,6 @@ export default function LogAnalyzer() {
           </Tooltip>
           <Tooltip title={t('logs.history')}>
             <IconButton onClick={() => setHistOpen(true)} size="small"><HistoryIcon fontSize="small" /></IconButton>
-          </Tooltip>
-          <Tooltip title={t('logs.settings')}>
-            <IconButton component={Link} to="/llm-settings" size="small"><SettingsIcon fontSize="small" /></IconButton>
           </Tooltip>
         </Box>
 

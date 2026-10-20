@@ -1,6 +1,6 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-10-20T08:09:31.654Z
+> Auto-maintained by OpenWolf. Last scanned: 2026-10-20T08:21:32.552Z
 > Files: 75 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ./
@@ -161,8 +161,8 @@
 
 ## frontend/src/i18n/
 
-- `en.ts` — Declares en (~11272 tok)
-- `zh.ts` — Declares zh (~8371 tok)
+- `en.ts` — Declares en (~11261 tok)
+- `zh.ts` — Declares zh (~8362 tok)
 
 ## frontend/src/pages/
 
@@ -171,7 +171,7 @@
 - `DeviceList.tsx` — 单个设备的完整收集流程（Ping → Collect）。position < 0 / skipPing 表示第二轮重试。 (~7152 tok)
 - `Lifecycle.tsx` — 生命周期页 —— 全部物理设备（堆叠成员逐台 + 单机）一行一台。 (~4873 tok)
 - `LLMSettings.tsx` — LLM 配置页：日志分析与专家简报共用，Provider 列表顺序即回退顺序 (~1911 tok)
-- `LogAnalyzer.tsx` — 严重级别 → 颜色 (数字→hex) (~6964 tok)
+- `LogAnalyzer.tsx` — 严重级别 → 颜色 (数字→hex) (~6891 tok)
 - `Retention.tsx` — GB — renders table, modal (~3466 tok)
 - `Viewer.tsx` — 语义颜色常量 — 对应 MUI OLED Dark 主题 (~12959 tok)
 
