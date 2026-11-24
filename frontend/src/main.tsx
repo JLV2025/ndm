@@ -82,7 +82,7 @@ const theme = createTheme({
     subtitle2: { fontWeight: 500, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.08em', fontSize: '0.75rem' },
     body1: { fontWeight: 400, color: '#F8FAFC', fontSize: '0.875rem' },
     body2: { fontWeight: 400, color: '#94A3B8', fontSize: '0.875rem' },
-    caption: { fontWeight: 500, color: '#64748B', fontSize: '0.75rem' },
+    caption: { fontWeight: 500, color: '#94A3B8', fontSize: '0.75rem' },
     button: { fontWeight: 600, textTransform: 'none', letterSpacing: '0.02em' },
   },
   shape: {
@@ -178,7 +178,7 @@ const theme = createTheme({
             },
           },
           '& .MuiInputLabel-root': {
-            color: '#64748B',
+            color: '#94A3B8',
             fontWeight: 500,
             '&.Mui-focused': {
               color: '#2DD46E',

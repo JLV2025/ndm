@@ -128,7 +128,7 @@ export const ImportDialog: React.FC<{
               </Typography>
             )}
             {result.invalid.length > 0 && (
-              <Typography variant="caption" sx={{ display: 'block', color: 'text.disabled' }}>
+              <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>
                 {t('lifecycle.invalid')}：{result.invalid.slice(0, 5).join(' / ')}
               </Typography>
             )}

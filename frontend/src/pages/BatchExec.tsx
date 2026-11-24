@@ -191,7 +191,7 @@ const BatchExec: React.FC = () => {
           <Bolt sx={{ color: 'primary.main' }} />
           <Typography variant="h6" sx={{ fontWeight: 700 }}>{t('batch.title')}</Typography>
           <Box sx={{ flex: 1 }} />
-          <IconButton onClick={loadHistory} size="small"><Refresh fontSize="small" /></IconButton>
+          <IconButton onClick={loadHistory} size="small" aria-label={t('common.refresh')}><Refresh fontSize="small" /></IconButton>
         </Box>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           {t('batch.hint')}
@@ -283,7 +283,7 @@ const BatchExec: React.FC = () => {
                 color: '#FB923C', maxHeight: 136, overflow: 'auto',
               }}>{fromAuditCurrent}</Box>
             ) : (
-              <Typography variant="caption" color="text.disabled">{t('batch.currentHint')}</Typography>
+              <Typography variant="caption" color="text.secondary">{t('batch.currentHint')}</Typography>
             )}
           </Box>
         </Box>
@@ -292,7 +292,7 @@ const BatchExec: React.FC = () => {
             <FormControlLabel control={
               <Checkbox size="small" checked={save} onChange={(e) => setSave(e.target.checked)} />
             } label={<Typography variant="body2">{t('batch.saveConfig')}</Typography>} />
-            <Typography variant="caption" color="text.disabled" sx={{ display: 'block', ml: 4 }}>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', ml: 4 }}>
               {t('batch.saveHint')}
             </Typography>
           </Box>
@@ -319,7 +319,7 @@ const BatchExec: React.FC = () => {
             </Typography>
           )}
           {!check && text.trim() && (
-            <Typography variant="caption" color="text.disabled">{t('batch.needCheck')}</Typography>
+            <Typography variant="caption" color="text.secondary">{t('batch.needCheck')}</Typography>
           )}
         </Box>
         {check && check.blocked.length > 0 && (
@@ -376,7 +376,7 @@ const BatchExec: React.FC = () => {
                       {it.error
                         ? <Typography variant="caption" sx={{ color: it.status === 'blocked' ? '#FB923C' : '#EF5350' }}>
                             {it.error}</Typography>
-                        : <Typography variant="caption" color="text.disabled">
+                        : <Typography variant="caption" color="text.secondary">
                             {it.status === 'success' ? t('batch.clickForOutput') : '—'}</Typography>}
                     </TableCell>
                   </TableRow>
@@ -437,10 +437,10 @@ const BatchExec: React.FC = () => {
                       </Typography>
                     )}
                   </TableCell>
-                  <TableCell sx={{ fontSize: '0.72rem', color: 'text.disabled' }}>
+                  <TableCell sx={{ fontSize: '0.72rem', color: 'text.secondary' }}>
                     {b.done_count}/{b.device_count || b.done_count}
                   </TableCell>
-                  <TableCell sx={{ fontSize: '0.68rem', color: 'text.disabled', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <TableCell sx={{ fontSize: '0.68rem', color: 'text.secondary', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {b.note || '—'}
                   </TableCell>
                 </TableRow>

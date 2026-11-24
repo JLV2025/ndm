@@ -20,6 +20,7 @@ import {
 } from '@mui/icons-material'
 import { alertsApi } from '../services/api'
 import { useI18n } from '../i18n'
+import { ALERT_TYPE_KEYS, alertTypeLabel } from '../shared/alertTypes'
 
 /** 字段中文标签映射 */
 const FIELD_LABELS: Record<string, string> = {
@@ -218,7 +219,7 @@ export default function AlertsPage() {
   }
 
   return (
-    <Container maxWidth="lg" sx={{ mt: 4, mb: 8 }}>
+    <Container maxWidth="xl" sx={{ mt: 4, mb: 8 }}>
       <Box sx={{ mb: 3 }}>
         <Typography variant="h4" gutterBottom>{t('alerts.title')}</Typography>
         <Typography variant="body2" color="text.secondary">{t('alerts.description')}</Typography>
@@ -256,13 +257,9 @@ export default function AlertsPage() {
           <InputLabel>{t('alerts.allTypes')}</InputLabel>
           <Select value={filterType} label={t('alerts.allTypes')} onChange={e => setFilterType(e.target.value)}>
             <MenuItem value="">{t('alerts.allTypes')}</MenuItem>
-            <MenuItem value="device_reboot">{t('alerts.type_device_reboot')}</MenuItem>
-            <MenuItem value="port_sudden_down">{t('alerts.type_port_sudden_down')}</MenuItem>
-            <MenuItem value="port_errors">{t('alerts.type_port_errors')}</MenuItem>
-            <MenuItem value="config_changed">{t('alerts.type_config_changed')}</MenuItem>
-            <MenuItem value="topology_changed">{t('alerts.type_topology_changed')}</MenuItem>
-            <MenuItem value="version_mismatch">{t('alerts.type_version_mismatch')}</MenuItem>
-            <MenuItem value="high_utilization">{t('alerts.type_high_utilization')}</MenuItem>
+            {ALERT_TYPE_KEYS.map((type) => (
+              <MenuItem key={type} value={type}>{alertTypeLabel(type, t)}</MenuItem>
+            ))}
           </Select>
         </FormControl>
         <FormControl size="small" sx={{ minWidth: 120 }}>
@@ -353,11 +350,15 @@ export default function AlertsPage() {
                   >
                     <TableCell><Chip icon={<SevIcon />} label={sev.label} color={sev.color} size="small" /></TableCell>
                     <TableCell>{a.device_name}</TableCell>
-                    <TableCell>{t(`alerts.type_${a.alert_type}`)}</TableCell>
+                    <TableCell>{alertTypeLabel(a.alert_type, t)}</TableCell>
                     <TableCell>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         {a.title}
-                        <IconButton size="small" onClick={() => { toggleExpand(a.id); loadSuggestion(a) }}>
+                        <IconButton
+                          size="small"
+                          aria-label={isExpanded ? t('alerts.collapse') : t('alerts.expand')}
+                          onClick={() => { toggleExpand(a.id); loadSuggestion(a) }}
+                        >
                           {isExpanded ? <ExpandLess /> : <ExpandMore />}
                         </IconButton>
                       </Box>
@@ -380,12 +381,12 @@ export default function AlertsPage() {
                       <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'flex-end' }}>
                         {!a.is_read && (
                           <Tooltip title={t('alerts.markRead')}>
-                            <IconButton size="small" onClick={() => handleMarkRead(a.id)}><DoneAll /></IconButton>
+                            <IconButton size="small" aria-label={t('alerts.markRead')} onClick={() => handleMarkRead(a.id)}><DoneAll /></IconButton>
                           </Tooltip>
                         )}
                         {!a.resolved_at && (
                           <Tooltip title={t('alerts.resolve')}>
-                            <IconButton size="small" color="success" onClick={() => handleResolve(a.id)}><CheckCircle /></IconButton>
+                            <IconButton size="small" color="success" aria-label={t('alerts.resolve')} onClick={() => handleResolve(a.id)}><CheckCircle /></IconButton>
                           </Tooltip>
                         )}
                       </Box>

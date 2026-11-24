@@ -205,6 +205,7 @@ const Login = ({ onLogin }: { onLogin?: () => void }) => {
                 <InputAdornment position="end">
                   <IconButton
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? t('login.hidePassword') : t('login.showPassword')}
                     sx={{ p: 0, color: 'text.disabled' }}
                   >
                     {showPassword ? <VisibilityOff sx={{ fontSize: 18 }} /> : <Visibility sx={{ fontSize: 18 }} />}
@@ -245,7 +246,7 @@ const Login = ({ onLogin }: { onLogin?: () => void }) => {
 
         {/* 底部信息 */}
         <Box sx={{ mt: 2, textAlign: 'center' }}>
-          <Typography variant="caption" color="text.disabled" sx={{ fontSize: '0.68rem' }}>
+          <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.68rem' }}>
             {version ? `v${version} · ` : ''}Secure SSH · Encrypted Transmission
           </Typography>
         </Box>

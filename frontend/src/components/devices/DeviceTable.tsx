@@ -153,13 +153,13 @@ const DeviceTable: React.FC<DeviceTableProps> = React.memo(({
                   <TableCell align="right">
                     <Box sx={{ display: 'flex', gap: 0.5 }}>
                       <Tooltip title={t('devices.collectTooltip')}>
-                        <IconButton size="small" onClick={() => onCollect(device)} disabled={collecting}
+                        <IconButton size="small" aria-label={t('devices.collectTooltip')} onClick={() => onCollect(device)} disabled={collecting}
                           sx={{ color: colors.primary, '&:hover': { bgcolor: colors.secondary } }}>
                           <CloudUpload fontSize="small" />
                         </IconButton>
                       </Tooltip>
                       <Tooltip title={t('devices.deleteTooltip')}>
-                        <IconButton size="small" onClick={() => onDelete(device)}
+                        <IconButton size="small" aria-label={t('devices.deleteTooltip')} onClick={() => onDelete(device)}
                           sx={{ color: 'error.main', '&:hover': { bgcolor: 'rgba(239,68,68,0.08)' } }}>
                           <Delete fontSize="small" />
                         </IconButton>

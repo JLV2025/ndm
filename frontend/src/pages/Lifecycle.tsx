@@ -163,7 +163,7 @@ const Lifecycle: React.FC = () => {
   return (
     <Box sx={{ p: 3 }}>
       <Typography variant="h5" sx={{ fontWeight: 600, mb: 0.5 }}>{t('nav.lifecycle')}</Typography>
-      <Typography variant="caption" color="text.disabled" sx={{ display: 'block', mb: 2 }}>
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2 }}>
         {t('lifecycle.page.hint')}
       </Typography>
 
@@ -200,7 +200,7 @@ const Lifecycle: React.FC = () => {
           </FormControl>
 
           <Box sx={{ flex: 1 }} />
-          <Typography variant="caption" color="text.disabled" sx={{ mr: 1 }}>
+          <Typography variant="caption" color="text.secondary" sx={{ mr: 1 }}>
             {t('lifecycle.page.count').replace('{n}', String(sorted.length))}
           </Typography>
           <Tooltip title={t('lifecycle.refreshHint')}>
@@ -247,7 +247,7 @@ const Lifecycle: React.FC = () => {
                     <TableCell sx={{ fontSize: '0.74rem', whiteSpace: 'nowrap' }}>
                       {r.display_name || r.name}
                       {r.kind === 'member' && (
-                        <Typography component="span" sx={{ fontSize: '0.6rem', color: 'text.disabled', ml: 0.75 }}>
+                        <Typography component="span" sx={{ fontSize: '0.6rem', color: 'text.secondary', ml: 0.75 }}>
                           {r.device}
                         </Typography>
                       )}
@@ -278,11 +278,11 @@ const Lifecycle: React.FC = () => {
                                 color: r.source === 'api' ? '#3B82F6' : '#94A3B8' }} />
                       )}
                     </TableCell>
-                    <TableCell sx={{ fontSize: '0.66rem', color: 'text.disabled' }}>
+                    <TableCell sx={{ fontSize: '0.66rem', color: 'text.secondary' }}>
                       {r.verified_at ? r.verified_at.slice(0, 10) : '—'}
                     </TableCell>
                     <TableCell sx={{ width: 40 }}>
-                      <IconButton size="small" onClick={() => setEditRow(r)} title={t('lifecycle.page.editRow')}>
+                      <IconButton size="small" onClick={() => setEditRow(r)} title={t('lifecycle.page.editRow')} aria-label={t('lifecycle.page.editRow')}>
                         <Edit sx={{ fontSize: 14 }} />
                       </IconButton>
                     </TableCell>

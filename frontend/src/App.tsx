@@ -265,7 +265,7 @@ function Layout() {
                   borderRadius: 1.5, py: 0.5, px: 1.5,
                   '&:hover': { bgcolor: 'rgba(45, 212, 110, 0.06)' },
                 }}>
-                <ListItemIcon sx={{ color: 'text.disabled', minWidth: 40 }}>
+                <ListItemIcon sx={{ color: 'text.secondary', minWidth: 40 }}>
                   {open ? <ExpandLess sx={{ fontSize: 18 }} /> : <ExpandMore sx={{ fontSize: 18 }} />}
                 </ListItemIcon>
                 <ListItemText
@@ -274,12 +274,12 @@ function Layout() {
                     // 字号与导航条目一致（0.8rem）；组标题文字加**下划线**区分（用户 2026-09-22 定案，
                     // 如 Word 给文字加下划线那样——只划文字，不是整行分隔线）
                     sx: {
-                      color: 'text.disabled', fontWeight: 600, fontSize: '0.8rem', letterSpacing: '0.04em',
+                      color: 'text.secondary', fontWeight: 600, fontSize: '0.8rem', letterSpacing: '0.04em',
                       textDecoration: 'underline', textUnderlineOffset: '3px',
                     },
                   }}
                 />
-                <Typography sx={{ fontSize: '0.7rem', color: 'text.disabled' }}>{g.items.length}</Typography>
+                <Typography sx={{ fontSize: '0.7rem', color: 'text.secondary' }}>{g.items.length}</Typography>
               </ListItemButton>
               <Collapse in={open} timeout={150} unmountOnExit>
                 <Box sx={{ mt: 0.17 }}>{g.items.map(renderNavItem)}</Box>
@@ -294,7 +294,7 @@ function Layout() {
         <Box sx={{ px: 2, pb: 0.5 }}>
           <Typography
             sx={{
-              color: 'text.disabled',
+              color: 'text.secondary',
               fontSize: '0.7rem',
               fontWeight: 600,
               letterSpacing: '0.04em',

@@ -98,7 +98,7 @@ export default function NetworkTopology() {
             <Typography variant="h5" sx={{ color: 'text.secondary', mb: 0.5 }}>
               {t('topology.selectLocationHint')}
             </Typography>
-            <Typography variant="body2" sx={{ color: 'text.disabled', fontSize: '0.82rem' }}>
+            <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '0.82rem' }}>
               {t('topology.selectLocationDesc')}
             </Typography>
           </Paper>
@@ -132,7 +132,7 @@ export default function NetworkTopology() {
               minWidth: 100,
             }}
           >
-            <Typography sx={{ fontSize: '0.62rem', fontWeight: 700, color: 'text.disabled', mb: 0.6, letterSpacing: '0.06em', textTransform: 'uppercase', textAlign: 'center' }}>
+            <Typography sx={{ fontSize: '0.62rem', fontWeight: 700, color: 'text.secondary', mb: 0.6, letterSpacing: '0.06em', textTransform: 'uppercase', textAlign: 'center' }}>
               {t('topology.legend')}
             </Typography>
 

@@ -198,7 +198,7 @@ const ComplianceAudit: React.FC = () => {
               sx={{ fontSize: '0.75rem' }}>
               {t('briefing.generate')}
             </Button>
-            <IconButton onClick={load} title={t('auditPage.title')}><Refresh /></IconButton>
+            <IconButton onClick={load} title={t('auditPage.title')} aria-label={t('common.refresh')}><Refresh /></IconButton>
           </Box>
         </Box>
 
@@ -247,7 +247,7 @@ const ComplianceAudit: React.FC = () => {
                 </Select>
               </Box>
             </Box>
-            <Typography variant="caption" color="text.disabled" sx={{ display: 'block', mb: 1 }}>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
               {t('auditPage.trendHint')}
             </Typography>
 
@@ -301,7 +301,7 @@ const ComplianceAudit: React.FC = () => {
                 </>
               )}
             </Box>
-            <Typography variant="caption" color="text.disabled" sx={{ display: 'block', mt: 0.5 }}>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
               {t('auditPage.diffHint')}
             </Typography>
 
@@ -322,7 +322,7 @@ const ComplianceAudit: React.FC = () => {
                       : <TrendingUp sx={{ fontSize: 16, color: DIFF_UP }} />}
                     <Typography variant="body2" sx={{ fontSize: '0.78rem', flex: 1, minWidth: 0 }}>
                       {r.title}
-                      <Typography component="span" variant="caption" sx={{ color: 'text.disabled', fontFamily: '"Fira Code", monospace', fontSize: '0.6rem', ml: 0.75 }}>
+                      <Typography component="span" variant="caption" sx={{ color: 'text.secondary', fontFamily: '"Fira Code", monospace', fontSize: '0.6rem', ml: 0.75 }}>
                         {r.rule_id}
                       </Typography>
                     </Typography>
@@ -346,7 +346,7 @@ const ComplianceAudit: React.FC = () => {
           {/* 发现排行：按发现看设备（反向视图 —— "用了外部 NTP 的一共几台、都是谁"） */}
           <Paper sx={{ p: 2, mb: 3 }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>{t('auditPage.byRule')}</Typography>
-            <Typography variant="caption" color="text.disabled" sx={{ display: 'block', mt: 0.5 }}>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
               {t('auditPage.byRuleHint')}
             </Typography>
             {!byRule || byRule.rules.length === 0 ? (
@@ -363,14 +363,18 @@ const ComplianceAudit: React.FC = () => {
                         display: 'flex', alignItems: 'center', gap: 1, py: 0.5, cursor: 'pointer',
                         '&:hover': { bgcolor: 'action.hover' },
                       }}>
-                      <IconButton size="small" sx={{ p: 0.25 }}>
+                      <IconButton
+                  size="small"
+                  sx={{ p: 0.25 }}
+                  aria-label={expandRule === r.rule_id ? t('audit.collapseEvidence') : t('audit.expandEvidence')}
+                >
                         {expandRule === r.rule_id
                           ? <ExpandLess sx={{ fontSize: 16 }} />
                           : <ExpandMore sx={{ fontSize: 16 }} />}
                       </IconButton>
                       <Typography variant="body2" sx={{ fontSize: '0.78rem', flex: 1, minWidth: 0 }}>
                         {r.title}
-                        <Typography component="span" variant="caption" sx={{ color: 'text.disabled', fontFamily: '"Fira Code", monospace', fontSize: '0.6rem', ml: 0.75 }}>
+                        <Typography component="span" variant="caption" sx={{ color: 'text.secondary', fontFamily: '"Fira Code", monospace', fontSize: '0.6rem', ml: 0.75 }}>
                           {r.rule_id}
                         </Typography>
                       </Typography>
@@ -400,7 +404,7 @@ const ComplianceAudit: React.FC = () => {
                           </Button>
                         </Box>
                         {r.fix && (
-                          <Typography variant="caption" color="text.disabled" sx={{ display: 'block', mt: 0.5 }}>
+                          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
                             {t('auditPage.toBatchHint')}
                           </Typography>
                         )}
@@ -514,7 +518,7 @@ const RunDetailDialog: React.FC<{ runId: number; onClose: () => void }> = ({ run
             <MenuItem value="" sx={{ fontSize: '0.72rem' }}>{t('auditPage.devices')}：{t('audit.all')}</MenuItem>
             {devices.map((d) => <MenuItem key={d} value={d} sx={{ fontSize: '0.72rem' }}>{d}</MenuItem>)}
           </Select>
-          <Typography variant="caption" color="text.disabled" sx={{ alignSelf: 'center' }}>
+          <Typography variant="caption" color="text.secondary" sx={{ alignSelf: 'center' }}>
             {shown.length} / {all.length}
           </Typography>
         </Box>
@@ -543,7 +547,7 @@ const RunDetailDialog: React.FC<{ runId: number; onClose: () => void }> = ({ run
                   </Typography>
                   <Typography variant="body2" sx={{ fontSize: '0.76rem', flex: 1, minWidth: 0 }}>
                     {f.title}
-                    <Typography component="span" variant="caption" sx={{ color: 'text.disabled', fontFamily: '"Fira Code", monospace', fontSize: '0.58rem', ml: 0.75 }}>
+                    <Typography component="span" variant="caption" sx={{ color: 'text.secondary', fontFamily: '"Fira Code", monospace', fontSize: '0.58rem', ml: 0.75 }}>
                       {f.rule_id}
                     </Typography>
                   </Typography>

@@ -275,10 +275,10 @@ export default function LogAnalyzer() {
           <Box sx={{ flex: 1 }} />
 
           <Tooltip title={t('logs.refresh')}>
-            <IconButton onClick={loadTree} size="small"><RefreshIcon fontSize="small" /></IconButton>
+            <IconButton onClick={loadTree} size="small" aria-label={t('logs.refresh')}><RefreshIcon fontSize="small" /></IconButton>
           </Tooltip>
           <Tooltip title={t('logs.history')}>
-            <IconButton onClick={() => setHistOpen(true)} size="small"><HistoryIcon fontSize="small" /></IconButton>
+            <IconButton onClick={() => setHistOpen(true)} size="small" aria-label={t('logs.history')}><HistoryIcon fontSize="small" /></IconButton>
           </Tooltip>
         </Box>
 

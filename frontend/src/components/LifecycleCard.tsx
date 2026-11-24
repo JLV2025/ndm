@@ -94,7 +94,7 @@ const LifecycleCard: React.FC<{ deviceName: string }> = ({ deviceName }) => {
           </Button>
         </Box>
       </Box>
-      <Typography variant="caption" color="text.disabled" sx={{ display: 'block', mt: 0.5 }}>
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
         {t('lifecycle.hint')}
       </Typography>
 
@@ -142,7 +142,7 @@ const LifecycleCard: React.FC<{ deviceName: string }> = ({ deviceName }) => {
                           : (m.bulletin || '—')}
                       </TableCell>
                       <TableCell sx={{ py: 0.4, width: 40 }}>
-                        <IconButton size="small" onClick={() => setModelEdit(m)} title={t('lifecycle.editModel')}>
+                        <IconButton size="small" onClick={() => setModelEdit(m)} title={t('lifecycle.editModel')} aria-label={t('lifecycle.editModel')}>
                           <Edit sx={{ fontSize: 14 }} />
                         </IconButton>
                       </TableCell>
@@ -176,11 +176,11 @@ const LifecycleCard: React.FC<{ deviceName: string }> = ({ deviceName }) => {
                       </Box>
                     </TableCell>
                     <TableCell sx={{ fontSize: '0.68rem', color: 'text.secondary', py: 0.4 }}>{s.note || '—'}</TableCell>
-                    <TableCell sx={{ fontSize: '0.66rem', color: 'text.disabled', py: 0.4 }}>
+                    <TableCell sx={{ fontSize: '0.66rem', color: 'text.secondary', py: 0.4 }}>
                       {s.verified_at ? `${s.verified_at.slice(0, 10)}${s.verified_by ? ` · ${s.verified_by}` : ''}` : '—'}
                     </TableCell>
                     <TableCell sx={{ py: 0.4, width: 40 }}>
-                      <IconButton size="small" onClick={() => setEditOpen(true)} title={t('lifecycle.editWarranty')}>
+                      <IconButton size="small" onClick={() => setEditOpen(true)} title={t('lifecycle.editWarranty')} aria-label={t('lifecycle.editWarranty')}>
                         <Edit sx={{ fontSize: 14 }} />
                       </IconButton>
                     </TableCell>
@@ -195,7 +195,7 @@ const LifecycleCard: React.FC<{ deviceName: string }> = ({ deviceName }) => {
               {t('lifecycle.empty')}
             </Typography>
           )}
-          <Typography variant="caption" color="text.disabled" sx={{ display: 'block', mt: 1, fontSize: '0.62rem' }}>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1, fontSize: '0.62rem' }}>
             {t('lifecycle.auditNote')}
           </Typography>
         </>

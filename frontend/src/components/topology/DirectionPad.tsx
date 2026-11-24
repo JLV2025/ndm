@@ -28,21 +28,21 @@ export default function DirectionPad({
       }}
     >
       <Stack spacing={0.1} alignItems="center">
-        <IconButton size="small" onClick={onUp} sx={btnSx}>
+        <IconButton size="small" aria-label="上移" onClick={onUp} sx={btnSx}>
           <KeyboardArrowUp fontSize="small" />
         </IconButton>
         <Stack direction="row" spacing={0.1}>
-          <IconButton size="small" onClick={onLeft} sx={btnSx}>
+          <IconButton size="small" aria-label="左移" onClick={onLeft} sx={btnSx}>
             <KeyboardArrowLeft fontSize="small" />
           </IconButton>
-          <IconButton size="small" onClick={onReset} sx={{ color: '#64748b', p: 0.3 }}>
+          <IconButton size="small" aria-label="重置视图" onClick={onReset} sx={{ color: '#64748b', p: 0.3 }}>
             <ResetIcon fontSize="small" />
           </IconButton>
-          <IconButton size="small" onClick={onRight} sx={btnSx}>
+          <IconButton size="small" aria-label="右移" onClick={onRight} sx={btnSx}>
             <KeyboardArrowRight fontSize="small" />
           </IconButton>
         </Stack>
-        <IconButton size="small" onClick={onDown} sx={btnSx}>
+        <IconButton size="small" aria-label="下移" onClick={onDown} sx={btnSx}>
           <KeyboardArrowDown fontSize="small" />
         </IconButton>
       </Stack>

@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-10-20T08:54:08.790Z
-> Files: 79 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-11-24T07:48:05.519Z
+> Files: 102 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ./
 
@@ -151,39 +151,57 @@
 
 ## frontend/src/
 
-- `App.tsx` — 侧栏分组展开态的 localStorage 键 (~4815 tok)
+- `App.tsx` — 侧栏分组展开态的 localStorage 键 (~4816 tok)
+- `main.tsx` — 字体自托管（打包进 dist，无需外网） (~3007 tok)
 
 ## frontend/src/components/
 
 - `BriefingDialog.tsx` — 极简 Markdown 渲染：标题行加粗、`- ` 列表、**加粗** —— 不引第三方依赖 (~1099 tok)
 - `BriefingTable.tsx` — 简报内嵌表格 —— 数据来自**引擎装配**（audit_briefing.build_tables），不是 AI 生成的。 (~580 tok)
-- `LifecycleCard.tsx` — 状态 → 芯片配色（与 STATUS_COLOR 同一语义：ok 绿 / soon 橙 / expired 红 / none 灰） (~3790 tok)
+- `ErrorBoundary.tsx` — dictionaries (~728 tok)
+- `LifecycleCard.tsx` — 状态 → 芯片配色（与 STATUS_COLOR 同一语义：ok 绿 / soon 橙 / expired 红 / none 灰） (~3813 tok)
 - `LifecycleDialogs.tsx` — 生命周期对话框 —— 详情页卡片与生命周期页**共用**（两处写同一 API）。 (~1908 tok)
 
 ## frontend/src/components/devices/
 
 - `BatchCollectionPanel.tsx` — 由父组件更新设备的实时进度（0-100）+ 步骤信息 (~2149 tok)
 - `CollectResultDialog.tsx` — CollectResultDialog — renders modal (~1171 tok)
-- `DeviceTable.tsx` — DeviceTable — renders table (~2524 tok)
+- `DeviceCardGrid.tsx` — DeviceCardGrid (~1878 tok)
+- `DeviceTable.tsx` — DeviceTable — renders table (~2547 tok)
+- `FrontPanel.tsx` — 端口状态 → 颜色映射 (~5966 tok)
+- `ImportDialog.tsx` — ImportDialog — renders table, modal (~2784 tok)
 
 ## frontend/src/components/topology/
 
+- `DirectionPad.tsx` — DirectionPad (~467 tok)
+- `LocationTopologyCanvas.tsx` — NODE_H (~7766 tok)
+- `PortTopologyCanvas.tsx` — 解析设备命名规范：PVGD1SWI02 → { site: "PVG", room: "D1", typeCode: "SWI", num: 2 } (~14440 tok)
+- `StpTopologyCanvas.tsx` — 边的运行时数据（buildLayout 注入；finalEdges 里刷新高亮/明细态） (~6785 tok)
 
 ## frontend/src/i18n/
 
-- `en.ts` — Declares en (~11261 tok)
-- `zh.ts` — Declares zh (~8362 tok)
+- `en.ts` — Declares en (~11390 tok)
+- `zh.ts` — Declares zh (~8464 tok)
 
 ## frontend/src/pages/
 
+- `Alerts.tsx` — 字段中文标签映射 (~4588 tok)
+- `BatchExec.tsx` — 执行队列的一项 (~7113 tok)
 - `batchPolicy.ts` — 批量采集的熔断/重试判定（纯函数，便于单测）。 (~570 tok)
-- `ComplianceAudit.tsx` — 与仪表盘一致的图表配色（深色主题） (~8725 tok)
-- `DeviceList.tsx` — 单个设备的完整收集流程（Ping → Collect）。position < 0 / skipPing 表示第二轮重试。 (~7152 tok)
-- `Lifecycle.tsx` — 生命周期页 —— 全部物理设备（堆叠成员逐台 + 单机）一行一台。 (~4873 tok)
+- `ComplianceAudit.tsx` — 与仪表盘一致的图表配色（深色主题） (~8786 tok)
+- `ComplianceStandard.tsx` — 档位 → 配色，与查看器审计模式保持一致（刻意不用红色系：这是建议强度不是违规等级） (~7882 tok)
+- `Dashboard.tsx` — 区间流量 Top10 —— 周锚定计数器差值算出的区间平均速率，不是瞬时速率 (~10850 tok)
+- `DeviceDetail.tsx` — DeviceDetail (~6873 tok)
+- `DeviceList.tsx` — 单个设备的完整收集流程（Ping → Collect）。position < 0 / skipPing 表示第二轮重试。 (~7161 tok)
+- `Lifecycle.tsx` — 生命周期页 —— 全部物理设备（堆叠成员逐台 + 单机）一行一台。 (~4886 tok)
 - `LLMSettings.tsx` — LLM 配置页：日志分析与专家简报共用，Provider 列表顺序即回退顺序 (~1911 tok)
-- `LogAnalyzer.tsx` — 严重级别 → 颜色 (数字→hex) (~6891 tok)
+- `LogAnalyzer.tsx` — 严重级别 → 颜色 (数字→hex) (~6909 tok)
+- `Login.tsx` — Login (~2311 tok)
+- `NetworkTopology.tsx` — NetworkTopology (~1854 tok)
+- `PortTopology.tsx` — fadeIn (~2167 tok)
+- `Reports.tsx` — 两张表的默认排序：型号字母序 / 吞吐降序 (~4427 tok)
 - `Retention.tsx` — GB — renders table, modal (~3466 tok)
-- `Viewer.tsx` — 语义颜色常量 — 对应 MUI OLED Dark 主题 (~12959 tok)
+- `Viewer.tsx` — 语义颜色常量 — 对应 MUI OLED Dark 主题 (~12970 tok)
 
 ## frontend/src/services/
 
@@ -192,10 +210,12 @@
 
 ## frontend/src/shared/
 
+- `alertTypes.ts` — 后端告警类型 → 前端筛选/展示的唯一清单（新增类型时只改这里 + i18n） (~170 tok)
 - `constants.ts` — 全局共享常量 — 设备颜色、图例、端点前缀 (~1816 tok)
 
 ## frontend/src/test/
 
+- `alertTypes.test.tsx` — 与 i18n/index.tsx 的 t(key, fallback) 行为一致 (~328 tok)
 - `batchPolicy.test.tsx` — outcome (~778 tok)
 
 ## frontend/src/types/

@@ -492,17 +492,17 @@ const DeviceDetail: React.FC = () => {
           </Box>
           <Box sx={{ display: 'flex', gap: 1 }}>
             <Tooltip title="Edit Device">
-              <IconButton onClick={() => setFormData(device)} size="large" color="primary">
+              <IconButton onClick={() => setFormData(device)} size="large" color="primary" aria-label={t('devices.editTooltip')}>
                 <Edit />
               </IconButton>
             </Tooltip>
             <Tooltip title="Collect Configuration">
-              <IconButton onClick={handleCollect} disabled={collecting} size="large" sx={{ color: 'primary.main' }}>
+              <IconButton onClick={handleCollect} disabled={collecting} size="large" sx={{ color: 'primary.main' }} aria-label={t('devices.collectTooltip')}>
                 <CloudUpload />
               </IconButton>
             </Tooltip>
             <Tooltip title="Delete Device">
-              <IconButton onClick={handleDelete} size="large" color="error">
+              <IconButton onClick={handleDelete} size="large" color="error" aria-label={t('devices.deleteTooltip')}>
                 <Delete />
               </IconButton>
             </Tooltip>

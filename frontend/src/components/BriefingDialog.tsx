@@ -80,7 +80,7 @@ const BriefingDialog: React.FC<{
         {!loading && briefing && (
           <>
             <BriefingBody text={briefing.briefing} tables={briefing.tables} />
-            <Typography variant="caption" color="text.disabled" sx={{ display: 'block', mt: 2, fontSize: '0.62rem' }}>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2, fontSize: '0.62rem' }}>
               {t('briefing.footerNote')}
               {briefing.provider && ` · ${briefing.provider}`}
               {briefing.generated_at && ` · ${briefing.generated_at.replace('T', ' ')}`}

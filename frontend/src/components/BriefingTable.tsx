@@ -27,7 +27,7 @@ const BriefingTable: React.FC<{ spec: BriefingTableSpec }> = ({ spec }) => (
       <TableHead>
         <TableRow>
           {spec.columns.map(c => (
-            <TableCell key={c} sx={{ fontSize: '0.64rem', py: 0.3, color: 'text.disabled' }}>{c}</TableCell>
+            <TableCell key={c} sx={{ fontSize: '0.64rem', py: 0.3, color: 'text.secondary' }}>{c}</TableCell>
           ))}
         </TableRow>
       </TableHead>

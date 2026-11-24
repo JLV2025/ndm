@@ -135,7 +135,7 @@ const ImportDialog: React.FC<{ open: boolean; onClose: () => void; onImported: (
     <Dialog open={open} onClose={loading ? undefined : handleClose} maxWidth="md" fullWidth>
       <DialogTitle sx={{ fontWeight: 700, fontSize: '0.95rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         {t('import.title') || 'Batch Import Devices'}
-        <IconButton onClick={handleClose} disabled={loading} size="small">
+        <IconButton onClick={handleClose} disabled={loading} size="small" aria-label={t('common.close')}>
           <Close fontSize="small" />
         </IconButton>
       </DialogTitle>

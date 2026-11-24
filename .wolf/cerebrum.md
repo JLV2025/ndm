@@ -63,6 +63,7 @@
 - [2026-10-20] 侧栏按钮垂直间距收紧 1/3：内边距与外边距按 2/3 缩放（导航项 `py` 1→0.67、`mb` 0.25→0.17；组头 `py` 0.75→0.5）。用户确认「效果不错」，此后侧栏密度按此定稿。
 - [2026-10-20] 侧栏 logo 下的产品名「NDM · app.title」：字号与导航按钮一致（0.8rem）、纯白 `#FFFFFF`、`fontWeight 600`，并加白色下划线（`textUnderlineOffset 4px`）。下划线先试 2px，用户看后要求改 **1px**。
 - [2026-10-20] 侧栏顶部放 Skyworks logo：原图白底深蓝字，处理成**白字/白图形 + 透明底**，让深蓝侧栏自然透出，避免白色方块。
+- [2026-11-24] **移动端不作为 NDM 前端评审/修复重点**（用户判定：页面信息密度大，小屏显示不下）。**设计基准为 1920×1200 @ 100% scale（用户确认，推荐使用该分辨率；小屏不推荐）**；评审与截图以 1920×1200 为主、1440 仅作兼容查看。原 P0（移动导航 / 窄屏布局溢出）降级为不修；移动端最多做非阻断的小屏提示，不做响应式改造。
 
 ## Decision Log
 - 身份模型：`kind`(stack/standalone/member) + 成员行（`stack_name`+`member_no`，name 物化）；否决布尔列与全量重构（spec `docs/superpowers/specs/2026-09-22-device-identity-design.md`）；物理名唯一实现 `utils/device_identity.py`。
@@ -146,6 +147,8 @@
 - **SQLite 连接唯一入口 `_create_connection`**（WAL + `busy_timeout=30000` + foreign_keys）；采集写库失败 → `_save_data` 返回 error → `collect_device` 返回 `status=partial` + `db_error`，前端批量芯片/结果对话框显示「部分成功」。
 - **start.bat 验证方式**：复制到临时目录、只改端口、PATH 前置假的 `python.bat`/`npm.bat`，可验证分支而不停用户正在运行的服务；副本用二进制读写保持 CRLF（2026-10-20）。
 - **采集连接超时**：`collect_device` 硬编码 120s（`collector_service.py:780/857`），经 `DeviceConnection` 传给 Netmiko 的 `conn_timeout` / `auth_timeout` / `banner_timeout`；`settings.yaml` 的 `ssh_timeout`（20/20/20）**未被采集链路读取**。Ping 预检 2s + 子进程 5s + TCP22 回退 3s。
+- **ui-ux-pro-max 技能（2026-11-24 评估）**：本机已装 v2.5.0（`~/.claude/plugins/cache/...`）。适合做设计规则/配色/字体/图表选型/UX 审查（`--domain chart|ux|color|typography`）；`--stack` 有 react/nextjs/shadcn/tailwind，但**没有 MUI**，代码示例不能照抄（本项目 MUI v5，无 Tailwind/shadcn）。SKILL.md 里 "Stack: React Native" 只是上游模板示例，不是限制。
+- **设计评审问题与修复状态（2026-11-24）**：①⑥ 移动端无导航 / 窄屏溢出——**不修**（设计基准 1920×1200，小屏不推荐）；② caption/信息性 `text.disabled` 对比度不足——**已修**（改 `#94A3B8` / `text.secondary`，InputLabel 同步；`palette.text.disabled` 本身保留给真正 disabled 控件）；③ 告警类型显示 `alerts.type_config_drift`——**已修**（`shared/alertTypes.ts` + 中英文文案 + 未知类型回退）；④ IconButton 无可访问名——**已修**（42 个全部补 `aria-label`）；⑤ `MatrixRain` 常驻 rAF、opacity 0.7 且无 reduced-motion——**未修**（可选）；⑦ 告警页 `maxWidth="lg"`(1200) 在 1920 下裁切——**已修**（改 `xl`）；⑧ 页面内容宽度不统一（Dashboard 全宽 / 部分 xl / 告警·报告 lg）——**未修**（P2）。P1 验证：构建通过；1920 验收脚本 10 路由全 PASS；前端单测 14 通过，`test_login.tsx` 仍因缺 `@testing-library/dom` 失败（既有问题）。截图在 `.wolf/designqc-captures/1920x1200/`。
 
 ## 当前状态（2026-10-20）
 - **start.bat 启动优化（2026-10-20）**：默认复用 `frontend/dist` 直接启动，`dist` 缺失才构建；`start.bat build` / `--build` 强制重建；隔离测试覆盖默认跳过、build、--build、dist 缺失 4 种分支。

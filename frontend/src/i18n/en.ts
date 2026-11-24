@@ -125,6 +125,8 @@ const en: Record<string, string> = {
   'login.subtitle': 'Please login to continue',
   'login.username': 'Username',
   'login.password': 'Password',
+  'login.showPassword': 'Show password',
+  'login.hidePassword': 'Hide password',
   'login.login': 'Login',
   'login.loggingIn': 'Logging in...',
   'login.usernameRequired': 'Username is required',
@@ -176,6 +178,7 @@ const en: Record<string, string> = {
   'common.errorHint': 'Please try refreshing the page or contact administrator',
   'common.retry': 'Retry',
   'common.refreshPage': 'Refresh Page',
+  'common.refresh': 'Refresh',
   'common.reLoginRequired': 'Please login or re-login',
 
   // Collection
@@ -351,6 +354,9 @@ const en: Record<string, string> = {
   'topology.noConnections': 'No inter-device connections found',
   'topology.exportPng': 'Export PNG',
   'topology.exportVisio': 'Export Visio',
+  'topology.zoomIn': 'Zoom in',
+  'topology.zoomOut': 'Zoom out',
+  'topology.fitView': 'Fit view',
 
   // STP topology
   'topology.stpTitle': 'STP Topology',
@@ -394,6 +400,9 @@ const en: Record<string, string> = {
   'alerts.type_topology_changed': 'Topology Changed',
   'alerts.type_version_mismatch': 'Version Mismatch',
   'alerts.type_high_utilization': 'High Utilization',
+  'alerts.type_config_drift': 'Configuration Drift',
+  'alerts.expand': 'Expand details',
+  'alerts.collapse': 'Collapse details',
 
   // Reports
   'reports.title': 'Custom Reports',
@@ -656,6 +665,8 @@ const en: Record<string, string> = {
   'auditPage.history': 'Run history',
   'auditPage.byRule': 'Findings by Rule',
   'auditPage.byRuleHint': 'Latest run: which devices each finding hit (approved exceptions excluded) — click to expand, click a device to open the viewer',
+  'audit.expandEvidence': 'Expand evidence',
+  'audit.collapseEvidence': 'Collapse evidence',
   'auditPage.toBatch': 'Batch exec…',
   'auditPage.toBatchHint': 'Opens Batch Exec with this device list and fix commands pre-filled — nothing runs until you confirm',
   'auditPage.colTime': 'Time',

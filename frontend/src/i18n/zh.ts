@@ -125,6 +125,8 @@ const zh: Record<string, string> = {
   'login.subtitle': '请登录以继续',
   'login.username': '用户名',
   'login.password': '密码',
+  'login.showPassword': '显示密码',
+  'login.hidePassword': '隐藏密码',
   'login.login': '登录',
   'login.loggingIn': '登录中...',
   'login.usernameRequired': '请输入用户名',
@@ -176,6 +178,7 @@ const zh: Record<string, string> = {
   'common.errorHint': '请尝试刷新页面，或联系管理员',
   'common.retry': '重试',
   'common.refreshPage': '刷新页面',
+  'common.refresh': '刷新',
   'common.reLoginRequired': '请先登录或重新登录',
 
   // 收集
@@ -353,6 +356,9 @@ const zh: Record<string, string> = {
   'topology.noConnections': '未发现设备间连接',
   'topology.exportPng': '导出 PNG',
   'topology.exportVisio': '导出 Visio',
+  'topology.zoomIn': '放大',
+  'topology.zoomOut': '缩小',
+  'topology.fitView': '适应画布',
 
   // STP 拓扑图
   'topology.stpTitle': 'STP 拓扑图',
@@ -414,6 +420,9 @@ const zh: Record<string, string> = {
   'alerts.type_topology_changed': '拓扑变更',
   'alerts.type_version_mismatch': '版本不一致',
   'alerts.type_high_utilization': '带宽飙升',
+  'alerts.type_config_drift': '配置漂移',
+  'alerts.expand': '展开详情',
+  'alerts.collapse': '收起详情',
 
   // 报告
   'reports.title': '自定义报告',
@@ -658,6 +667,8 @@ const zh: Record<string, string> = {
   'auditPage.history': '历史运行',
   'auditPage.byRule': '发现排行（按发现看设备）',
   'auditPage.byRuleHint': '最新一次审计：每条发现命中了哪些设备（不含已批准例外）—— 点击展开设备名单，点设备名进查看器',
+  'audit.expandEvidence': '展开审计证据',
+  'audit.collapseEvidence': '收起审计证据',
   'auditPage.toBatch': '批量处理…',
   'auditPage.toBatchHint': '将带入设备清单与修复命令到「批量执行」页 —— 只是带入，核对后才会执行',
   'auditPage.colTime': '时间',

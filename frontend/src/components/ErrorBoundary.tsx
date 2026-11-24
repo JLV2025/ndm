@@ -54,7 +54,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
               {this.state.error?.message || t('common.unknownError')}
             </Typography>
-            <Typography variant="caption" color="text.disabled" sx={{ display: 'block', mb: 3 }}>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 3 }}>
               {t('common.errorHint')}
             </Typography>
             <Box sx={{ display: 'flex', gap: 2, justifyContent: 'center' }}>

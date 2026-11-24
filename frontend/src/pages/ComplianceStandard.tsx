@@ -129,7 +129,7 @@ const ComplianceStandard: React.FC = () => {
               )}
             </Box>
           </Box>
-          <IconButton onClick={load} title={t('audit.run')}><Refresh /></IconButton>
+          <IconButton onClick={load} title={t('audit.run')} aria-label={t('common.refresh')}><Refresh /></IconButton>
         </Box>
       </Paper>
 
@@ -191,7 +191,7 @@ const ComplianceStandard: React.FC = () => {
                       <Chip size="small" variant="outlined" label={r.severity}
                         sx={{ height: 18, fontSize: '0.6rem', color: 'text.disabled', borderColor: 'divider' }} />
                     )}
-                    <Typography variant="caption" sx={{ color: 'text.disabled', fontFamily: '"Fira Code", monospace', fontSize: '0.62rem' }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontFamily: '"Fira Code", monospace', fontSize: '0.62rem' }}>
                       {r.id}
                     </Typography>
                     {!r.enabled && (
@@ -201,11 +201,11 @@ const ComplianceStandard: React.FC = () => {
                       </Tooltip>
                     )}
                     {r.controls.length > 0 && (
-                      <Typography variant="caption" sx={{ color: 'text.disabled', fontSize: '0.58rem' }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.58rem' }}>
                         {r.controls.join(', ')}
                       </Typography>
                     )}
-                    <Typography variant="caption" sx={{ color: 'text.disabled', ml: 'auto', fontSize: '0.58rem' }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', ml: 'auto', fontSize: '0.58rem' }}>
                       {r.source_file}
                     </Typography>
                   </Box>
@@ -222,7 +222,7 @@ const ComplianceStandard: React.FC = () => {
                   )}
                 </Box>
 
-                <IconButton size="small" onClick={() => setEditing(r)} title={t('auditRules.edit')}>
+                <IconButton size="small" onClick={() => setEditing(r)} title={t('auditRules.edit')} aria-label={t('auditRules.edit')}>
                   <Edit sx={{ fontSize: 16 }} />
                 </IconButton>
               </Paper>
@@ -321,7 +321,7 @@ const RuleEditDialog: React.FC<{
         <TextField size="small" label={t('auditRules.fieldWhy')} value={why} onChange={(e) => setWhy(e.target.value)} fullWidth multiline minRows={3} />
         <TextField size="small" label={t('auditRules.fieldNote')} value={note} onChange={(e) => setNote(e.target.value)} fullWidth multiline minRows={2} />
 
-        <Typography variant="caption" color="text.disabled">
+        <Typography variant="caption" color="text.secondary">
           {rule.severity && <>severity: {rule.severity}　</>}
           {rule.controls.length > 0 && <>{t('audit.controls')}: {rule.controls.join(', ')}　</>}
           文件: {rule.source_file}
@@ -431,10 +431,10 @@ const ExceptionsPanel: React.FC = () => {
                   sx={{ height: 18, fontSize: '0.6rem', bgcolor: c.bg, color: c.text }} />
                 <Chip size="small" variant="outlined" label={scopeText}
                   sx={{ height: 18, fontSize: '0.6rem', color: 'text.secondary', borderColor: 'divider' }} />
-                <Typography variant="caption" sx={{ color: 'text.disabled', fontFamily: '"Fira Code", monospace', fontSize: '0.62rem' }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontFamily: '"Fira Code", monospace', fontSize: '0.62rem' }}>
                   {e.id}
                 </Typography>
-                <Typography variant="caption" sx={{ color: 'text.disabled', ml: 'auto', fontSize: '0.62rem' }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', ml: 'auto', fontSize: '0.62rem' }}>
                   {t('exceptions.approvedBy')}: {e.approved_by} · {e.approved_at} → {e.expires_at}
                   {expiryText(e) && `（${expiryText(e)}）`}
                 </Typography>
@@ -442,7 +442,7 @@ const ExceptionsPanel: React.FC = () => {
               <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.78rem' }}>
                 {e.rule_title || e.rule_id}
                 <Typography component="span" variant="caption"
-                  sx={{ color: 'text.disabled', fontFamily: '"Fira Code", monospace', fontSize: '0.62rem', ml: 0.75 }}>
+                  sx={{ color: 'text.secondary', fontFamily: '"Fira Code", monospace', fontSize: '0.62rem', ml: 0.75 }}>
                   {e.rule_id}
                 </Typography>
               </Typography>
@@ -450,12 +450,12 @@ const ExceptionsPanel: React.FC = () => {
                 {e.reason}
               </Typography>
               {e.compensating_control && (
-                <Typography variant="caption" sx={{ display: 'block', color: 'text.disabled', mt: 0.25 }}>
+                <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', mt: 0.25 }}>
                   {t('exceptions.compensating')}：{e.compensating_control}
                 </Typography>
               )}
               {e.revoked && (
-                <Typography variant="caption" sx={{ display: 'block', color: 'text.disabled', mt: 0.25 }}>
+                <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', mt: 0.25 }}>
                   {statusLabel('revoked')}：{e.revoked.by} · {e.revoked.at} —— {e.revoked.reason}
                 </Typography>
               )}
@@ -463,12 +463,12 @@ const ExceptionsPanel: React.FC = () => {
             {e.status !== 'revoked' && (
               <Box sx={{ display: 'flex', gap: 0.5 }}>
                 <Tooltip title={t('exceptions.renew')}>
-                  <IconButton size="small" onClick={() => setRenewing(e)}>
+                  <IconButton size="small" aria-label={t('exceptions.renew')} onClick={() => setRenewing(e)}>
                     <Autorenew sx={{ fontSize: 16 }} />
                   </IconButton>
                 </Tooltip>
                 <Tooltip title={t('exceptions.revoke')}>
-                  <IconButton size="small" onClick={() => setRevoking(e)}>
+                  <IconButton size="small" aria-label={t('exceptions.revoke')} onClick={() => setRevoking(e)}>
                     <Block sx={{ fontSize: 16 }} />
                   </IconButton>
                 </Tooltip>

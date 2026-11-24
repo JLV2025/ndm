@@ -154,7 +154,7 @@ export default function Topology() {
             <Typography variant="h5" sx={{ color: 'text.secondary', mb: 0.5 }}>
               {selectedLocation ? t('topology.selectDeviceHint') : t('topology.selectLocationHint')}
             </Typography>
-            <Typography variant="body2" sx={{ color: 'text.disabled', fontSize: '0.82rem' }}>
+            <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '0.82rem' }}>
               {selectedLocation ? t('topology.selectDeviceDesc') : t('topology.selectLocationDesc')}
             </Typography>
           </Paper>

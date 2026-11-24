@@ -1748,6 +1748,505 @@
       "related_bugs": [],
       "occurrences": 1,
       "last_seen": "2026-10-20T08:53:53.798Z"
+    },
+    {
+      "id": "bug-102",
+      "timestamp": "2026-11-24T07:34:38.239Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/pages/Alerts.tsx",
+      "root_cause": "Had \"lg\"",
+      "fix": "Changed to \"xl\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-24T07:34:38.239Z"
+    },
+    {
+      "id": "bug-103",
+      "timestamp": "2026-11-24T07:34:43.369Z",
+      "error_message": "Significant refactor of ",
+      "file": "frontend/src/pages/Alerts.tsx",
+      "root_cause": "7 lines replaced/restructured",
+      "fix": "Rewrote 8→4 lines (7 removed)",
+      "tags": [
+        "auto-detected",
+        "refactor",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-24T07:34:43.369Z"
+    },
+    {
+      "id": "bug-104",
+      "timestamp": "2026-11-24T07:35:44.458Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/main.tsx",
+      "root_cause": "Had '#64748B'",
+      "fix": "Changed to '#94A3B8'",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-24T07:35:44.458Z"
+    },
+    {
+      "id": "bug-105",
+      "timestamp": "2026-11-24T07:35:49.298Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/App.tsx",
+      "root_cause": "Had 'text.disabled'",
+      "fix": "Changed to 'text.secondary'",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 4,
+      "last_seen": "2026-11-24T07:36:02.331Z"
+    },
+    {
+      "id": "bug-106",
+      "timestamp": "2026-11-24T07:36:09.164Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/components/BriefingDialog.tsx",
+      "root_cause": "Had \"text.disabled\"",
+      "fix": "Changed to \"text.secondary\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-24T07:36:09.164Z"
+    },
+    {
+      "id": "bug-107",
+      "timestamp": "2026-11-24T07:36:15.112Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/components/devices/FrontPanel.tsx",
+      "root_cause": "Had \"text.disabled\"",
+      "fix": "Changed to \"text.secondary\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 2,
+      "last_seen": "2026-11-24T07:37:57.884Z"
+    },
+    {
+      "id": "bug-108",
+      "timestamp": "2026-11-24T07:36:20.789Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/components/ErrorBoundary.tsx",
+      "root_cause": "Had \"text.disabled\"",
+      "fix": "Changed to \"text.secondary\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-24T07:36:20.789Z"
+    },
+    {
+      "id": "bug-109",
+      "timestamp": "2026-11-24T07:36:26.228Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/components/LifecycleCard.tsx",
+      "root_cause": "Had \"text.disabled\"",
+      "fix": "Changed to \"text.secondary\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 2,
+      "last_seen": "2026-11-24T07:37:43.728Z"
+    },
+    {
+      "id": "bug-110",
+      "timestamp": "2026-11-24T07:36:31.108Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/pages/BatchExec.tsx",
+      "root_cause": "Had \"text.disabled\"",
+      "fix": "Changed to \"text.secondary\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 2,
+      "last_seen": "2026-11-24T07:37:37.750Z"
+    },
+    {
+      "id": "bug-111",
+      "timestamp": "2026-11-24T07:36:36.463Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/pages/ComplianceAudit.tsx",
+      "root_cause": "Had \"text.disabled\"",
+      "fix": "Changed to \"text.secondary\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 2,
+      "last_seen": "2026-11-24T07:38:08.596Z"
+    },
+    {
+      "id": "bug-112",
+      "timestamp": "2026-11-24T07:36:41.518Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/pages/ComplianceStandard.tsx",
+      "root_cause": "Had \"text.disabled\"",
+      "fix": "Changed to \"text.secondary\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 6,
+      "last_seen": "2026-11-24T07:39:04.105Z"
+    },
+    {
+      "id": "bug-113",
+      "timestamp": "2026-11-24T07:36:46.152Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/pages/Dashboard.tsx",
+      "root_cause": "Had \"text.disabled\"",
+      "fix": "Changed to \"text.secondary\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-24T07:36:46.152Z"
+    },
+    {
+      "id": "bug-114",
+      "timestamp": "2026-11-24T07:36:51.785Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/pages/Lifecycle.tsx",
+      "root_cause": "Had \"text.disabled\"",
+      "fix": "Changed to \"text.secondary\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 2,
+      "last_seen": "2026-11-24T07:37:31.433Z"
+    },
+    {
+      "id": "bug-115",
+      "timestamp": "2026-11-24T07:36:57.424Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/pages/Login.tsx",
+      "root_cause": "Had \"text.disabled\"",
+      "fix": "Changed to \"text.secondary\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-24T07:36:57.424Z"
+    },
+    {
+      "id": "bug-116",
+      "timestamp": "2026-11-24T07:37:03.034Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/pages/Reports.tsx",
+      "root_cause": "Had \"text.disabled\"",
+      "fix": "Changed to \"text.secondary\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-24T07:37:03.034Z"
+    },
+    {
+      "id": "bug-117",
+      "timestamp": "2026-11-24T07:37:48.664Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/components/BriefingTable.tsx",
+      "root_cause": "Had 'text.disabled'",
+      "fix": "Changed to 'text.secondary'",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-24T07:37:48.664Z"
+    },
+    {
+      "id": "bug-118",
+      "timestamp": "2026-11-24T07:37:53.170Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/components/LifecycleDialogs.tsx",
+      "root_cause": "Had 'text.disabled'",
+      "fix": "Changed to 'text.secondary'",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-24T07:37:53.170Z"
+    },
+    {
+      "id": "bug-119",
+      "timestamp": "2026-11-24T07:38:02.958Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/components/topology/PortTopologyCanvas.tsx",
+      "root_cause": "Had 'text.disabled'",
+      "fix": "Changed to 'text.secondary'",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-24T07:38:02.958Z"
+    },
+    {
+      "id": "bug-120",
+      "timestamp": "2026-11-24T07:39:09.972Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/pages/Viewer.tsx",
+      "root_cause": "Had 'text.disabled'",
+      "fix": "Changed to 'text.secondary'",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 4,
+      "last_seen": "2026-11-24T07:39:26.392Z"
+    },
+    {
+      "id": "bug-121",
+      "timestamp": "2026-11-24T07:39:37.518Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/pages/NetworkTopology.tsx",
+      "root_cause": "Had 'text.disabled'",
+      "fix": "Changed to 'text.secondary'",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 2,
+      "last_seen": "2026-11-24T07:39:43.441Z"
+    },
+    {
+      "id": "bug-122",
+      "timestamp": "2026-11-24T07:39:49.484Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/pages/PortTopology.tsx",
+      "root_cause": "Had 'text.disabled'",
+      "fix": "Changed to 'text.secondary'",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-24T07:39:49.484Z"
+    },
+    {
+      "id": "bug-123",
+      "timestamp": "2026-11-24T07:41:44.798Z",
+      "error_message": "Type error",
+      "file": "frontend/src/components/devices/DeviceCardGrid.tsx",
+      "root_cause": "Missing or incorrect type annotation",
+      "fix": "Added type assertion/annotation",
+      "tags": [
+        "auto-detected",
+        "type-fix",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-24T07:41:44.798Z"
+    },
+    {
+      "id": "bug-124",
+      "timestamp": "2026-11-24T07:42:44.004Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/components/topology/DirectionPad.tsx",
+      "root_cause": "Had \"small\"",
+      "fix": "Changed to \"上移\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 2,
+      "last_seen": "2026-11-24T07:42:53.481Z"
+    },
+    {
+      "id": "bug-125",
+      "timestamp": "2026-11-24T07:42:58.741Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/components/topology/LocationTopologyCanvas.tsx",
+      "root_cause": "Had '#94A3B8'",
+      "fix": "Changed to \"导出 PNG\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-24T07:42:58.741Z"
+    },
+    {
+      "id": "bug-126",
+      "timestamp": "2026-11-24T07:43:03.694Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/components/topology/PortTopologyCanvas.tsx",
+      "root_cause": "Had '#94a3b8'",
+      "fix": "Changed to 'topology.exportPng'",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 3,
+      "last_seen": "2026-11-24T07:43:24.285Z"
+    },
+    {
+      "id": "bug-127",
+      "timestamp": "2026-11-24T07:43:30.535Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/components/topology/StpTopologyCanvas.tsx",
+      "root_cause": "Had '#94A3B8'",
+      "fix": "Changed to 'topology.exportPng'",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 2,
+      "last_seen": "2026-11-24T07:48:01.152Z"
+    },
+    {
+      "id": "bug-128",
+      "timestamp": "2026-11-24T07:43:42.977Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/pages/BatchExec.tsx",
+      "root_cause": "Had \"small\"",
+      "fix": "Changed to 'common.refresh'",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-24T07:43:42.977Z"
+    },
+    {
+      "id": "bug-129",
+      "timestamp": "2026-11-24T07:44:47.215Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/pages/LogAnalyzer.tsx",
+      "root_cause": "Had \"small\"",
+      "fix": "Changed to 'logs.refresh'",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 2,
+      "last_seen": "2026-11-24T07:44:52.796Z"
+    },
+    {
+      "id": "bug-130",
+      "timestamp": "2026-11-24T07:47:56.057Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/pages/Dashboard.tsx",
+      "root_cause": "Had '#64748B'",
+      "fix": "Changed to '#94A3B8'",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-24T07:47:56.057Z"
+    },
+    {
+      "id": "bug-131",
+      "timestamp": "2026-11-24T07:48:05.597Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/main.tsx",
+      "root_cause": "Had '#64748B'",
+      "fix": "Changed to '#94A3B8'",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-24T07:48:05.597Z"
+    },
+    {
+      "id": "bug-132",
+      "timestamp": "2026-11-24T07:56:26.710Z",
+      "error_message": "UI 评审 P1：1920 下告警表格裁切、告警类型显示 alerts.type_config_drift、caption/图标按钮可访问性不足",
+      "file": "frontend/src/pages/Alerts.tsx; frontend/src/main.tsx; frontend/src/App.tsx",
+      "root_cause": "告警页 Container maxWidth=lg(1200) 装不下表格；i18n 缺少 config_drift 键且类型列直接拼 t()；caption/text.disabled 用 #64748B；IconButton 仅 Tooltip 无 aria-label",
+      "fix": "容器改 xl；新增 shared/alertTypes.ts + config_drift 中英文文案与单测；caption/信息性 text.disabled 改 text.secondary；42 个 IconButton 补 aria-label；1920 验收脚本全 PASS",
+      "tags": [
+        "ui",
+        "accessibility",
+        "contrast",
+        "alerts",
+        "i18n",
+        "aria-label"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-24T07:56:26.710Z"
     }
   ]
 }

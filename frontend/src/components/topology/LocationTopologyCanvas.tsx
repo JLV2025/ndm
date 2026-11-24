@@ -621,8 +621,8 @@ export default function LocationTopologyCanvas({ location, data }: Props) {
 
       <Paper sx={{ position: 'absolute', top: 16, right: 16, zIndex: 10, borderRadius: 2, bgcolor: 'rgba(15,23,42,0.88)', backdropFilter: 'blur(10px)', border: '1px solid #334155', px: 0.5, py: 0.3, boxShadow: '0 4px 16px rgba(0,0,0,0.3)' }}>
         <Stack direction="row" spacing={0.5} alignItems="center">
-          <Tooltip title="导出 PNG"><IconButton size="small" disabled={exporting} onClick={exportPng} sx={{ color:'#94A3B8','&:hover':{color:'#2DD46E'}, p:0.5 }}><ImageIcon fontSize="small" /></IconButton></Tooltip>
-          <Tooltip title="导出 Visio"><IconButton size="small" disabled={exporting} onClick={exportVisio} sx={{ color:'#94A3B8','&:hover':{color:'#8B5CF6'}, p:0.5 }}><VisioIcon fontSize="small" /></IconButton></Tooltip>
+          <Tooltip title="导出 PNG"><IconButton size="small" aria-label="导出 PNG" disabled={exporting} onClick={exportPng} sx={{ color:'#94A3B8','&:hover':{color:'#2DD46E'}, p:0.5 }}><ImageIcon fontSize="small" /></IconButton></Tooltip>
+          <Tooltip title="导出 Visio"><IconButton size="small" aria-label="导出 Visio" disabled={exporting} onClick={exportVisio} sx={{ color:'#94A3B8','&:hover':{color:'#8B5CF6'}, p:0.5 }}><VisioIcon fontSize="small" /></IconButton></Tooltip>
         </Stack>
       </Paper>
     </Box>

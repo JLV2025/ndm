@@ -898,7 +898,7 @@ export default function PortTopologyCanvas({
             border: '1px solid', borderColor: 'divider',
           }}
         >
-          <Typography sx={{ fontSize: '0.7rem', fontWeight: 700, color: 'text.disabled', mb: 0.5, letterSpacing: '0.04em', textTransform: 'uppercase', textAlign: 'center' }}>
+          <Typography sx={{ fontSize: '0.7rem', fontWeight: 700, color: 'text.secondary', mb: 0.5, letterSpacing: '0.04em', textTransform: 'uppercase', textAlign: 'center' }}>
             {t('topology.legend')}
           </Typography>
           <Stack gap={0.35}>
@@ -928,7 +928,7 @@ export default function PortTopologyCanvas({
                 if (!el) return
                 setExporting(true)
                 exportTopologyAsPng(el, `port-topology-${deviceName}-${Date.now()}.png`).finally(() => setExporting(false))
-              }} sx={{ color: '#94a3b8', '&:hover': { color: '#2DD46E' }, p: 0.4 }}>
+              }} aria-label={t('topology.exportPng')} sx={{ color: '#94a3b8', '&:hover': { color: '#2DD46E' }, p: 0.4 }}>
                 <ImageIcon fontSize="small" />
               </IconButton>
             </Tooltip>
@@ -942,7 +942,7 @@ export default function PortTopologyCanvas({
                     setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(u) }, 1000)
                   }).finally(() => setExporting(false))
                 })
-              }} sx={{ color: '#94a3b8', '&:hover': { color: '#8B5CF6' }, p: 0.4 }}>
+              }} aria-label={t('topology.exportVisio')} sx={{ color: '#94a3b8', '&:hover': { color: '#8B5CF6' }, p: 0.4 }}>
                 <VisioIcon fontSize="small" />
               </IconButton>
             </Tooltip>
@@ -999,13 +999,13 @@ function ZoomControls({ instance }: { instance: ReactFlowInstance | null }) {
       }}
     >
       <Stack direction="row" spacing={0.1} alignItems="center">
-        <IconButton size="small" onClick={() => instance?.zoomIn({ duration: 200 })} sx={btnSx}>
+        <IconButton size="small" aria-label={t('topology.zoomIn')} onClick={() => instance?.zoomIn({ duration: 200 })} sx={btnSx}>
           <ZoomInIcon fontSize="small" />
         </IconButton>
-        <IconButton size="small" onClick={() => instance?.zoomOut({ duration: 200 })} sx={btnSx}>
+        <IconButton size="small" aria-label={t('topology.zoomOut')} onClick={() => instance?.zoomOut({ duration: 200 })} sx={btnSx}>
           <ZoomOutIcon fontSize="small" />
         </IconButton>
-        <IconButton size="small" onClick={() => instance?.fitView({ duration: 200, padding: 0.04 })} sx={{ ...btnSx, color: '#64748b' }}>
+        <IconButton size="small" aria-label={t('topology.fitView')} onClick={() => instance?.fitView({ duration: 200, padding: 0.04 })} sx={{ ...btnSx, color: '#64748b' }}>
           <FitViewIcon fontSize="small" />
         </IconButton>
       </Stack>

@@ -531,8 +531,8 @@ const Dashboard: React.FC = () => {
         </Box>
         {trafficChartData.length === 0 ? (
           <Box sx={{ height: 260, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
-            <Typography variant="body2" color="text.disabled">{t('dashboard.trafficNoData')}</Typography>
-            <Typography variant="caption" color="text.disabled" sx={{ textAlign: 'center', px: 2 }}>
+            <Typography variant="body2" color="text.secondary">{t('dashboard.trafficNoData')}</Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center', px: 2 }}>
               {t('dashboard.trafficNeedTwoCollections')}
             </Typography>
           </Box>
@@ -733,7 +733,7 @@ const Dashboard: React.FC = () => {
                           position: 'relative',
                         }} title={cell.delta !== null ? `${d} →${heatmapData.columns[ci]}: Δ${cell.delta > 0 ? '+' : ''}${cell.delta} 行` : t('dashboard.chartHeatmapNodata')}>
                           {cell.delta !== null ? (
-                            <Typography sx={{ fontSize: 8, fontWeight: 700, color: cell.delta === 0 ? '#64748B' : '#F8FAFC', fontFamily: '"Fira Code", monospace' }}>
+                            <Typography sx={{ fontSize: 8, fontWeight: 700, color: cell.delta === 0 ? '#94A3B8' : '#F8FAFC', fontFamily: '"Fira Code", monospace' }}>
                               {cell.delta === 0 ? '0' : `${cell.delta > 0 ? '+' : ''}${cell.delta}`}
                             </Typography>
                           ) : (

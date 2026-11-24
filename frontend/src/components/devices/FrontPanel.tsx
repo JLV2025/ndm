@@ -296,7 +296,7 @@ const FrontPanel: React.FC<FrontPanelProps> = ({ ports, deviceName: _deviceName,
               )}
             </>
           ) : (
-            <Typography variant="caption" color="text.disabled" sx={{ fontSize: '0.7rem' }}>
+            <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
               鼠标悬停端口查看详情
             </Typography>
           )}
@@ -332,7 +332,7 @@ const FrontPanel: React.FC<FrontPanelProps> = ({ ports, deviceName: _deviceName,
                   }}
                 />
                 {group.parent.speed && <Typography variant="caption" sx={{ fontSize: '0.65rem', color: 'text.secondary' }}>{group.parent.speed} Mbps</Typography>}
-                {group.parent.type && <Typography variant="caption" sx={{ fontSize: '0.65rem', color: 'text.disabled' }}>{group.parent.type}</Typography>}
+                {group.parent.type && <Typography variant="caption" sx={{ fontSize: '0.65rem', color: 'text.secondary' }}>{group.parent.type}</Typography>}
               </Box>
             )}
             {/* 子接口 */}
@@ -367,7 +367,7 @@ const FrontPanel: React.FC<FrontPanelProps> = ({ ports, deviceName: _deviceName,
             ))}
             {/* 无父接口：显示占位 */}
             {!group.parent && group.children.length === 0 && (
-              <Typography variant="caption" color="text.disabled" sx={{ pl: 1 }}>{group.baseName}（无状态数据）</Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ pl: 1 }}>{group.baseName}（无状态数据）</Typography>
             )}
           </Paper>
         ))}
@@ -440,7 +440,7 @@ const FrontPanel: React.FC<FrontPanelProps> = ({ ports, deviceName: _deviceName,
             )}
           </>
         ) : (
-          <Typography variant="caption" color="text.disabled" sx={{ fontSize: '0.7rem' }}>
+          <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
             鼠标悬停端口查看详情
           </Typography>
         )}

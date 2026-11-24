@@ -105,25 +105,25 @@ const DeviceCardGrid: React.FC<DeviceCardGridProps> = React.memo(({ devices, sel
                   </Typography>
                   <Box sx={{ display: 'flex', gap: 0.5 }}>
                     <Tooltip title={collecting ? t('devices.collecting') : t('devices.collectTooltip')}>
-                      <IconButton size="small" onClick={() => onCollect(device)} disabled={collecting}
+                      <IconButton size="small" aria-label={collecting ? t('devices.collecting') : t('devices.collectTooltip')} onClick={() => onCollect(device)} disabled={collecting}
                         sx={{ color: colors.primary, '&:hover': { bgcolor: colors.secondary } }}>
                         <CloudUpload fontSize="small" />
                       </IconButton>
                     </Tooltip>
                     <Tooltip title={t('devices.viewDetailsTooltip')}>
-                      <IconButton size="small" component="a" href={`/devices/${device.name}`}
+                      <IconButton size="small" component="a" href={`/devices/${device.name}`} aria-label={t('devices.viewDetailsTooltip')}
                         sx={{ color: 'primary.main', '&:hover': { bgcolor: 'rgba(45,212,110,0.08)' } }}>
                         <RefreshIcon fontSize="small" />
                       </IconButton>
                     </Tooltip>
                     <Tooltip title={t('devices.editTooltip')}>
-                      <IconButton size="small" onClick={() => onEdit(device)}
+                      <IconButton size="small" aria-label={t('devices.editTooltip')} onClick={() => onEdit(device)}
                         sx={{ color: 'warning.main', '&:hover': { bgcolor: 'rgba(245,158,11,0.08)' } }}>
                         <Edit fontSize="small" />
                       </IconButton>
                     </Tooltip>
                     <Tooltip title={t('devices.deleteTooltip')}>
-                      <IconButton size="small" onClick={() => onDelete(device)}
+                      <IconButton size="small" aria-label={t('devices.deleteTooltip')} onClick={() => onDelete(device)}
                         sx={{ color: 'error.main', '&:hover': { bgcolor: 'rgba(239,68,68,0.08)' } }}>
                         <Delete fontSize="small" />
                       </IconButton>

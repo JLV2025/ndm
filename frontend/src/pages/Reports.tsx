@@ -241,12 +241,12 @@ export default function ReportsPage() {
                   <TableCell>
                     {r.rom_version
                       ? <Chip label={r.rom_version} size="small" variant="outlined" />
-                      : <Typography variant="caption" color="text.disabled">—</Typography>}
+                      : <Typography variant="caption" color="text.secondary">—</Typography>}
                   </TableCell>
                   <TableCell>
                     {r.uptime_days != null
                       ? t('reports.uptimeDays').replace('{days}', String(r.uptime_days))
-                      : <Typography variant="caption" color="text.disabled">—</Typography>}
+                      : <Typography variant="caption" color="text.secondary">—</Typography>}
                   </TableCell>
                   <TableCell>{fmtTime(r.last_synced)}</TableCell>
                 </TableRow>

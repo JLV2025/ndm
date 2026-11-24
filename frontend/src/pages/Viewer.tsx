@@ -482,7 +482,7 @@ const Viewer: React.FC = () => {
                   <Typography variant="caption" color="text.secondary" sx={{ textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.65rem' }}>
                     {t(`viewer.dataTypes.${selectedDataType}` as any, selectedDataType)}
                   </Typography>
-                  <IconButton size="small" onClick={handleCopy} title={t('viewer.copyButton')}
+                  <IconButton size="small" onClick={handleCopy} title={t('viewer.copyButton')} aria-label={t('viewer.copyButton')}
                     sx={{ color: 'text.secondary', '&:hover': { color: 'primary.main' } }}>
                     <ContentCopy sx={{ fontSize: 16 }} />
                   </IconButton>
@@ -755,7 +755,7 @@ const Viewer: React.FC = () => {
                             )}
                             <Chip size="small" label={f.source} variant="outlined"
                               sx={{ height: 18, fontSize: '0.6rem', color: 'text.secondary', borderColor: 'divider' }} />
-                            <Typography variant="caption" sx={{ color: 'text.disabled', fontFamily: '"Fira Code", monospace', fontSize: '0.6rem' }}>
+                            <Typography variant="caption" sx={{ color: 'text.secondary', fontFamily: '"Fira Code", monospace', fontSize: '0.6rem' }}>
                               {f.rule_id}
                             </Typography>
                             {f.locatable ? (
@@ -764,7 +764,7 @@ const Viewer: React.FC = () => {
                               </Tooltip>
                             ) : (
                               <Tooltip title={t('audit.noLine')}>
-                                <Typography variant="caption" sx={{ color: 'text.disabled', ml: 'auto', fontSize: '0.58rem' }}>
+                                <Typography variant="caption" sx={{ color: 'text.secondary', ml: 'auto', fontSize: '0.58rem' }}>
                                   —
                                 </Typography>
                               </Tooltip>
@@ -786,7 +786,7 @@ const Viewer: React.FC = () => {
                                 {f.exempt.reason}
                               </Typography>
                               {f.exempt.compensating_control && (
-                                <Typography variant="caption" sx={{ display: 'block', color: 'text.disabled', fontSize: '0.6rem' }}>
+                                <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', fontSize: '0.6rem' }}>
                                   {t('exceptions.compensating')}：{f.exempt.compensating_control}
                                 </Typography>
                               )}
@@ -818,7 +818,7 @@ const Viewer: React.FC = () => {
                             </Typography>
                           )}
                           {f.controls && f.controls.length > 0 && (
-                            <Typography variant="caption" sx={{ display: 'block', color: 'text.disabled', mt: 0.5, fontSize: '0.6rem' }}>
+                            <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', mt: 0.5, fontSize: '0.6rem' }}>
                               {t('audit.controls')}：{f.controls.join(', ')}
                             </Typography>
                           )}

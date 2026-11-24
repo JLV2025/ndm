@@ -519,7 +519,7 @@ const DeviceList: React.FC = () => {
                         {od.last_seen ? new Date(od.last_seen).toLocaleString() : '-'}
                       </TableCell>
                       <TableCell align="right">
-                        <IconButton size="small" color="error" onClick={() => setOfflineToDelete(od)} title={t('devices.delete')}>
+                        <IconButton size="small" color="error" onClick={() => setOfflineToDelete(od)} title={t('devices.delete')} aria-label={t('devices.delete')}>
                           <Delete fontSize="small" />
                         </IconButton>
                       </TableCell>
