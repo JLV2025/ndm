@@ -48,6 +48,7 @@ import FrontPanel from '../components/devices/FrontPanel'
 import LifecycleCard from '../components/LifecycleCard'
 import type { Device, CollectResult, FrontPanelData, PortInfo } from '../types'
 import { useI18n } from '../i18n'
+import { formatDateTime } from '../shared/dateFormat'
 
 const DeviceDetail: React.FC = () => {
   const { t } = useI18n()
@@ -484,7 +485,7 @@ const DeviceDetail: React.FC = () => {
                 </Box>
                 {device.last_synced && (
                   <Typography variant="caption" color="warning.main" sx={{ mt: 0.5, fontWeight: 500 }}>
-                    {t('detail.dataBasedOn').replace('{date}', device.last_synced)}
+                    {t('detail.dataBasedOn').replace('{date}', formatDateTime(device.last_synced))}
                   </Typography>
                 )}
               </Box>

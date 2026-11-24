@@ -22,6 +22,7 @@ import {
 } from '@mui/material'
 import { DeleteSweep, Refresh, Save } from '@mui/icons-material'
 import { useI18n } from '../i18n'
+import { regularTableSx } from '../shared/tableDensity'
 import { retentionApi } from '../services/api'
 import type { RetentionPreview, RetentionStatus } from '../types'
 
@@ -143,7 +144,7 @@ const Retention: React.FC = () => {
   const hasData = !!preview && preview.totals.estimated_bytes > 0
 
   return (
-    <Container maxWidth="lg" sx={{ py: 3 }}>
+    <Container maxWidth="xl" sx={{ py: 3 }}>
       <Typography variant="h4" sx={{ fontWeight: 600, mb: 0.5 }}>
         {t('retention.title')}
       </Typography>
@@ -245,7 +246,7 @@ const Retention: React.FC = () => {
                   {t('retention.files')}
                 </Typography>
                 <TableContainer sx={{ maxHeight: 280 }}>
-                  <Table size="small" stickyHeader>
+                  <Table size="small" stickyHeader sx={regularTableSx}>
                     <TableHead>
                       <TableRow>
                         <TableCell>{t('retention.device')}</TableCell>
@@ -273,7 +274,7 @@ const Retention: React.FC = () => {
                   {t('retention.dbPayload')}
                 </Typography>
                 <TableContainer sx={{ maxHeight: 360 }}>
-                  <Table size="small" stickyHeader>
+                  <Table size="small" stickyHeader sx={regularTableSx}>
                     <TableHead>
                       <TableRow>
                         <TableCell>{t('retention.device')}</TableCell>

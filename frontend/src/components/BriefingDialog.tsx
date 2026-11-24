@@ -5,6 +5,7 @@ import {
 } from '@mui/material'
 import { ContentCopy } from '@mui/icons-material'
 import { useI18n } from '../i18n'
+import { formatDateTime } from '../shared/dateFormat'
 import BriefingTable from './BriefingTable'
 import type { AuditBriefing, BriefingTableSpec } from '../types'
 
@@ -83,7 +84,7 @@ const BriefingDialog: React.FC<{
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2, fontSize: '0.62rem' }}>
               {t('briefing.footerNote')}
               {briefing.provider && ` · ${briefing.provider}`}
-              {briefing.generated_at && ` · ${briefing.generated_at.replace('T', ' ')}`}
+              {briefing.generated_at && ` · ${formatDateTime(briefing.generated_at)}`}
             </Typography>
           </>
         )}

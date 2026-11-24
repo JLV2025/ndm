@@ -32,6 +32,8 @@ import {
   type CollectOutcome,
 } from './batchPolicy'
 import { useI18n } from '../i18n'
+import { regularTableSx } from '../shared/tableDensity'
+import { formatDateTime } from '../shared/dateFormat'
 import LocationFilter from '../components/devices/LocationFilter'
 import CollectionProgress from '../components/devices/CollectionProgress'
 import BatchCollectionPanel from '../components/devices/BatchCollectionPanel'
@@ -427,7 +429,7 @@ const DeviceList: React.FC = () => {
 
   if (loading) {
     return (
-      <Container maxWidth="lg" sx={{ py: 4 }}>
+      <Container maxWidth="xl" sx={{ py: 4 }}>
         <LinearProgress />
       </Container>
     )
@@ -497,7 +499,7 @@ const DeviceList: React.FC = () => {
             </Box>
           ) : (
             <TableContainer>
-              <Table size="small">
+              <Table size="small" sx={regularTableSx}>
                 <TableHead>
                   <TableRow>
                     <TableCell sx={{ fontWeight: 600, fontSize: '0.75rem' }}>{t('devices.offlineSerial')}</TableCell>
@@ -516,7 +518,7 @@ const DeviceList: React.FC = () => {
                         {od.last_device ? `${od.last_device}${od.last_member ? ` (成员 ${od.last_member})` : ''}` : '-'}
                       </TableCell>
                       <TableCell sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                        {od.last_seen ? new Date(od.last_seen).toLocaleString() : '-'}
+                        {od.last_seen ? formatDateTime(od.last_seen) : '-'}
                       </TableCell>
                       <TableCell align="right">
                         <IconButton size="small" color="error" onClick={() => setOfflineToDelete(od)} title={t('devices.delete')} aria-label={t('devices.delete')}>

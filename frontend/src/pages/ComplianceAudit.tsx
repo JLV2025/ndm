@@ -14,6 +14,8 @@ import { auditApi } from '../services/api'
 import BriefingDialog from '../components/BriefingDialog'
 import { sessionManager } from '../services/auth'
 import { useI18n } from '../i18n'
+import { denseTableSx } from '../shared/tableDensity'
+import { formatDateTime } from '../shared/dateFormat'
 import type { AuditBriefing, AuditByRule, AuditByRuleItem, AuditRun, AuditRunDetail, AuditTrendDiff, AuditTrends } from '../types'
 
 /** 与仪表盘一致的图表配色（深色主题） */
@@ -27,7 +29,7 @@ const DIFF_UP = '#FB923C'     // 恶化（橙，沿用"审计不用红"的纪律
 const triggerLabel = (t: (k: string, f?: string) => string, trigger: string) =>
   t(`auditPage.trigger.${trigger}`, trigger)
 
-const fmtTime = (ts: string) => (ts || '').replace('T', ' ').slice(0, 16)
+const fmtTime = (ts: string) => formatDateTime(ts)
 
 /**
  * 配置审计 —— 全网审计的触发入口与结果主页。
@@ -424,7 +426,7 @@ const ComplianceAudit: React.FC = () => {
                 {t('auditPage.emptyHistory')}
               </Typography>
             ) : (
-              <Table size="small">
+              <Table size="small" sx={denseTableSx}>
                 <TableHead>
                   <TableRow>
                     {[t('auditPage.colTime'), t('auditPage.colTrigger'), t('auditPage.colDevices'),

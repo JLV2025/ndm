@@ -264,6 +264,12 @@ const en: Record<string, string> = {
   'dashboard.chartConfigHistory': 'Config Trend',
   'dashboard.chartHeatmap': 'Config Change Heatmap',
   'dashboard.chartHeatmapNodata': 'No data',
+  'dashboard.showAll': 'Show All',
+  'dashboard.configHistoryAll': 'Config Change Trend & Heatmap',
+  'dashboard.heatmapAdded': 'Lines Added',
+  'dashboard.heatmapRemoved': 'Lines Removed',
+  'dashboard.heatmapNoChange': 'No Change',
+  'dashboard.top5': 'Top 5',
 
   // Front Panel
   'frontpanel.noPorts': 'No physical port data',

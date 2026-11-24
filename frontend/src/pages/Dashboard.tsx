@@ -26,6 +26,7 @@ import {
   CheckCircle,
   PauseCircle,
   ErrorOutline,
+  OpenInFull,
 } from '@mui/icons-material'
 import {
   PieChart, Pie, Cell,
@@ -37,6 +38,8 @@ import {
 import { deviceApi, collectorApi, alertsApi } from '../services/api'
 import { sessionManager } from '../services/auth'
 import { useI18n } from '../i18n'
+import { regularTableSx } from '../shared/tableDensity'
+import ConfigHistoryDialog from '../components/dashboard/ConfigHistoryDialog'
 import { getDeviceColor, getTypeLabel } from '../components/devices/deviceUtils'
 import type { Device } from '../types'
 
@@ -123,6 +126,7 @@ const Dashboard: React.FC = () => {
   })
   const [dashboardStats, setDashboardStats] = useState<DashboardStats | null>(null)
   const [configHistory, setConfigHistory] = useState<{ weeks: string[]; series: Array<{ device: string; data: Array<{ week: string; config_lines: number; timestamp: string }> }> } | null>(null)
+  const [configDialogOpen, setConfigDialogOpen] = useState(false)
   const [uniqueLocations, setUniqueLocations] = useState<string[]>([])
   const [selectedLocation, setSelectedLocation] = useState<string | null>(null)
   const [alertCount, setAlertCount] = useState(0)
@@ -351,10 +355,10 @@ const Dashboard: React.FC = () => {
     changed.sort((a, b) => b.lastChange.localeCompare(a.lastChange))
     const visible = [...changed, ...unchanged].slice(0, 10)
     const devices = visible.map(s => s.device)
-    const subtitle = configHistory.series.length > 10
-      ? `（${configHistory.series.length} 台中显示有变化的 10 台）`
-      : configHistory.series.length > visible.length
-        ? `（${configHistory.series.length} 台中 ${visible.length} 台有变化）`
+    const subtitle = configHistory.series.length > visible.length
+      ? `（${configHistory.series.length} 台中 ${visible.length} 台有变化）`
+      : changed.length > 0
+        ? `（${changed.length} 台有变化）`
         : ''
     return {
       data: configHistory.weeks.map(week => {
@@ -412,6 +416,11 @@ const Dashboard: React.FC = () => {
     const r = Math.round(60 + 195 * ratio)
     return `rgb(${r},0,0)`
   }
+
+  // 卡片空间有限：默认只显示 Top 5，全部内容在弹窗中查看
+  const compactTrendDevices = configHistoryChartData.devices.slice(0, 5)
+  const compactHeatmapDevices = heatmapData.devices.slice(0, 5)
+  const compactHeatmapGrid = heatmapData.grid.slice(0, 5)
 
   // 4 张统计卡片：配置数组驱动，消除复制粘贴
   const statCardDefs = useMemo(() => [
@@ -577,7 +586,7 @@ const Dashboard: React.FC = () => {
 
   if (devices.length === 0) {
     return (
-      <Container maxWidth={false} sx={{ py: 4 }}>
+      <Container maxWidth="xl" sx={{ py: 4 }}>
         <Paper sx={{ p: 6, textAlign: 'center' }}>
           <Box sx={{ mb: 3 }}>
             <Server sx={{ fontSize: 64, color: 'text.disabled' }} />
@@ -602,7 +611,7 @@ const Dashboard: React.FC = () => {
   }
 
   return (
-    <Container maxWidth={false} sx={{ py: 2 }}>
+    <Container maxWidth="xl" sx={{ py: 2 }}>
       {/* 页面头部 — 左侧绿色装饰条 */}
       <Box sx={{ mb: 2, display: 'flex', alignItems: 'flex-start', gap: 2, flexShrink: 0 }}>
         <Box
@@ -659,24 +668,36 @@ const Dashboard: React.FC = () => {
         <Box sx={{ display: 'flex', gap: 2, mb: 2, height: 220 }}>
           {/* 折线图 */}
           <Paper sx={{ flex: 1, p: 1.5, minWidth: 0 }}>
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center', mb: 0.5, textTransform: 'uppercase', letterSpacing: '0.06em', fontSize: '0.65rem' }}>
-              {t('dashboard.chartConfigHistory')} {configHistoryChartData.subtitle}
-            </Typography>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5, minWidth: 0 }}>
+              <Typography variant="caption" color="text.secondary" sx={{ flex: 1, textTransform: 'uppercase', letterSpacing: '0.06em', fontSize: '0.65rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {t('dashboard.chartConfigHistory')} {configHistoryChartData.subtitle}
+              </Typography>
+              {configHistoryChartData.devices.length > 5 && (
+                <>
+                  <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.6rem' }}>{t('dashboard.top5')}</Typography>
+                  <Button size="small" startIcon={<OpenInFull sx={{ fontSize: 14 }} />}
+                    onClick={() => setConfigDialogOpen(true)}
+                    sx={{ fontSize: '0.62rem', py: 0, px: 0.75, minWidth: 0 }}>
+                    {t('dashboard.showAll')}
+                  </Button>
+                </>
+              )}
+            </Box>
             <ResponsiveContainer width="100%" height={175}>
               <LineChart data={configHistoryChartData.data} margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke={CHART_COLORS.grid} strokeDasharray="3 3" />
-                <XAxis dataKey="week" tick={{ fill: CHART_COLORS.text, fontSize: 10 }} axisLine={{ stroke: CHART_COLORS.grid }} tickLine={false} />
-                <YAxis tick={{ fill: CHART_COLORS.text, fontSize: 10 }} axisLine={false} tickLine={false} width={50} />
+                <XAxis dataKey="week" tick={{ fill: CHART_COLORS.text, fontSize: 12 }} axisLine={{ stroke: CHART_COLORS.grid }} tickLine={false} />
+                <YAxis tick={{ fill: CHART_COLORS.text, fontSize: 12 }} axisLine={false} tickLine={false} width={56} />
                 <RechartsTooltip
                   contentStyle={{ backgroundColor: '#0F1223', border: '1px solid #1E293B', borderRadius: 6, fontSize: '0.75rem', color: '#F8FAFC' }}
                   labelStyle={{ color: '#94A3B8' }}
                 />
                 <Legend
-                  wrapperStyle={{ fontSize: '0.65rem', color: CHART_COLORS.text }}
+                  wrapperStyle={{ fontSize: '0.72rem', color: CHART_COLORS.text }}
                   iconType="line"
                   iconSize={10}
                 />
-                {configHistoryChartData.devices.map((device, i) => (
+                {compactTrendDevices.map((device, i) => (
                   <Line
                     key={device}
                     type="monotone"
@@ -684,7 +705,9 @@ const Dashboard: React.FC = () => {
                     name={device}
                     stroke={DEVICE_LINE_COLORS[i % DEVICE_LINE_COLORS.length]}
                     strokeWidth={2}
+                    strokeDasharray={i % 2 === 1 ? '6 3' : undefined}
                     dot={{ r: 3, strokeWidth: 1 }}
+                    isAnimationActive={false}
                     connectNulls
                   />
                 ))}
@@ -695,16 +718,38 @@ const Dashboard: React.FC = () => {
           {/* 热力图 */}
           {heatmapData.devices.length > 0 && (
             <Paper sx={{ flex: 1, p: 1.5, minWidth: 0, overflow: 'auto' }}>
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center', mb: 0.5, textTransform: 'uppercase', letterSpacing: '0.06em', fontSize: '0.65rem' }}>
-                {t('dashboard.chartHeatmap')}
-              </Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5, minWidth: 0 }}>
+                <Typography variant="caption" color="text.secondary" sx={{ flex: 1, textTransform: 'uppercase', letterSpacing: '0.06em', fontSize: '0.65rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {t('dashboard.chartHeatmap')}
+                </Typography>
+                {heatmapData.devices.length > 5 && (
+                  <>
+                    <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.6rem' }}>{t('dashboard.top5')}</Typography>
+                    <Button size="small" startIcon={<OpenInFull sx={{ fontSize: 14 }} />}
+                      onClick={() => setConfigDialogOpen(true)}
+                      sx={{ fontSize: '0.62rem', py: 0, px: 0.75, minWidth: 0 }}>
+                      {t('dashboard.showAll')}
+                    </Button>
+                  </>
+                )}
+              </Box>
+              <Box sx={{ display: 'flex', gap: 1.5, justifyContent: 'center', alignItems: 'center', mb: 0.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <Box sx={{ width: 8, height: 8, bgcolor: heatmapColor(50), borderRadius: 0.5 }} />
+                  <Typography sx={{ fontSize: '0.58rem', color: 'text.secondary' }}>{t('dashboard.heatmapAdded')}</Typography>
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <Box sx={{ width: 8, height: 8, bgcolor: heatmapColor(-50), borderRadius: 0.5 }} />
+                  <Typography sx={{ fontSize: '0.58rem', color: 'text.secondary' }}>{t('dashboard.heatmapRemoved')}</Typography>
+                </Box>
+              </Box>
               <Box sx={{ display: 'flex' }}>
                 {/* Y轴 — 设备名 */}
                 <Box sx={{ display: 'flex', flexDirection: 'column', flexShrink: 0, pr: 0.5 }}>
                   <Box sx={{ height: 24 }} />
-                  {heatmapData.devices.map(d => (
+                  {compactHeatmapDevices.map(d => (
                     <Box key={d} sx={{ height: 24, display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
-                      <Typography sx={{ fontSize: 9, fontFamily: '"Fira Code", monospace', color: CHART_COLORS.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 120 }}>
+                      <Typography sx={{ fontSize: 11, fontFamily: '"Fira Code", monospace', color: CHART_COLORS.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 120 }}>
                         {d}
                       </Typography>
                     </Box>
@@ -715,29 +760,29 @@ const Dashboard: React.FC = () => {
                   {/* X轴 — 周次间隔 */}
                   <Box sx={{ display: 'flex', height: 24 }}>
                     {heatmapData.columns.map(col => (
-                      <Box key={col} sx={{ flex: 1, minWidth: 36, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <Typography sx={{ fontSize: 8, color: CHART_COLORS.text, whiteSpace: 'nowrap' }}>
+                      <Box key={col} sx={{ flex: 1, minWidth: 40, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <Typography sx={{ fontSize: 10, color: CHART_COLORS.text, whiteSpace: 'nowrap' }}>
                           {col}
                         </Typography>
                       </Box>
                     ))}
                   </Box>
                   {/* 数据格 */}
-                  {heatmapData.devices.map((d, ri) => (
+                  {compactHeatmapDevices.map((d, ri) => (
                     <Box key={d} sx={{ display: 'flex', height: 24 }}>
-                      {heatmapData.grid[ri]?.map((cell, ci) => (
+                      {compactHeatmapGrid[ri]?.map((cell, ci) => (
                         <Box key={ci} sx={{
-                          flex: 1, minWidth: 36, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          flex: 1, minWidth: 40, display: 'flex', alignItems: 'center', justifyContent: 'center',
                           bgcolor: heatmapColor(cell.delta),
                           border: '1px solid rgba(255,255,255,0.06)',
                           position: 'relative',
                         }} title={cell.delta !== null ? `${d} →${heatmapData.columns[ci]}: Δ${cell.delta > 0 ? '+' : ''}${cell.delta} 行` : t('dashboard.chartHeatmapNodata')}>
                           {cell.delta !== null ? (
-                            <Typography sx={{ fontSize: 8, fontWeight: 700, color: cell.delta === 0 ? '#94A3B8' : '#F8FAFC', fontFamily: '"Fira Code", monospace' }}>
+                            <Typography sx={{ fontSize: 10, fontWeight: 700, color: cell.delta === 0 ? '#94A3B8' : '#F8FAFC', fontFamily: '"Fira Code", monospace' }}>
                               {cell.delta === 0 ? '0' : `${cell.delta > 0 ? '+' : ''}${cell.delta}`}
                             </Typography>
                           ) : (
-                            <Typography sx={{ fontSize: 8, color: '#475569' }}>—</Typography>
+                            <Typography sx={{ fontSize: 10, color: '#94A3B8' }}>—</Typography>
                           )}
                         </Box>
                       ))}
@@ -801,7 +846,7 @@ const Dashboard: React.FC = () => {
         )}
 
         <TableContainer>
-          <Table size="small">
+          <Table size="small" sx={regularTableSx}>
             <TableHead>
               <TableRow>
                 <TableCell onClick={() => handleSort('name')} sx={sortStyle('name')}>
@@ -895,6 +940,16 @@ const Dashboard: React.FC = () => {
           </Table>
         </TableContainer>
       </Paper>
+
+      <ConfigHistoryDialog
+        open={configDialogOpen}
+        onClose={() => setConfigDialogOpen(false)}
+        trendData={configHistoryChartData.data}
+        trendDevices={configHistoryChartData.devices}
+        heatmap={heatmapData}
+        lineColors={DEVICE_LINE_COLORS}
+        colorFor={heatmapColor}
+      />
     </Container>
   )
 }

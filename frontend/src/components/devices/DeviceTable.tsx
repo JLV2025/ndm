@@ -3,6 +3,8 @@ import { Box, Paper, Typography, Table, TableBody, TableCell, TableContainer, Ta
 import { Storage, CloudUpload, Delete } from '@mui/icons-material'
 import { getDeviceColor, getTypeLabel } from './deviceUtils'
 import { useI18n } from '../../i18n'
+import { regularTableSx } from '../../shared/tableDensity'
+import { formatDateTime } from '../../shared/dateFormat'
 import type { Device, BatchItemStatus } from '../../types'
 
 interface DeviceTableProps {
@@ -57,7 +59,7 @@ const DeviceTable: React.FC<DeviceTableProps> = React.memo(({
       </Box>
 
       <TableContainer>
-        <Table size="small">
+        <Table size="small" sx={regularTableSx}>
           <TableHead>
             <TableRow>
               <TableCell padding="checkbox">
@@ -139,16 +141,7 @@ const DeviceTable: React.FC<DeviceTableProps> = React.memo(({
                     {device.model || '-'}
                   </TableCell>
                   <TableCell sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>
-                    {device.last_synced
-                      ? (() => {
-                          const ts = device.last_synced!;
-                          // SQLite ISO 格式: "2026-07-07T13:45:43.847553" → MM/DD/YYYY HH:MM:SS
-                          const m = ts.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/);
-                          if (m) return `${m[2]}/${m[3]}/${m[1]} ${m[4]}:${m[5]}:${m[6]}`;
-                          // 已经是 MM/DD/YYYY HH:MM 格式（旧 YAML 数据），直接返回
-                          return ts;
-                        })()
-                      : '-'}
+                    {device.last_synced ? formatDateTime(device.last_synced) : '-'}
                   </TableCell>
                   <TableCell align="right">
                     <Box sx={{ display: 'flex', gap: 0.5 }}>

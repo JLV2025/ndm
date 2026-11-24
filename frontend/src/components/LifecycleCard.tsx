@@ -10,6 +10,7 @@ import { ImportDialog, ModelEolDialog } from './LifecycleDialogs'
 import { httpDetail } from './AuditExceptionDialog'
 import { useI18n } from '../i18n'
 import { STATUS_COLOR } from '../shared/constants'
+import { formatDate } from '../shared/dateFormat'
 import type { DeviceLifecycle, LifecycleModelEol } from '../types'
 
 const SOURCE_COLORS: Record<string, string> = { api: '#3B82F6', manual: '#94A3B8' }
@@ -172,12 +173,12 @@ const LifecycleCard: React.FC<{ deviceName: string }> = ({ deviceName }) => {
                     <TableCell sx={{ fontSize: '0.72rem', py: 0.4 }}>
                       <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.6 }}>
                         <StatusDot status={s.warranty_status} />
-                        <span>{s.warranty_end || t('lifecycle.notRegistered')}</span>
+                        <span>{s.warranty_end ? formatDate(s.warranty_end) : t('lifecycle.notRegistered')}</span>
                       </Box>
                     </TableCell>
                     <TableCell sx={{ fontSize: '0.68rem', color: 'text.secondary', py: 0.4 }}>{s.note || '—'}</TableCell>
                     <TableCell sx={{ fontSize: '0.66rem', color: 'text.secondary', py: 0.4 }}>
-                      {s.verified_at ? `${s.verified_at.slice(0, 10)}${s.verified_by ? ` · ${s.verified_by}` : ''}` : '—'}
+                      {s.verified_at ? `${formatDate(s.verified_at)}${s.verified_by ? ` · ${s.verified_by}` : ''}` : '—'}
                     </TableCell>
                     <TableCell sx={{ py: 0.4, width: 40 }}>
                       <IconButton size="small" onClick={() => setEditOpen(true)} title={t('lifecycle.editWarranty')} aria-label={t('lifecycle.editWarranty')}>

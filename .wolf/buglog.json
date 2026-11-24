@@ -2327,6 +2327,200 @@
       "related_bugs": [],
       "occurrences": 1,
       "last_seen": "2026-11-24T08:13:32.363Z"
+    },
+    {
+      "id": "bug-138",
+      "timestamp": "2026-11-24T08:34:12.489Z",
+      "error_message": "Wrong reference: false should be xl",
+      "file": "frontend/src/pages/Dashboard.tsx",
+      "root_cause": "Used \"false\" instead of \"xl\"",
+      "fix": "Changed false → xl",
+      "tags": [
+        "auto-detected",
+        "wrong-reference",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 2,
+      "last_seen": "2026-11-24T08:34:16.922Z"
+    },
+    {
+      "id": "bug-139",
+      "timestamp": "2026-11-24T08:34:35.702Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/pages/Reports.tsx",
+      "root_cause": "Had \"lg\"",
+      "fix": "Changed to \"xl\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-24T08:34:35.702Z"
+    },
+    {
+      "id": "bug-140",
+      "timestamp": "2026-11-24T08:34:47.655Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/pages/Retention.tsx",
+      "root_cause": "Had \"lg\"",
+      "fix": "Changed to \"xl\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-24T08:34:47.655Z"
+    },
+    {
+      "id": "bug-141",
+      "timestamp": "2026-11-24T08:35:18.127Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/pages/DeviceList.tsx",
+      "root_cause": "Had \"lg\"",
+      "fix": "Changed to \"xl\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-24T08:35:18.127Z"
+    },
+    {
+      "id": "bug-142",
+      "timestamp": "2026-11-24T08:36:09.003Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/pages/Alerts.tsx",
+      "root_cause": "Had 'alerts.markRead'",
+      "fix": "Changed to '3px'",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 2,
+      "last_seen": "2026-11-24T08:36:14.485Z"
+    },
+    {
+      "id": "bug-143",
+      "timestamp": "2026-11-24T08:47:05.151Z",
+      "error_message": "CSS fix: display, fontSize, fill",
+      "file": "frontend/src/pages/Dashboard.tsx",
+      "root_cause": "display: 'block', textAlign: 'center', mb: 0.5, textTransform: 'uppercase', letterSpacing: '0.06em', fontSize: '0.65rem' → 'flex', alignItems: 'center', gap: 1, mb: 0.5, minWidth: 0; fontSize: '0.65rem', color: CHART_COLORS.text → '0.72rem', color: CHART_COLORS.text; fill: CHART_COLORS.text, fontSize: 10 → CHART_COLORS.text, fontSize: 12",
+      "fix": "Changed display: 'block', textAlign: 'center', mb: 0.5, textTransform: 'uppercase', letterSpacing: '0.06em', fontSize: '0.65rem' → 'flex', alignItems: 'center', gap: 1, mb: 0.5, minWidth: 0; fontSize: '0.65rem', color: CHART_COLORS.text → '0.72rem', color: CHART_COLORS.text; fill: CHART_COLORS.text, fontSize: 10 → CHART_COLORS.text, fontSize: 12",
+      "tags": [
+        "auto-detected",
+        "style-fix",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 2,
+      "last_seen": "2026-11-24T08:47:18.142Z"
+    },
+    {
+      "id": "bug-144",
+      "timestamp": "2026-11-24T08:48:49.582Z",
+      "error_message": "CSS fix: ts",
+      "file": "frontend/src/pages/ComplianceAudit.tsx",
+      "root_cause": "ts: string) => (ts || '').replace('T', ' ').slice(0, 16) → string) => formatDateTime(ts)",
+      "fix": "Changed ts: string) => (ts || '').replace('T', ' ').slice(0, 16) → string) => formatDateTime(ts)",
+      "tags": [
+        "auto-detected",
+        "style-fix",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-24T08:48:49.582Z"
+    },
+    {
+      "id": "bug-145",
+      "timestamp": "2026-11-24T08:50:01.129Z",
+      "error_message": "Type error",
+      "file": "frontend/src/components/LifecycleCard.tsx",
+      "root_cause": "Missing or incorrect type annotation",
+      "fix": "Added type assertion/annotation",
+      "tags": [
+        "auto-detected",
+        "type-fix",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-24T08:50:01.129Z"
+    },
+    {
+      "id": "bug-146",
+      "timestamp": "2026-11-24T08:50:07.770Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/components/LifecycleCard.tsx",
+      "root_cause": "Had `${s.verified_at.slice(0, 10)}${s.verified_by ? `",
+      "fix": "Changed to `${formatDate(s.verified_at)}${s.verified_by ? `",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-24T08:50:07.770Z"
+    },
+    {
+      "id": "bug-147",
+      "timestamp": "2026-11-24T08:50:41.890Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/pages/Viewer.tsx",
+      "root_cause": "Had ')} ${f.exempt.expires_at}`",
+      "fix": "Changed to ')} ${formatDate(f.exempt.expires_at)}`",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 2,
+      "last_seen": "2026-11-24T08:51:49.871Z"
+    },
+    {
+      "id": "bug-148",
+      "timestamp": "2026-11-24T08:51:12.058Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/components/BriefingDialog.tsx",
+      "root_cause": "Had ` · ${briefing.generated_at.replace('",
+      "fix": "Changed to ` · ${formatDateTime(briefing.generated_at)}`",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-24T08:51:12.058Z"
+    },
+    {
+      "id": "bug-149",
+      "timestamp": "2026-11-24T09:18:25.743Z",
+      "error_message": "仪表盘配置变更趋势的折线在后台标签页/截图时不显示，只剩坐标轴和图例",
+      "file": "frontend/src/pages/Dashboard.tsx; frontend/src/components/dashboard/ConfigHistoryDialog.tsx",
+      "root_cause": "Recharts 折线默认入场动画依赖 requestAnimationFrame；浏览器窗口不在前台时动画未完成，SVG 路径已生成但被 dash 偏移隐藏",
+      "fix": "紧凑图与全屏弹窗的 Line 都加 isAnimationActive={false}，数据立即绘制；卡片默认 Top5，显示全部改走 fullScreen ConfigHistoryDialog",
+      "tags": [
+        "recharts",
+        "animation",
+        "dashboard",
+        "screenshot",
+        "headless"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-24T09:18:25.743Z"
     }
   ]
 }

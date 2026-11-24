@@ -1,13 +1,14 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-11-24T08:18:18.766Z
-> Files: 103 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-11-24T08:54:18.910Z
+> Files: 108 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../temp/ndm-design-review/
 
 - `drive-alerts-filter.js` — 在已打开的告警中心里，把类型筛选切到「配置漂移」 (~654 tok)
 - `drive-alerts.js` — 连接到可见的 Chrome 窗口，注入登录态并打开告警中心 (~544 tok)
 - `inspect-alerts-layout.js` — 重载可见浏览器并检查告警表格列宽 / 换行 (~507 tok)
+- `verify-a.js` — A 方案验收：数据页宽度统一 xl(1536)；常规数据表行高 43，超长历史表 34 (~939 tok)
 - `verify-p1.js` — P1 验收脚本（1920×1200）：告警类型 key、表格溢出、图标按钮可访问名、文字对比度 (~1922 tok)
 
 ## ./
@@ -163,18 +164,22 @@
 
 ## frontend/src/components/
 
-- `BriefingDialog.tsx` — 极简 Markdown 渲染：标题行加粗、`- ` 列表、**加粗** —— 不引第三方依赖 (~1099 tok)
+- `BriefingDialog.tsx` — 极简 Markdown 渲染：标题行加粗、`- ` 列表、**加粗** —— 不引第三方依赖 (~1114 tok)
 - `BriefingTable.tsx` — 简报内嵌表格 —— 数据来自**引擎装配**（audit_briefing.build_tables），不是 AI 生成的。 (~580 tok)
 - `ErrorBoundary.tsx` — dictionaries (~728 tok)
-- `LifecycleCard.tsx` — 状态 → 芯片配色（与 STATUS_COLOR 同一语义：ok 绿 / soon 橙 / expired 红 / none 灰） (~3813 tok)
+- `LifecycleCard.tsx` — 状态 → 芯片配色（与 STATUS_COLOR 同一语义：ok 绿 / soon 橙 / expired 红 / none 灰） (~3835 tok)
 - `LifecycleDialogs.tsx` — 生命周期对话框 —— 详情页卡片与生命周期页**共用**（两处写同一 API）。 (~1908 tok)
+
+## frontend/src/components/dashboard/
+
+- `ConfigHistoryDialog.tsx` — AXIS — renders modal (~2116 tok)
 
 ## frontend/src/components/devices/
 
 - `BatchCollectionPanel.tsx` — 由父组件更新设备的实时进度（0-100）+ 步骤信息 (~2149 tok)
 - `CollectResultDialog.tsx` — CollectResultDialog — renders modal (~1171 tok)
 - `DeviceCardGrid.tsx` — DeviceCardGrid (~1878 tok)
-- `DeviceTable.tsx` — DeviceTable — renders table (~2547 tok)
+- `DeviceTable.tsx` — DeviceTable — renders table (~2444 tok)
 - `FrontPanel.tsx` — 端口状态 → 颜色映射 (~5966 tok)
 - `ImportDialog.tsx` — ImportDialog — renders table, modal (~2784 tok)
 
@@ -187,28 +192,28 @@
 
 ## frontend/src/i18n/
 
-- `en.ts` — Declares en (~11390 tok)
-- `zh.ts` — Declares zh (~8464 tok)
+- `en.ts` — Declares en (~11466 tok)
+- `zh.ts` — Declares zh (~8527 tok)
 
 ## frontend/src/pages/
 
-- `Alerts.tsx` — 字段中文标签映射 (~4652 tok)
-- `BatchExec.tsx` — 执行队列的一项 (~7113 tok)
+- `Alerts.tsx` — 字段中文标签映射 (~4695 tok)
+- `BatchExec.tsx` — 执行队列的一项 (~7116 tok)
 - `batchPolicy.ts` — 批量采集的熔断/重试判定（纯函数，便于单测）。 (~570 tok)
-- `ComplianceAudit.tsx` — 与仪表盘一致的图表配色（深色主题） (~8786 tok)
-- `ComplianceStandard.tsx` — 档位 → 配色，与查看器审计模式保持一致（刻意不用红色系：这是建议强度不是违规等级） (~7882 tok)
-- `Dashboard.tsx` — 区间流量 Top10 —— 周锚定计数器差值算出的区间平均速率，不是瞬时速率 (~10850 tok)
-- `DeviceDetail.tsx` — DeviceDetail (~6873 tok)
-- `DeviceList.tsx` — 单个设备的完整收集流程（Ping → Collect）。position < 0 / skipPing 表示第二轮重试。 (~7161 tok)
-- `Lifecycle.tsx` — 生命周期页 —— 全部物理设备（堆叠成员逐台 + 单机）一行一台。 (~4886 tok)
+- `ComplianceAudit.tsx` — 与仪表盘一致的图表配色（深色主题） (~8816 tok)
+- `ComplianceStandard.tsx` — 档位 → 配色，与查看器审计模式保持一致（刻意不用红色系：这是建议强度不是违规等级） (~7913 tok)
+- `Dashboard.tsx` — 区间流量 Top10 —— 周锚定计数器差值算出的区间平均速率，不是瞬时速率 (~11746 tok)
+- `DeviceDetail.tsx` — DeviceDetail (~6893 tok)
+- `DeviceList.tsx` — 单个设备的完整收集流程（Ping → Collect）。position < 0 / skipPing 表示第二轮重试。 (~7195 tok)
+- `Lifecycle.tsx` — 生命周期页 —— 全部物理设备（堆叠成员逐台 + 单机）一行一台。 (~4946 tok)
 - `LLMSettings.tsx` — LLM 配置页：日志分析与专家简报共用，Provider 列表顺序即回退顺序 (~1911 tok)
-- `LogAnalyzer.tsx` — 严重级别 → 颜色 (数字→hex) (~6909 tok)
+- `LogAnalyzer.tsx` — 严重级别 → 颜色 (数字→hex) (~6929 tok)
 - `Login.tsx` — Login (~2311 tok)
 - `NetworkTopology.tsx` — NetworkTopology (~1854 tok)
 - `PortTopology.tsx` — fadeIn (~2167 tok)
-- `Reports.tsx` — 两张表的默认排序：型号字母序 / 吞吐降序 (~4427 tok)
-- `Retention.tsx` — GB — renders table, modal (~3466 tok)
-- `Viewer.tsx` — 语义颜色常量 — 对应 MUI OLED Dark 主题 (~12970 tok)
+- `Reports.tsx` — 两张表的默认排序：型号字母序 / 吞吐降序 (~4462 tok)
+- `Retention.tsx` — GB — renders table, modal (~3494 tok)
+- `Viewer.tsx` — 语义颜色常量 — 对应 MUI OLED Dark 主题 (~12994 tok)
 
 ## frontend/src/services/
 
@@ -219,11 +224,14 @@
 
 - `alertTypes.ts` — 后端告警类型 → 前端筛选/展示的唯一清单（新增类型时只改这里 + i18n） (~170 tok)
 - `constants.ts` — 全局共享常量 — 设备颜色、图例、端点前缀 (~1816 tok)
+- `dateFormat.ts` — 公司统一美式日期：MM/DD/YYYY（时间 HH:mm:ss） (~409 tok)
+- `tableDensity.ts` — 常规数据表：数据行最小高度 43px（1920×1200 @100% 基准） (~105 tok)
 
 ## frontend/src/test/
 
 - `alertTypes.test.tsx` — 与 i18n/index.tsx 的 t(key, fallback) 行为一致 (~328 tok)
 - `batchPolicy.test.tsx` — outcome (~778 tok)
+- `dateFormat.test.tsx` (~170 tok)
 
 ## frontend/src/types/
 

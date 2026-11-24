@@ -20,6 +20,7 @@ import LocationFilter from '../components/devices/LocationFilter'
 import AuditExceptionDialog from '../components/AuditExceptionDialog'
 import BriefingDialog from '../components/BriefingDialog'
 import { useI18n } from '../i18n'
+import { formatDate, formatDateTime } from '../shared/dateFormat'
 
 /** 语义颜色常量 — 对应 MUI OLED Dark 主题 */
 const DIFF_COLORS = {
@@ -609,7 +610,7 @@ const Viewer: React.FC = () => {
                   <Chip size="small" label={t('audit.lineCount').replace('{n}', String(auditLines.length))}
                     sx={{ height: 18, fontSize: '0.6rem', bgcolor: 'rgba(148,163,184,0.1)', color: 'text.secondary' }} />
                   {auditResult.collected_at && (
-                    <Chip size="small" label={`${auditResult.week} · ${auditResult.collected_at.slice(0, 16)}`}
+                    <Chip size="small" label={`${auditResult.week} · ${formatDateTime(auditResult.collected_at)}`}
                       sx={{ height: 18, fontSize: '0.6rem', bgcolor: 'rgba(148,163,184,0.1)', color: 'text.secondary' }} />
                   )}
                 </Box>
@@ -780,7 +781,7 @@ const Viewer: React.FC = () => {
                               <Typography variant="caption"
                                 sx={{ display: 'block', color: EXEMPT_COLOR.text, fontSize: '0.62rem' }}>
                                 <b>{f.exempt.exception_id}</b> · {f.exempt.approved_by}
-                                {` · ${t('exceptions.expiresAt')} ${f.exempt.expires_at}`}
+                                {` · ${t('exceptions.expiresAt')} ${formatDate(f.exempt.expires_at)}`}
                               </Typography>
                               <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', fontSize: '0.62rem' }}>
                                 {f.exempt.reason}

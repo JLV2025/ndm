@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent,
+  Alert, Box, Button, Chip, CircularProgress, Container, Dialog, DialogActions, DialogContent,
   DialogTitle, FormControl, IconButton, InputLabel, MenuItem, Paper, Select, Table, TableBody,
   TableCell, TableContainer, TableHead, TableRow, TableSortLabel, TextField, Tooltip, Typography,
 } from '@mui/material'
@@ -10,6 +10,8 @@ import { ImportDialog, ModelEolDialog } from '../components/LifecycleDialogs'
 import { httpDetail } from '../components/AuditExceptionDialog'
 import { useI18n } from '../i18n'
 import { STATUS_COLOR, STATUS_RANK } from '../shared/constants'
+import { regularTableSx } from '../shared/tableDensity'
+import { formatDate } from '../shared/dateFormat'
 import type { LifecycleModelEol, PhysicalLifecycleRow } from '../types'
 
 /**
@@ -161,7 +163,7 @@ const Lifecycle: React.FC = () => {
     : `${t(`lifecycle.status.${s}`)} ${counts[s] || 0}`
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Container maxWidth="xl" sx={{ py: 3 }}>
       <Typography variant="h5" sx={{ fontWeight: 600, mb: 0.5 }}>{t('nav.lifecycle')}</Typography>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2 }}>
         {t('lifecycle.page.hint')}
@@ -225,7 +227,7 @@ const Lifecycle: React.FC = () => {
           </Typography>
         ) : (
           <TableContainer sx={{ mt: 1 }}>
-            <Table size="small" stickyHeader>
+            <Table size="small" stickyHeader sx={regularTableSx}>
               <TableHead>
                 <TableRow>
                   <SortHead field="name" label={t('lifecycle.physicalName')} sort={sort} onSort={handleSort} />
@@ -263,12 +265,12 @@ const Lifecycle: React.FC = () => {
                       </Button>
                     </TableCell>
                     <TableCell sx={{ fontSize: '0.72rem', color: STATUS_COLOR[r.eol.status] }}>
-                      {r.eol.end_of_sale || (r.eol.not_announced ? t('lifecycle.notAnnounced') : '—')}
+                      {r.eol.end_of_sale ? formatDate(r.eol.end_of_sale) : (r.eol.not_announced ? t('lifecycle.notAnnounced') : '—')}
                     </TableCell>
                     <TableCell sx={{ fontSize: '0.72rem', color: STATUS_COLOR[r.eol.status] }}>
-                      {r.eol.end_of_support || (r.eol.not_announced ? t('lifecycle.notAnnounced') : '—')}
+                      {r.eol.end_of_support ? formatDate(r.eol.end_of_support) : (r.eol.not_announced ? t('lifecycle.notAnnounced') : '—')}
                     </TableCell>
-                    <TableCell sx={{ fontSize: '0.72rem' }}>{r.warranty_end || '—'}</TableCell>
+                    <TableCell sx={{ fontSize: '0.72rem' }}>{formatDate(r.warranty_end)}</TableCell>
                     <TableCell><StatusDot status={r.warranty_status} /></TableCell>
                     <TableCell>
                       {r.source && (
@@ -279,7 +281,7 @@ const Lifecycle: React.FC = () => {
                       )}
                     </TableCell>
                     <TableCell sx={{ fontSize: '0.66rem', color: 'text.secondary' }}>
-                      {r.verified_at ? r.verified_at.slice(0, 10) : '—'}
+                      {formatDate(r.verified_at)}
                     </TableCell>
                     <TableCell sx={{ width: 40 }}>
                       <IconButton size="small" onClick={() => setEditRow(r)} title={t('lifecycle.page.editRow')} aria-label={t('lifecycle.page.editRow')}>
@@ -314,7 +316,7 @@ const Lifecycle: React.FC = () => {
             load()
           }} />
       )}
-    </Box>
+    </Container>
   )
 }
 

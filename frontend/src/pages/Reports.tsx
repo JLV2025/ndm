@@ -7,6 +7,8 @@ import {
 import { Warning as WarningIcon, Download as DownloadIcon } from '@mui/icons-material'
 import { deviceApi, reportsApi } from '../services/api'
 import { useI18n } from '../i18n'
+import { regularTableSx } from '../shared/tableDensity'
+import { formatDateTime } from '../shared/dateFormat'
 import LocationFilter from '../components/devices/LocationFilter'
 
 type ReportType = 'device-status' | 'bandwidth-summary'
@@ -103,7 +105,7 @@ const SortHead: React.FC<{ field: string; label: string; sort: SortState; onSort
 )
 
 /** 采集/同步时间的本地化显示（后端存 ISO 字符串） */
-const fmtTime = (v?: string | null) => (v ? new Date(v).toLocaleString('zh-CN') : '—')
+const fmtTime = (v?: string | null) => formatDateTime(v)
 
 export default function ReportsPage() {
   const { t } = useI18n()
@@ -209,7 +211,7 @@ export default function ReportsPage() {
           </Alert>
         )}
         <TableContainer component={Paper}>
-          <Table size="small" stickyHeader>
+          <Table size="small" stickyHeader sx={regularTableSx}>
             <TableHead>
               <TableRow>
                 <SortHead field="name" label={t('reports.member')} sort={sort} onSort={handleSort} />
@@ -264,7 +266,7 @@ export default function ReportsPage() {
 
     return (
       <TableContainer component={Paper}>
-        <Table size="small" stickyHeader>
+        <Table size="small" stickyHeader sx={regularTableSx}>
           <TableHead>
             <TableRow>
               <SortHead field="device" label={t('reports.device')} sort={sort} onSort={handleSort} />
@@ -320,7 +322,7 @@ export default function ReportsPage() {
     reportType === 'bandwidth-summary' ? (data?.ports || []) : (data?.devices || [])
 
   return (
-    <Container maxWidth="lg" sx={{ mt: 4, mb: 8 }}>
+    <Container maxWidth="xl" sx={{ mt: 4, mb: 8 }}>
       <Box sx={{ mb: 3 }}>
         <Typography variant="h4" gutterBottom>{t('reports.title')}</Typography>
         <Typography variant="body2" color="text.secondary">{t('reports.description')}</Typography>

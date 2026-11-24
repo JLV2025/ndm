@@ -13,6 +13,7 @@ import {
 } from '@mui/icons-material'
 import { TreeView, TreeItem } from '@mui/x-tree-view'
 import { useI18n } from '../i18n'
+import { formatDateTime } from '../shared/dateFormat'
 import { logApi } from '../services/api'
 
 // ==============================
@@ -535,7 +536,7 @@ export default function LogAnalyzer() {
                     {typeof h.parsed === 'string' ? h.parsed : JSON.stringify(h.parsed)}
                   </Typography>
                 )}
-                <Typography variant="caption" sx={{ opacity: 0.5 }}>{h.created_at}</Typography>
+                <Typography variant="caption" sx={{ opacity: 0.5 }}>{formatDateTime(h.created_at)}</Typography>
               </CardContent>
             </Card>
           ))}

@@ -10,6 +10,7 @@ import { auditApi } from '../services/api'
 import { sessionManager } from '../services/auth'
 import type { AuditException, AuditExceptionsResponse, AuditRule, AuditRuleset } from '../types'
 import { useI18n } from '../i18n'
+import { formatDate, formatDateTime } from '../shared/dateFormat'
 import AuditExceptionDialog, { httpDetail } from '../components/AuditExceptionDialog'
 
 /** 档位 → 配色，与查看器审计模式保持一致（刻意不用红色系：这是建议强度不是违规等级） */
@@ -435,7 +436,7 @@ const ExceptionsPanel: React.FC = () => {
                   {e.id}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', ml: 'auto', fontSize: '0.62rem' }}>
-                  {t('exceptions.approvedBy')}: {e.approved_by} · {e.approved_at} → {e.expires_at}
+                  {t('exceptions.approvedBy')}: {e.approved_by} · {formatDate(e.approved_at)} → {formatDate(e.expires_at)}
                   {expiryText(e) && `（${expiryText(e)}）`}
                 </Typography>
               </Box>
@@ -456,7 +457,7 @@ const ExceptionsPanel: React.FC = () => {
               )}
               {e.revoked && (
                 <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', mt: 0.25 }}>
-                  {statusLabel('revoked')}：{e.revoked.by} · {e.revoked.at} —— {e.revoked.reason}
+                  {statusLabel('revoked')}：{e.revoked.by} · {formatDateTime(e.revoked.at)} —— {e.revoked.reason}
                 </Typography>
               )}
             </Box>

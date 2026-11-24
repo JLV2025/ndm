@@ -64,6 +64,7 @@
 - [2026-10-20] 侧栏 logo 下的产品名「NDM · app.title」：字号与导航按钮一致（0.8rem）、纯白 `#FFFFFF`、`fontWeight 600`，并加白色下划线（`textUnderlineOffset 4px`）。下划线先试 2px，用户看后要求改 **1px**。
 - [2026-10-20] 侧栏顶部放 Skyworks logo：原图白底深蓝字，处理成**白字/白图形 + 透明底**，让深蓝侧栏自然透出，避免白色方块。
 - [2026-11-24] **移动端不作为 NDM 前端评审/修复重点**（用户判定：页面信息密度大，小屏显示不下）。**设计基准为 1920×1200 @ 100% scale（用户确认，推荐使用该分辨率；小屏不推荐）**；评审与截图以 1920×1200 为主、1440 仅作兼容查看。原 P0（移动导航 / 窄屏布局溢出）降级为不修；移动端最多做非阻断的小屏提示，不做响应式改造。
+- [2026-11-24] **公司统一使用美式日期 `mm/dd/yyyy`**。前端所有展示日期统一为 `MM/DD/YYYY`（需要时间时用 `HH:mm:ss`），**不要改成 `YYYY-MM-DD`**；设备清单现有的 `MM/DD/YYYY HH:mm:ss` 是基准，其他页面向它对齐。
 
 ## Decision Log
 - 身份模型：`kind`(stack/standalone/member) + 成员行（`stack_name`+`member_no`，name 物化）；否决布尔列与全量重构（spec `docs/superpowers/specs/2026-09-22-device-identity-design.md`）；物理名唯一实现 `utils/device_identity.py`。
@@ -90,6 +91,8 @@
 - 流量改造只加 2 列原始读数（`in_octets`/`out_octets`），派生值读时算。
 - AAA 服务器计数改造（2026-10-08，bug-301，用户选定方案 B + 双平台范围）：新增 `aaa_server_min` 判定器（去重计数，`checks.py`），`hq_cs_/hq_cx_aaa_servers_two` 从 min_count 切换，YAML 去掉 pattern 参数；验证口径 = 全量套件 + 真实规则库对 36 台现网配置复跑（min=2 零命中）。
 - 空采集防线（2026-10-08，bug-302，用户选定）：空/过短 running-config → **断线重连**复采一次（同会话重发救不了失步）→ 仍异常按采集失败（% 标记落库 + failed 返回 + 跳过变更/拓扑告警）；审计 skipped 落库 `audit_runs.skipped_json`（schema v20）+ 历史表徽标 / 明细横幅 / 自动审计日志。历史运行 skipped 为 NULL（无从回溯，接受）。
+- **仪表盘配置变更图（2026-11-24 用户定案）**：卡片空间有限，默认只显示 Top 5；每张卡片「显示全部」打开 fullScreen `ConfigHistoryDialog`，弹窗内显示全部 10 条折线 + 完整热力图（含颜色图例）。折线设 `isAnimationActive={false}`，避免后台标签页/截图时动画未完成导致线不显示。
+- **行高与宽度标准（2026-11-24）**：数据页统一 `Container maxWidth="xl"`(1536)；常规数据表数据行 43px、超长审计历史表 34px，统一放 `shared/tableDensity.ts`；LLM 配置作为表单页保留 `lg`(1200)。日期统一公司美式 `MM/DD/YYYY`，共享 `shared/dateFormat.ts`。
 
 ## Key Learnings
 

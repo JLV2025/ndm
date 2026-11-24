@@ -11,6 +11,7 @@ import { batchApi, deviceApi } from '../services/api'
 import { sessionManager } from '../services/auth'
 import LocationFilter from '../components/devices/LocationFilter'
 import { useI18n } from '../i18n'
+import { formatDateTime } from '../shared/dateFormat'
 import type { BatchCheckResult, BatchHistoryDetail, BatchRun, Device } from '../types'
 
 /** 执行队列的一项 */
@@ -420,7 +421,7 @@ const BatchExec: React.FC = () => {
               {history.map((b) => (
                 <TableRow key={b.batch_id} hover sx={{ cursor: 'pointer' }}
                   onClick={() => openDetail(b.batch_id)}>
-                  <TableCell sx={{ fontSize: '0.72rem' }}>{(b.created_at || '').replace('T', ' ').slice(0, 16)}</TableCell>
+                  <TableCell sx={{ fontSize: '0.72rem' }}>{formatDateTime(b.created_at)}</TableCell>
                   <TableCell sx={{ fontSize: '0.72rem' }}>{b.username}</TableCell>
                   <TableCell sx={{ fontSize: '0.72rem' }}>
                     {b.mode === 'config'
@@ -484,7 +485,7 @@ const BatchExec: React.FC = () => {
           {t('batch.detail')}
           {detail && (
             <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1.5 }}>
-              {(detail.batch.created_at || '').replace('T', ' ').slice(0, 16)} · {detail.batch.username}
+              {formatDateTime(detail.batch.created_at)} · {detail.batch.username}
             </Typography>
           )}
         </DialogTitle>

@@ -264,6 +264,12 @@ const zh: Record<string, string> = {
   'dashboard.chartConfigHistory': '配置变更趋势',
   'dashboard.chartHeatmap': '配置变更热力图',
   'dashboard.chartHeatmapNodata': '无数据',
+  'dashboard.showAll': '显示全部',
+  'dashboard.configHistoryAll': '配置变更趋势与热力图',
+  'dashboard.heatmapAdded': '新增行',
+  'dashboard.heatmapRemoved': '删除行',
+  'dashboard.heatmapNoChange': '无变化',
+  'dashboard.top5': 'Top 5',
 
   'detail.dataBasedOn': '端口数据基于 {date} 采集，如需最新数据请点击上方收集按钮',
 

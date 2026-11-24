@@ -21,6 +21,8 @@ import {
 import { alertsApi } from '../services/api'
 import { useI18n } from '../i18n'
 import { ALERT_TYPE_KEYS, alertTypeLabel } from '../shared/alertTypes'
+import { regularTableSx } from '../shared/tableDensity'
+import { formatDateTime } from '../shared/dateFormat'
 
 /** 字段中文标签映射 */
 const FIELD_LABELS: Record<string, string> = {
@@ -327,7 +329,7 @@ export default function AlertsPage() {
         </Paper>
       ) : (
         <TableContainer component={Paper}>
-          <Table size="small">
+          <Table size="small" sx={regularTableSx}>
             <TableHead>
               <TableRow>
                 <TableCell>级别</TableCell>
@@ -377,17 +379,17 @@ export default function AlertsPage() {
                         </Box>
                       </Collapse>
                     </TableCell>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{new Date(a.created_at).toLocaleString('zh-CN')}</TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTime(a.created_at)}</TableCell>
                     <TableCell align="right">
                       <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'flex-end' }}>
                         {!a.is_read && (
                           <Tooltip title={t('alerts.markRead')}>
-                            <IconButton size="small" aria-label={t('alerts.markRead')} onClick={() => handleMarkRead(a.id)}><DoneAll /></IconButton>
+                            <IconButton size="small" sx={{ p: '3px' }} aria-label={t('alerts.markRead')} onClick={() => handleMarkRead(a.id)}><DoneAll /></IconButton>
                           </Tooltip>
                         )}
                         {!a.resolved_at && (
                           <Tooltip title={t('alerts.resolve')}>
-                            <IconButton size="small" color="success" aria-label={t('alerts.resolve')} onClick={() => handleResolve(a.id)}><CheckCircle /></IconButton>
+                            <IconButton size="small" color="success" sx={{ p: '3px' }} aria-label={t('alerts.resolve')} onClick={() => handleResolve(a.id)}><CheckCircle /></IconButton>
                           </Tooltip>
                         )}
                       </Box>
