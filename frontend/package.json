@@ -1,7 +1,7 @@
 {
   "name": "ndm-frontend",
   "private": true,
-  "version": "2.10.20",
+  "version": "2.11.24",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -2521,6 +2521,22 @@
       "related_bugs": [],
       "occurrences": 1,
       "last_seen": "2026-11-24T09:18:25.743Z"
+    },
+    {
+      "id": "bug-150",
+      "timestamp": "2026-11-24T09:24:32.395Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/package.json",
+      "root_cause": "Had \"2.10.20\"",
+      "fix": "Changed to \"2.11.24\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "json"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-24T09:24:32.396Z"
     }
   ]
 }
