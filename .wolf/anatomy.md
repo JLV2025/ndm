@@ -1,7 +1,14 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-11-24T07:48:05.519Z
-> Files: 102 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-11-24T08:18:18.766Z
+> Files: 103 tracked | Anatomy hits: 0 | Misses: 0
+
+## ../../temp/ndm-design-review/
+
+- `drive-alerts-filter.js` — 在已打开的告警中心里，把类型筛选切到「配置漂移」 (~654 tok)
+- `drive-alerts.js` — 连接到可见的 Chrome 窗口，注入登录态并打开告警中心 (~544 tok)
+- `inspect-alerts-layout.js` — 重载可见浏览器并检查告警表格列宽 / 换行 (~507 tok)
+- `verify-p1.js` — P1 验收脚本（1920×1200）：告警类型 key、表格溢出、图标按钮可访问名、文字对比度 (~1922 tok)
 
 ## ./
 
@@ -185,7 +192,7 @@
 
 ## frontend/src/pages/
 
-- `Alerts.tsx` — 字段中文标签映射 (~4588 tok)
+- `Alerts.tsx` — 字段中文标签映射 (~4652 tok)
 - `BatchExec.tsx` — 执行队列的一项 (~7113 tok)
 - `batchPolicy.ts` — 批量采集的熔断/重试判定（纯函数，便于单测）。 (~570 tok)
 - `ComplianceAudit.tsx` — 与仪表盘一致的图表配色（深色主题） (~8786 tok)

@@ -327,14 +327,14 @@ export default function AlertsPage() {
         </Paper>
       ) : (
         <TableContainer component={Paper}>
-          <Table>
+          <Table size="small">
             <TableHead>
               <TableRow>
                 <TableCell>级别</TableCell>
                 <TableCell>设备</TableCell>
-                <TableCell>类型</TableCell>
+                <TableCell sx={{ whiteSpace: 'nowrap' }}>类型</TableCell>
                 <TableCell>标题</TableCell>
-                <TableCell>时间</TableCell>
+                <TableCell sx={{ whiteSpace: 'nowrap', width: 150 }}>时间</TableCell>
                 <TableCell align="right">操作</TableCell>
               </TableRow>
             </TableHead>
@@ -350,16 +350,17 @@ export default function AlertsPage() {
                   >
                     <TableCell><Chip icon={<SevIcon />} label={sev.label} color={sev.color} size="small" /></TableCell>
                     <TableCell>{a.device_name}</TableCell>
-                    <TableCell>{alertTypeLabel(a.alert_type, t)}</TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{alertTypeLabel(a.alert_type, t)}</TableCell>
                     <TableCell>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         {a.title}
                         <IconButton
                           size="small"
+                          sx={{ p: 0.25 }}
                           aria-label={isExpanded ? t('alerts.collapse') : t('alerts.expand')}
                           onClick={() => { toggleExpand(a.id); loadSuggestion(a) }}
                         >
-                          {isExpanded ? <ExpandLess /> : <ExpandMore />}
+                          {isExpanded ? <ExpandLess fontSize="small" /> : <ExpandMore fontSize="small" />}
                         </IconButton>
                       </Box>
                       <Collapse in={isExpanded}>
@@ -376,7 +377,7 @@ export default function AlertsPage() {
                         </Box>
                       </Collapse>
                     </TableCell>
-                    <TableCell>{new Date(a.created_at).toLocaleString('zh-CN')}</TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{new Date(a.created_at).toLocaleString('zh-CN')}</TableCell>
                     <TableCell align="right">
                       <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'flex-end' }}>
                         {!a.is_read && (
