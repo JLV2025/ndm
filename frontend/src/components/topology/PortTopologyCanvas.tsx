@@ -988,6 +988,7 @@ export default function PortTopologyCanvas({
 // 水平缩放控件（替代 ReactFlow Controls）
 // ============================================================
 function ZoomControls({ instance }: { instance: ReactFlowInstance | null }) {
+  const { t } = useI18n()
   const btnSx = { color: '#94a3b8', '&:hover': { color: '#e2e8f0' }, p: 0.4 }
 
   return (

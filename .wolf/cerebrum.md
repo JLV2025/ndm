@@ -25,6 +25,7 @@
 - `zip()` 展开成员字段是陷阱（member_ids 空时 0 条）→ **以序列号为主轴**。
 - 迁移回填与采集写入的拆分规则逐项对齐（v18 漏 member_versions，bug-287）。
 - async 端点里调阻塞 IO（`requests.post` / `analyze_logs` / 数十秒的本地 LLM）必须 `await asyncio.to_thread(...)`；`api/logs.py` 曾漏用，分析期间 SSE 采集进度与其他请求一起卡死（2026-10-19 修复，回归测试 `test_logs_async.py`）。
+- [2026-11-25] 给**独立子组件**（如 `ZoomControls`）补 i18n 文案时，必须在该组件内 `const { t } = useI18n()`；主组件作用域里的 `t` 不可见，曾致 `ReferenceError: t is not defined` 并触发整页 ErrorBoundary。vite build 不查类型，改前端后跑 `npx tsc --noEmit`。
 
 ### 数据与解析
 - 数据形态用程序统计判断，别看被截断的输出（栽过两次）；断言前先跑统计脚本。
@@ -137,6 +138,7 @@
 - Blob 下载延迟 1s revoke（先 appendChild）；CSV 三件套 = BOM + CRLF/RFC4180 + Blob 时机。
 - SPA 缓存：index.html no-cache + bundle 名比对提示；`/assets/` 404 **不回落** index.html。
 - 前端测试并非 0 个：`src/test/test_login.tsx` 命中 vitest include，但缺 `@testing-library/dom`（peer）会在 import 阶段整套失败；用 `find -name "*.test.*"` 会漏掉 `test_*.tsx` 命名（2026-10-20 核实）。
+- [2026-11-25] 组件渲染回归测试可绕开缺失的 `@testing-library/dom`：用 `renderToStaticMarkup`（react-dom/server）+ `vi.mock('@xyflow/react')`，同步捕获渲染期异常；`src/test/portTopology.test.tsx` 已覆盖端口连接图有邻居数据时的完整渲染路径（空邻居会提前返回，测不到画布控件）。
 - 白底深色 logo 转深色主题用图：Pillow 按 `alpha = ((250 - min(r,g,b)) / 250) ** 0.5 * 255` 生成白色透明 PNG，保留抗锯齿；不要用整图灰度或简单阈值，否则细线会消失/文字出白边。产物放 `frontend/src/assets/`，Vite 直接 import（2026-10-20）。
 
 ### 环境
@@ -151,6 +153,7 @@
 - **start.bat 验证方式**：复制到临时目录、只改端口、PATH 前置假的 `python.bat`/`npm.bat`，可验证分支而不停用户正在运行的服务；副本用二进制读写保持 CRLF（2026-10-20）。
 - **采集连接超时**：`collect_device` 硬编码 120s（`collector_service.py:780/857`），经 `DeviceConnection` 传给 Netmiko 的 `conn_timeout` / `auth_timeout` / `banner_timeout`；`settings.yaml` 的 `ssh_timeout`（20/20/20）**未被采集链路读取**。Ping 预检 2s + 子进程 5s + TCP22 回退 3s。
 - **ui-ux-pro-max 技能（2026-11-24 评估）**：本机已装 v2.5.0（`~/.claude/plugins/cache/...`）。适合做设计规则/配色/字体/图表选型/UX 审查（`--domain chart|ux|color|typography`）；`--stack` 有 react/nextjs/shadcn/tailwind，但**没有 MUI**，代码示例不能照抄（本项目 MUI v5，无 Tailwind/shadcn）。SKILL.md 里 "Stack: React Native" 只是上游模板示例，不是限制。
+- **OpenWolf daemon 依赖 pm2（2026-11-25）**：`openwolf init` 会用 pm2 托管后台守护进程（`wolf-daemon.js`：Express/WebSocket 端口 18790 + dashboard 18791 + file-watcher + cron）。本机未装 pm2 时只打印提示，**初始化和核心功能不受影响**（`.wolf` 协议、hooks、anatomy、designqc 均正常）；需要常驻 dashboard 或后台自动扫描再 `pnpm add -g pm2`（本机 pnpm 11.23.0 / npm 11.12.1 可用）。
 - **设计评审问题与修复状态（2026-11-24）**：①⑥ 移动端无导航 / 窄屏溢出——**不修**（设计基准 1920×1200，小屏不推荐）；② caption/信息性 `text.disabled` 对比度不足——**已修**（改 `#94A3B8` / `text.secondary`，InputLabel 同步；`palette.text.disabled` 本身保留给真正 disabled 控件）；③ 告警类型显示 `alerts.type_config_drift`——**已修**（`shared/alertTypes.ts` + 中英文文案 + 未知类型回退）；④ IconButton 无可访问名——**已修**（42 个全部补 `aria-label`）；⑤ `MatrixRain` 常驻 rAF、opacity 0.7 且无 reduced-motion——**未修**（可选）；⑦ 告警页 `maxWidth="lg"`(1200) 在 1920 下裁切——**已修**（改 `xl`）；⑧ 页面内容宽度不统一（Dashboard 全宽 / 部分 xl / 告警·报告 lg）——**未修**（P2）。P1 验证：构建通过；1920 验收脚本 10 路由全 PASS；前端单测 14 通过，`test_login.tsx` 仍因缺 `@testing-library/dom` 失败（既有问题）。截图在 `.wolf/designqc-captures/1920x1200/`。
 
 ## 当前状态（2026-10-20）

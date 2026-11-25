@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-11-24T09:24:32.292Z
-> Files: 108 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-11-25T02:45:38.837Z
+> Files: 109 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../temp/ndm-design-review/
 
@@ -187,7 +187,7 @@
 
 - `DirectionPad.tsx` — DirectionPad (~467 tok)
 - `LocationTopologyCanvas.tsx` — NODE_H (~7766 tok)
-- `PortTopologyCanvas.tsx` — 解析设备命名规范：PVGD1SWI02 → { site: "PVG", room: "D1", typeCode: "SWI", num: 2 } (~14440 tok)
+- `PortTopologyCanvas.tsx` — 解析设备命名规范：PVGD1SWI02 → { site: "PVG", room: "D1", typeCode: "SWI", num: 2 } (~14448 tok)
 - `StpTopologyCanvas.tsx` — 边的运行时数据（buildLayout 注入；finalEdges 里刷新高亮/明细态） (~6785 tok)
 
 ## frontend/src/i18n/
@@ -232,6 +232,7 @@
 - `alertTypes.test.tsx` — 与 i18n/index.tsx 的 t(key, fallback) 行为一致 (~328 tok)
 - `batchPolicy.test.tsx` — outcome (~778 tok)
 - `dateFormat.test.tsx` (~170 tok)
+- `portTopology.test.tsx` — ReactFlow 在 jsdom 下依赖 ResizeObserver 等浏览器 API，这里只关心画布组件本身能否渲染 (~463 tok)
 
 ## frontend/src/types/
 

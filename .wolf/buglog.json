@@ -2537,6 +2537,42 @@
       "related_bugs": [],
       "occurrences": 1,
       "last_seen": "2026-11-24T09:24:32.396Z"
+    },
+    {
+      "id": "bug-151",
+      "timestamp": "2026-11-25T02:44:29.061Z",
+      "error_message": "Type error",
+      "file": "frontend/src/test/portTopology.test.tsx",
+      "root_cause": "Missing or incorrect type annotation",
+      "fix": "Added type assertion/annotation",
+      "tags": [
+        "auto-detected",
+        "type-fix",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-25T02:44:29.061Z"
+    },
+    {
+      "id": "bug-152",
+      "timestamp": "2026-11-25T02:52:00.000Z",
+      "error_message": "KR3D1SWI01 端口连接图打开报错：Application Error — t is not defined（ReferenceError），ErrorBoundary 接管整页",
+      "file": "frontend/src/components/topology/PortTopologyCanvas.tsx",
+      "root_cause": "9488e22 为图标按钮补 aria-label 时，在独立子组件 ZoomControls 内使用了 t('topology.zoomIn') 等，但该组件既没有调用 useI18n()，也没有通过 props 接收 t；主组件里的 t 不在子组件作用域。vite build 不跑 tsc，构建与既有单测都没有拦截。",
+      "fix": "在 ZoomControls 内补 const { t } = useI18n()；新增 src/test/portTopology.test.tsx（renderToStaticMarkup + mock @xyflow/react），用真实邻居数据覆盖完整渲染路径，回归时会在 1002 行抛错。",
+      "tags": [
+        "frontend",
+        "i18n",
+        "topology",
+        "port-topology",
+        "reference-error",
+        "zoom-controls",
+        "regression-test"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-25T02:52:00.000Z"
     }
   ]
 }
