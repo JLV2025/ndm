@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-11-25T02:45:38.837Z
-> Files: 109 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-11-25T05:44:22.514Z
+> Files: 120 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../temp/ndm-design-review/
 
@@ -159,7 +159,7 @@
 
 ## frontend/src/
 
-- `App.tsx` — 侧栏分组展开态的 localStorage 键 (~4816 tok)
+- `App.tsx` — 侧栏分组展开态的 localStorage 键 (~4841 tok)
 - `main.tsx` — 字体自托管（打包进 dist，无需外网） (~3007 tok)
 
 ## frontend/src/components/
@@ -169,10 +169,13 @@
 - `ErrorBoundary.tsx` — dictionaries (~728 tok)
 - `LifecycleCard.tsx` — 状态 → 芯片配色（与 STATUS_COLOR 同一语义：ok 绿 / soon 橙 / expired 红 / none 灰） (~3835 tok)
 - `LifecycleDialogs.tsx` — 生命周期对话框 —— 详情页卡片与生命周期页**共用**（两处写同一 API）。 (~1908 tok)
+- `MatrixRain.tsx` — MATRIX_CHARS (~1003 tok)
+- `UsDateField.tsx` — ISO 日期（YYYY-MM-DD）或空串 (~392 tok)
+- `ViewportNotice.tsx` — 设计基准 1920×1200；低于此宽度给出非阻断提示，不做响应式改造 (~308 tok)
 
 ## frontend/src/components/dashboard/
 
-- `ConfigHistoryDialog.tsx` — AXIS — renders modal (~2116 tok)
+- `ConfigHistoryDialog.tsx` — 每列对应的起始周（与 columns 等长），用于 tooltip / aria-label 的完整区间 (~2279 tok)
 
 ## frontend/src/components/devices/
 
@@ -192,17 +195,17 @@
 
 ## frontend/src/i18n/
 
-- `en.ts` — Declares en (~11466 tok)
-- `zh.ts` — Declares zh (~8527 tok)
+- `en.ts` — Declares en (~11549 tok)
+- `zh.ts` — Declares zh (~8585 tok)
 
 ## frontend/src/pages/
 
-- `Alerts.tsx` — 字段中文标签映射 (~4695 tok)
+- `Alerts.tsx` — 字段中文标签映射 (~4676 tok)
 - `BatchExec.tsx` — 执行队列的一项 (~7116 tok)
 - `batchPolicy.ts` — 批量采集的熔断/重试判定（纯函数，便于单测）。 (~570 tok)
 - `ComplianceAudit.tsx` — 与仪表盘一致的图表配色（深色主题） (~8816 tok)
 - `ComplianceStandard.tsx` — 档位 → 配色，与查看器审计模式保持一致（刻意不用红色系：这是建议强度不是违规等级） (~7913 tok)
-- `Dashboard.tsx` — 区间流量 Top10 —— 周锚定计数器差值算出的区间平均速率，不是瞬时速率 (~11746 tok)
+- `Dashboard.tsx` — 区间流量 Top10 —— 周锚定计数器差值算出的区间平均速率，不是瞬时速率 (~11895 tok)
 - `DeviceDetail.tsx` — DeviceDetail (~6893 tok)
 - `DeviceList.tsx` — 单个设备的完整收集流程（Ping → Collect）。position < 0 / skipPing 表示第二轮重试。 (~7195 tok)
 - `Lifecycle.tsx` — 生命周期页 —— 全部物理设备（堆叠成员逐台 + 单机）一行一台。 (~4946 tok)
@@ -226,13 +229,21 @@
 - `constants.ts` — 全局共享常量 — 设备颜色、图例、端点前缀 (~1816 tok)
 - `dateFormat.ts` — 公司统一美式日期：MM/DD/YYYY（时间 HH:mm:ss） (~409 tok)
 - `tableDensity.ts` — 常规数据表：数据行最小高度 43px（1920×1200 @100% 基准） (~105 tok)
+- `usDate.ts` — 公司统一美式日期：显示 mm/dd/yyyy，内部/接口使用 ISO（YYYY-MM-DD）。 (~242 tok)
 
 ## frontend/src/test/
 
 - `alertTypes.test.tsx` — 与 i18n/index.tsx 的 t(key, fallback) 行为一致 (~328 tok)
 - `batchPolicy.test.tsx` — outcome (~778 tok)
+- `configHistoryDialog.test.tsx` — Recharts 依赖浏览器尺寸测量；这里只验证可访问性结构 (~462 tok)
 - `dateFormat.test.tsx` (~170 tok)
+- `matrixRain.test.tsx` — ctxStub (~698 tok)
 - `portTopology.test.tsx` — ReactFlow 在 jsdom 下依赖 ResizeObserver 等浏览器 API，这里只关心画布组件本身能否渲染 (~463 tok)
+- `setup.ts` — Mock window.matchMedia (~215 tok)
+- `test_login.tsx` — renderLogin (~556 tok)
+- `usDate.test.tsx` (~284 tok)
+- `usDateField.test.tsx` — onChange (~374 tok)
+- `viewportNotice.test.tsx` — setWidth (~402 tok)
 
 ## frontend/src/types/
 

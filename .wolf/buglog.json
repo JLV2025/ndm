@@ -2573,6 +2573,154 @@
       "related_bugs": [],
       "occurrences": 1,
       "last_seen": "2026-11-25T02:52:00.000Z"
+    },
+    {
+      "id": "bug-153",
+      "timestamp": "2026-11-25T05:05:00.000Z",
+      "error_message": "npm install -D @testing-library/dom 失败：ERESOLVE，@vitest/mocker@3.1.1 的 peerOptional vite ^5/^6 与项目 vite@7.2.7 冲突",
+      "file": "frontend/package.json",
+      "root_cause": "vitest 3.1.1 依赖的 @vitest/mocker 声明 peerOptional vite ^5.0.0 || ^6.0.0，项目已用 vite 7.2.7；既有 node_modules 当初绕过了 peer 解析，任何新装包都会重新解析并报错。",
+      "fix": "使用 npm install -D @testing-library/dom --legacy-peer-deps 安装（版本 ^10.4.2）；后续前端新增依赖沿用同一方式，避免触发无关的 peer 冲突。",
+      "tags": [
+        "npm",
+        "eresolve",
+        "vitest",
+        "vite",
+        "legacy-peer-deps",
+        "frontend",
+        "testing-library"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-25T05:05:00.000Z"
+    },
+    {
+      "id": "bug-154",
+      "timestamp": "2026-11-25T05:17:09.138Z",
+      "error_message": "CSS fix: columns, name",
+      "file": "frontend/src/test/configHistoryDialog.test.tsx",
+      "root_cause": "columns: ['W48-W49'], → ['W49'],; name: 'D1 → W48-W49：+2 行' → 'D1 在 W49（相对 W48）：+2 行'",
+      "fix": "Changed columns: ['W48-W49'], → ['W49'],; name: 'D1 → W48-W49：+2 行' → 'D1 在 W49（相对 W48）：+2 行'",
+      "tags": [
+        "auto-detected",
+        "style-fix",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-25T05:17:09.139Z"
+    },
+    {
+      "id": "bug-155",
+      "timestamp": "2026-11-25T05:21:12.595Z",
+      "error_message": "CSS fix: devices",
+      "file": "frontend/src/pages/Dashboard.tsx",
+      "root_cause": "devices: [] as string[], columns: [] as string[], grid: [] → [] as string[], columns: [] as string[], fromWeeks: [] as string[], grid: []",
+      "fix": "Changed devices: [] as string[], columns: [] as string[], grid: [] → [] as string[], columns: [] as string[], fromWeeks: [] as string[], grid: []",
+      "tags": [
+        "auto-detected",
+        "style-fix",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-25T05:21:12.595Z"
+    },
+    {
+      "id": "bug-156",
+      "timestamp": "2026-11-25T05:21:18.534Z",
+      "error_message": "Wrong reference: grid should be fromWeeks",
+      "file": "frontend/src/pages/Dashboard.tsx",
+      "root_cause": "Used \"grid\" instead of \"fromWeeks\"",
+      "fix": "Changed grid → fromWeeks",
+      "tags": [
+        "auto-detected",
+        "wrong-reference",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-25T05:21:18.534Z"
+    },
+    {
+      "id": "bug-157",
+      "timestamp": "2026-11-25T05:21:23.252Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/pages/Dashboard.tsx",
+      "root_cause": "Had `${d} →${heatmapData.columns[ci]}: Δ${cell.delta >",
+      "fix": "Changed to `${d} 在 ${heatmapData.columns[ci]}（相对 ${heatmapDat",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-25T05:21:23.252Z"
+    },
+    {
+      "id": "bug-158",
+      "timestamp": "2026-11-25T05:21:32.128Z",
+      "error_message": "Significant refactor of ",
+      "file": "frontend/src/components/dashboard/ConfigHistoryDialog.tsx",
+      "root_cause": "2 lines replaced/restructured",
+      "fix": "Rewrote 4→8 lines (2 removed)",
+      "tags": [
+        "auto-detected",
+        "refactor",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-25T05:21:32.128Z"
+    },
+    {
+      "id": "bug-159",
+      "timestamp": "2026-11-25T05:39:41.477Z",
+      "error_message": "Significant refactor of ",
+      "file": "frontend/src/pages/Alerts.tsx",
+      "root_cause": "10 lines replaced/restructured",
+      "fix": "Rewrote 18→12 lines (10 removed)",
+      "tags": [
+        "auto-detected",
+        "refactor",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-25T05:39:41.477Z"
+    },
+    {
+      "id": "bug-160",
+      "timestamp": "2026-11-25T05:39:50.110Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/pages/Alerts.tsx",
+      "root_cause": "Had \"warning\"",
+      "fix": "Changed to \"error\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-25T05:39:50.110Z"
+    },
+    {
+      "id": "bug-161",
+      "timestamp": "2026-11-25T05:44:22.627Z",
+      "error_message": "Type error",
+      "file": "frontend/src/components/UsDateField.tsx",
+      "root_cause": "Missing or incorrect type annotation",
+      "fix": "Added type assertion/annotation",
+      "tags": [
+        "auto-detected",
+        "type-fix",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-25T05:44:22.627Z"
     }
   ]
 }

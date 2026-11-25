@@ -26,6 +26,8 @@
 - 迁移回填与采集写入的拆分规则逐项对齐（v18 漏 member_versions，bug-287）。
 - async 端点里调阻塞 IO（`requests.post` / `analyze_logs` / 数十秒的本地 LLM）必须 `await asyncio.to_thread(...)`；`api/logs.py` 曾漏用，分析期间 SSE 采集进度与其他请求一起卡死（2026-10-19 修复，回归测试 `test_logs_async.py`）。
 - [2026-11-25] 给**独立子组件**（如 `ZoomControls`）补 i18n 文案时，必须在该组件内 `const { t } = useI18n()`；主组件作用域里的 `t` 不可见，曾致 `ReferenceError: t is not defined` 并触发整页 ErrorBoundary。vite build 不查类型，改前端后跑 `npx tsc --noEmit`。
+- [2026-11-25] 前端装新依赖必须加 `--legacy-peer-deps`：vitest 3.1.1 的 `@vitest/mocker` 声明 peer `vite ^5/^6`，项目用 vite 7.2.7，直接 `npm install` 会 ERESOLVE（bug-153）。
+- [2026-11-25] 前端测试必须在 `frontend/` 目录跑 `npx vitest`；在仓库根跑会解析到另一个 vitest（v5.1.1）且不加载 `frontend/vitest.config.ts`，表现为 `localStorage is not defined` 或环境不对。
 
 ### 数据与解析
 - 数据形态用程序统计判断，别看被截断的输出（栽过两次）；断言前先跑统计脚本。
@@ -66,6 +68,9 @@
 - [2026-10-20] 侧栏顶部放 Skyworks logo：原图白底深蓝字，处理成**白字/白图形 + 透明底**，让深蓝侧栏自然透出，避免白色方块。
 - [2026-11-24] **移动端不作为 NDM 前端评审/修复重点**（用户判定：页面信息密度大，小屏显示不下）。**设计基准为 1920×1200 @ 100% scale（用户确认，推荐使用该分辨率；小屏不推荐）**；评审与截图以 1920×1200 为主、1440 仅作兼容查看。原 P0（移动导航 / 窄屏布局溢出）降级为不修；移动端最多做非阻断的小屏提示，不做响应式改造。
 - [2026-11-24] **公司统一使用美式日期 `mm/dd/yyyy`**。前端所有展示日期统一为 `MM/DD/YYYY`（需要时间时用 `HH:mm:ss`），**不要改成 `YYYY-MM-DD`**；设备清单现有的 `MM/DD/YYYY HH:mm:ss` 是基准，其他页面向它对齐。
+- [2026-11-25] **配置变更热力图列头用结束周**（如 `W24`），不再显示区间 `W23-W24`；完整区间（`W23 → W24`）放进 tooltip / `aria-label`（如「设备 在 W24（相对 W23）：+2 行」）。理由：与趋势图 x 轴对齐、覆盖最新一周、视觉更简洁（用户确认）。
+- [2026-11-25] **日期筛选用美式输入**：显示与输入统一 `mm/dd/yyyy`（`components/UsDateField.tsx` + `shared/usDate.ts`），内部/接口仍传 ISO；原生 `type="date"` 受浏览器区域设置影响，不能作为公司格式的保证。其他页面（生命周期/例外等）的原生日期输入如有需要后续统一替换。
+- [2026-11-25] **小屏提示**：`<1600px` 显示可关闭的非阻断 Alert（`components/ViewportNotice.tsx`），关闭状态存 `sessionStorage`（每会话一次）；不做响应式改造（设计基准 1920×1200）。
 
 ## Decision Log
 - 身份模型：`kind`(stack/standalone/member) + 成员行（`stack_name`+`member_no`，name 物化）；否决布尔列与全量重构（spec `docs/superpowers/specs/2026-09-22-device-identity-design.md`）；物理名唯一实现 `utils/device_identity.py`。
@@ -139,6 +144,7 @@
 - SPA 缓存：index.html no-cache + bundle 名比对提示；`/assets/` 404 **不回落** index.html。
 - 前端测试并非 0 个：`src/test/test_login.tsx` 命中 vitest include，但缺 `@testing-library/dom`（peer）会在 import 阶段整套失败；用 `find -name "*.test.*"` 会漏掉 `test_*.tsx` 命名（2026-10-20 核实）。
 - [2026-11-25] 组件渲染回归测试可绕开缺失的 `@testing-library/dom`：用 `renderToStaticMarkup`（react-dom/server）+ `vi.mock('@xyflow/react')`，同步捕获渲染期异常；`src/test/portTopology.test.tsx` 已覆盖端口连接图有邻居数据时的完整渲染路径（空邻居会提前返回，测不到画布控件）。
+- [2026-11-25] RTL 组件测试要点（`@testing-library/dom` 已装）：① `setup.ts` 补了 `ResizeObserver` stub（jsdom 无实现）；② MUI required 标签文本含 `*`，`getByLabelText('用户名')` 会失败，用 `/^用户名/`；③ 组件内 `fetch` 需在测试里 `mockResolvedValue`（`setup.ts` 只给空 `vi.fn()`）；④ 受控组件测试须包 `I18nProvider`，否则 `t()` 返回 key。参考 `test_login.tsx` / `matrixRain.test.tsx` / `configHistoryDialog.test.tsx`。
 - 白底深色 logo 转深色主题用图：Pillow 按 `alpha = ((250 - min(r,g,b)) / 250) ** 0.5 * 255` 生成白色透明 PNG，保留抗锯齿；不要用整图灰度或简单阈值，否则细线会消失/文字出白边。产物放 `frontend/src/assets/`，Vite 直接 import（2026-10-20）。
 
 ### 环境
@@ -154,7 +160,7 @@
 - **采集连接超时**：`collect_device` 硬编码 120s（`collector_service.py:780/857`），经 `DeviceConnection` 传给 Netmiko 的 `conn_timeout` / `auth_timeout` / `banner_timeout`；`settings.yaml` 的 `ssh_timeout`（20/20/20）**未被采集链路读取**。Ping 预检 2s + 子进程 5s + TCP22 回退 3s。
 - **ui-ux-pro-max 技能（2026-11-24 评估）**：本机已装 v2.5.0（`~/.claude/plugins/cache/...`）。适合做设计规则/配色/字体/图表选型/UX 审查（`--domain chart|ux|color|typography`）；`--stack` 有 react/nextjs/shadcn/tailwind，但**没有 MUI**，代码示例不能照抄（本项目 MUI v5，无 Tailwind/shadcn）。SKILL.md 里 "Stack: React Native" 只是上游模板示例，不是限制。
 - **OpenWolf daemon 依赖 pm2（2026-11-25）**：`openwolf init` 会用 pm2 托管后台守护进程（`wolf-daemon.js`：Express/WebSocket 端口 18790 + dashboard 18791 + file-watcher + cron）。本机未装 pm2 时只打印提示，**初始化和核心功能不受影响**（`.wolf` 协议、hooks、anatomy、designqc 均正常）；需要常驻 dashboard 或后台自动扫描再 `pnpm add -g pm2`（本机 pnpm 11.23.0 / npm 11.12.1 可用）。
-- **设计评审问题与修复状态（2026-11-24）**：①⑥ 移动端无导航 / 窄屏溢出——**不修**（设计基准 1920×1200，小屏不推荐）；② caption/信息性 `text.disabled` 对比度不足——**已修**（改 `#94A3B8` / `text.secondary`，InputLabel 同步；`palette.text.disabled` 本身保留给真正 disabled 控件）；③ 告警类型显示 `alerts.type_config_drift`——**已修**（`shared/alertTypes.ts` + 中英文文案 + 未知类型回退）；④ IconButton 无可访问名——**已修**（42 个全部补 `aria-label`）；⑤ `MatrixRain` 常驻 rAF、opacity 0.7 且无 reduced-motion——**未修**（可选）；⑦ 告警页 `maxWidth="lg"`(1200) 在 1920 下裁切——**已修**（改 `xl`）；⑧ 页面内容宽度不统一（Dashboard 全宽 / 部分 xl / 告警·报告 lg）——**未修**（P2）。P1 验证：构建通过；1920 验收脚本 10 路由全 PASS；前端单测 14 通过，`test_login.tsx` 仍因缺 `@testing-library/dom` 失败（既有问题）。截图在 `.wolf/designqc-captures/1920x1200/`。
+- **设计评审问题与修复状态（2026-11-24）**：①⑥ 移动端无导航 / 窄屏溢出——**不修**（设计基准 1920×1200，小屏不推荐）；② caption/信息性 `text.disabled` 对比度不足——**已修**（改 `#94A3B8` / `text.secondary`，InputLabel 同步；`palette.text.disabled` 本身保留给真正 disabled 控件）；③ 告警类型显示 `alerts.type_config_drift`——**已修**（`shared/alertTypes.ts` + 中英文文案 + 未知类型回退）；④ IconButton 无可访问名——**已修**（42 个全部补 `aria-label`）；⑤ `MatrixRain` 常驻 rAF、opacity 0.7 且无 reduced-motion——**未修**（可选）；⑦ 告警页 `maxWidth="lg"`(1200) 在 1920 下裁切——**已修**（改 `xl`）；⑧ 页面内容宽度不统一（Dashboard 全宽 / 部分 xl / 告警·报告 lg）——**已修**（2026-11-24 A 批 `5f2c086`：数据页统一 `xl`，表单页保留 `lg`）。P1 验证：构建通过；1920 验收脚本 10 路由全 PASS；前端单测 14 通过（2026-11-25 增至 18 通过 + `portTopology` 回归），`test_login.tsx` 仍因缺 `@testing-library/dom` 失败（既有问题）。截图在 `.wolf/designqc-captures/1920x1200/`。
 
 ## 当前状态（2026-10-20）
 - **start.bat 启动优化（2026-10-20）**：默认复用 `frontend/dist` 直接启动，`dist` 缺失才构建；`start.bat build` / `--build` 强制重建；隔离测试覆盖默认跳过、build、--build、dist 缺失 4 种分支。
@@ -172,5 +178,9 @@
 - 使用文档：**中英章节编号已全量修正**（此前中文子标题号整体错位，如 17 章下挂 15.1）；已补
   「批量执行」「设备生命周期」两章中英各一（编号 15/16 与 33/34，其余整段顺延）；数据存储章节
   的"最多 10 个周版本"过期内容已改为分层保留。
-- 待办：Cisco EoX 凭据；SNTC 确认；CUI/CMMC/等保 待合规口；生命周期数据待登记。
+- **待办（2026-11-25 整理）**：
+  - UI P2（2026-11-25 已完成）：安装 `@testing-library/dom`（`--legacy-peer-deps`）并重写 `test_login.tsx`（3 项通过）；`MatrixRain` opacity 0.3 + `prefers-reduced-motion` 静态帧 + 页面隐藏暂停 + `aria-hidden`；紧凑/全屏趋势图补 `role="img"` + `aria-label`（i18n 键 `dashboard.trendA11y`）。全量 7 文件 25 测试通过。
+  - UI P3（2026-11-25 已完成）：告警「全部清除」改 `error` 危险色 + 分隔线；日期筛选改用 `UsDateField`（`mm/dd/yyyy` 显示、内部 ISO，非法日期拦截）；`<1600px` 可关闭非阻断提示（`ViewportNotice`，关闭状态存 sessionStorage）。全量 10 文件 37 测试通过。
+  - 待确认：Dashboard 状态列是否需自动刷新；设备页表格下方留白是否需空状态。
+  - 项目侧：Cisco EoX 凭据；SNTC 确认；CUI/CMMC/等保 待合规口；生命周期数据待登记。
 - **批量采集熔断（2026-10-20 已实现）**：队首 3 台同时判（全 Ping 不通→网络；全 Ping 通但全鉴权失败→密码过期）；**队首前 3 台全 Ping 通则第一道熔断取消，后续 Ping 失败只标记不熔断；未取消时任意连续 3 台 Ping 不通→网络**；主批次结束后对鉴权失败设备重试一轮（它们已 Ping 通过，跳过重复 Ping），仍失败标记人工处理；结束后汇总提示 Ping 失败数与第二轮仍失败数。判定纯函数 `frontend/src/pages/batchPolicy.ts`（`decideInitialWave` / `shouldArmPingBreaker` / `hasThreeConsecutivePingFailures` / `authFailureNames`）；后端 `DeviceConnection._last_error_code` + `collect_device.error_code` + API `error_code` 供前端区分。登录超时仍硬编码 120s。
