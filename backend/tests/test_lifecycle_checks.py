@@ -28,7 +28,7 @@ def make_std(rules):
 
 
 def rule(**kw):
-    base = {"id": "ops_lifecycle_unknown", "title": "生命周期信息待查（型号 EoL 与保修期）",
+    base = {"id": "ops_lifecycle_unknown", "title": "保修期未登记或核实信息陈旧",
             "check": "lifecycle_unknown", "level": "需人工判断", "platforms": ["all"],
             "source": "组织规范", "severity": "convention"}
     base.update(kw)
@@ -52,16 +52,22 @@ CONFIG = "hostname X\n"
 
 # ---------------------------------------------------------------- EoL
 
-def test_eol_announced_有公告才出且无行号():
+def test_eol_announced_仅过期才报且无行号():
     r = rule(id="ops_eol_announced", check="eol_announced", level="风险提示")
-    life = live(model_eol=[{"model": "C9500-48Y4C", "end_of_sale": "2025-01-31",
-                            "end_of_support": "2030-01-31", "bulletin": "EOL123"}])
+    life = live(model_eol=[{"model": "C9500-48Y4C", "end_of_sale": days(-300),
+                            "end_of_support": days(1500), "bulletin": "EOL123"}])
     res = engine.analyze("BJQD1SWI01", CONFIG, make_std([r]), lifecycle=life)
     f = res["findings"][0]
-    assert "停止销售 2025-01-31" in f["current"] and "停止支持 2030-01-31" in f["current"]
+    assert "停止销售" in f["current"] and "停止支持" in f["current"]
     assert "EOL123" in f["current"]
     assert f["locatable"] is False and f["lines"] == []      # 资产数据没有配置行
 
+    # 只有未来日期 → 不算问题（2026-11-25 口径）
+    future = live(model_eol=[{"model": "C9500-48Y4C", "end_of_sale": days(30),
+                              "end_of_support": days(1500)}])
+    assert engine.analyze("BJQD1SWI01", CONFIG, make_std([r]), lifecycle=future)["findings"] == []
+
+    # 未登记 EoL → 不算问题
     assert engine.analyze("BJQD1SWI01", CONFIG, make_std([r]), lifecycle=live())["findings"] == []
 
 
@@ -96,26 +102,27 @@ def test_warranty_expired_逐序列号列全():
 
 # ---------------------------------------------------------------- 待查
 
-def test_lifecycle_unknown_四态():
+def test_lifecycle_unknown_只看保修():
     r = rule(collective=True, params={"stale_days": 365})
     std = make_std([r])
 
+    # 保修未登记 → 待查（只点名保修期，不再要求型号 EoL）
     nothing = engine.analyze("BJQD1SWI01", CONFIG, std, lifecycle=live())["findings"]
-    assert "型号 EoL、保修期" in nothing[0]["current"]
+    assert nothing[0]["current"].startswith("尚未登记：保修期")
+    assert "型号 EoL" not in nothing[0]["current"].split("。")[0]
 
+    # 有 EoL、无保修 → 待查
     partial = engine.analyze("BJQD1SWI01", CONFIG, std, lifecycle=live(
-        model_eol=[{"model": "X", "end_of_sale": "2025-01-01"}]))["findings"]
+        model_eol=[{"model": "X", "end_of_sale": days(-100)}]))["findings"]
     assert "尚未登记：保修期" in partial[0]["current"]
 
-    complete = live(model_eol=[{"model": "X", "end_of_sale": "2025-01-01",
-                                "fetched_at": days(-10)}],
-                    serials=[{"serial": "A1", "warranty_end": days(400),
-                              "verified_at": days(-10)}])
-    assert engine.analyze("BJQD1SWI01", CONFIG, std, lifecycle=complete)["findings"] == []
+    # 保修齐全 + EoL 未登记 → 不算问题（2026-11-25 口径）
+    warranty_only = live(serials=[{"serial": "A1", "warranty_end": days(400),
+                                   "verified_at": days(-10)}])
+    assert engine.analyze("BJQD1SWI01", CONFIG, std, lifecycle=warranty_only)["findings"] == []
 
-    stale = live(model_eol=[{"model": "X", "end_of_sale": "2025-01-01",
-                             "fetched_at": days(-400)}],
-                 serials=[{"serial": "A1", "warranty_end": days(400),
+    # 保修齐全但核实时间陈旧 → 待查
+    stale = live(serials=[{"serial": "A1", "warranty_end": days(400),
                            "verified_at": days(-400)}])
     f = engine.analyze("BJQD1SWI01", CONFIG, std, lifecycle=stale)["findings"]
     assert "已超过 365 天" in f[0]["current"]
@@ -124,7 +131,7 @@ def test_lifecycle_unknown_四态():
 # ---------------------------------------------------------------- 集体性折叠
 
 def pair(dev, rule_id="ops_lifecycle_unknown"):
-    return (dev, {"rule_id": rule_id, "title": "生命周期信息待查（型号 EoL 与保修期）",
+    return (dev, {"rule_id": rule_id, "title": "保修期未登记或核实信息陈旧",
                   "level": "需人工判断", "detail": "尚未登记"})
 
 
@@ -198,7 +205,8 @@ def test_全量审计把待查折叠成一条(conn):
 
 def test_单台审计端点也带生命周期(conn):
     """接线检查：envelope 路径（查看器点「审计」）必须把 lifecycle 传给引擎 ——
-    只接全量审计的 runner 会让单台审计永远报"待查"（曾经真的漏了这处）。"""
+    只接全量审计的 runner 会让单台审计永远报"待查"（曾经真的漏了这处）。
+    2026-11-25 起 EoL 未登记不再算问题，用「保修未登记」触发待查。"""
     import asyncio
     from api import audit as audit_api
     from storage import lifecycle_dal as dal
@@ -209,9 +217,12 @@ def test_单台审计端点也带生命周期(conn):
     env = asyncio.run(audit_api.audit_device("BJQD1SWI01"))
     ids = [f["rule_id"] for f in env["findings"]]
     assert "ops_warranty_expired" in ids                     # 过期保修被发现
-    unknown = next(f for f in env["findings"] if f["rule_id"] == "ops_lifecycle_unknown")
-    assert "尚未登记：型号 EoL" in unknown["current"]          # 只缺型号 EoL（保修已登记）
-    assert "保修期" not in unknown["current"].split("。")[0]    # 不再把保修期算作缺项
+    assert "ops_lifecycle_unknown" not in ids                # EoL 未登记不再报待查
+
+    # 另一台未登记保修 → 待查，证明 envelope 路径确实带上了 lifecycle
+    env2 = asyncio.run(audit_api.audit_device("ZGND1SWI02"))
+    unknown = next(f for f in env2["findings"] if f["rule_id"] == "ops_lifecycle_unknown")
+    assert "尚未登记：保修期" in unknown["current"]
 
 
 def test_真实规则库加载三条生命周期规则():
@@ -223,18 +234,16 @@ def test_真实规则库加载三条生命周期规则():
     assert ids["ops_warranty_expired"]["params"]["warn_days"] == 90
 
 
-def test_型号未发布不算未登记():
-    """核心口径（2026-09-28）：型号 EoL「未发布」（已核实厂商尚未公告）与「未登记」是两个状态 ——
-    标了未发布 = EoL 维度有依据，不再报待查；没标则照旧报（提示去核实或标记）。
-    注意：**不采用**"保修在保兜底"——保修在保但 EoL 未核实，仍应待查去核实。"""
+def test_型号EoL未登记不再报待查():
+    """口径（2026-11-25）：型号 EoL 未登记不算问题；只有已填写且过期的 EoL 才提示。
+    「未发布」与「未登记」都不再影响保修期待查判定。"""
     r = rule()
-    serials = [{"serial": "S1", "warranty_end": "2030-01-01", "verified_at": "2026-09-01"}]
+    serials = [{"serial": "S1", "warranty_end": "2030-01-01", "verified_at": days(-10)}]
 
     unmarked = live(models=["JL659A"], serials=serials)
-    res = engine.analyze("BJQD1SWI01", CONFIG, make_std([r]), lifecycle=unmarked)
-    assert "尚未登记：型号 EoL" in res["findings"][0]["current"]
+    assert engine.analyze("BJQD1SWI01", CONFIG, make_std([r]), lifecycle=unmarked)["findings"] == []
 
     marked = live(models=["JL659A"], serials=serials, model_eol=[
         {"model": "JL659A", "not_announced": 1, "end_of_sale": "", "end_of_support": "",
-         "fetched_at": "2026-09-01"}])
+         "fetched_at": days(-10)}])
     assert engine.analyze("BJQD1SWI01", CONFIG, make_std([r]), lifecycle=marked)["findings"] == []

@@ -1,6 +1,6 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-11-25T05:44:22.514Z
+> Auto-maintained by OpenWolf. Last scanned: 2026-11-25T06:14:19.351Z
 > Files: 120 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../temp/ndm-design-review/
@@ -65,7 +65,7 @@
 
 ## backend/analyzers/compliance/
 
-- `checks.py` — 内置判定器 —— 规则通过 `check` 名 + `params` 引用这里面的函数。 (~7402 tok)
+- `checks.py` — 内置判定器 —— 规则通过 `check` 名 + `params` 引用这里面的函数。 (~7360 tok)
 - `runner.py` — 全网审计执行器 —— API 端点与「采集后自动跑」共用同一实现。 (~1474 tok)
 
 ## backend/api/
@@ -90,7 +90,7 @@
 
 ## backend/services/
 
-- `audit_briefing.py` — AI 专家简报 —— 让 AI 把**确定性审计结论**讲成人话。 (~3866 tok)
+- `audit_briefing.py` — AI 专家简报 —— 让 AI 把**确定性审计结论**讲成人话。 (~3869 tok)
 - `audit_scheduler.py` — 采集后自动审计（去抖）。 (~634 tok)
 - `collector_service.py` — 配置收集服务 (~23894 tok)
 - `eox_client.py` — Cisco EoX 客户端 —— 按型号批量查生命周期（停止销售 / 停止支持）。 (~1613 tok)
@@ -116,7 +116,7 @@
 - `test_disk_guard.py` — 采集前磁盘防呆测试。 (~528 tok)
 - `test_eox_client.py` — Cisco EoX 客户端测试 —— mock HTTP（凭据到位前无法实盘验证，如实标注）。 (~1598 tok)
 - `test_lifecycle_api.py` — 生命周期 API 端点测试 —— 临时库直接调端点函数（HTTP 层之下）。 (~3915 tok)
-- `test_lifecycle_checks.py` — 生命周期判定器与「集体性折叠」测试。 (~2784 tok)
+- `test_lifecycle_checks.py` — 生命周期判定器与「集体性折叠」测试。 (~2846 tok)
 - `test_lifecycle_status.py` — 三色状态判定测试（spec 第十三节：绿在保 / 橙临近 / 红出保） (~763 tok)
 - `test_logging_setup.py` — 日志框架测试：关键错误必须写进可轮转的文件。 (~222 tok)
 - `test_logs_async.py` — 日志分析端点的异步行为测试。 (~763 tok)
@@ -136,7 +136,7 @@
 ## config/audit/
 
 - `company-standard.yaml` — NDM 配置审计 —— 公司总部要求层（CFG-Aruba / CFG-CISCO） (~4390 tok)
-- `org-convention.yaml` — NDM 配置审计 —— 组织惯例层（我们自己的使用习惯） (~1393 tok)
+- `org-convention.yaml` — NDM 配置审计 —— 组织惯例层（我们自己的使用习惯） (~1407 tok)
 
 ## data/
 
@@ -195,8 +195,8 @@
 
 ## frontend/src/i18n/
 
-- `en.ts` — Declares en (~11549 tok)
-- `zh.ts` — Declares zh (~8585 tok)
+- `en.ts` — Declares en (~11630 tok)
+- `zh.ts` — Declares zh (~8625 tok)
 
 ## frontend/src/pages/
 
@@ -205,9 +205,9 @@
 - `batchPolicy.ts` — 批量采集的熔断/重试判定（纯函数，便于单测）。 (~570 tok)
 - `ComplianceAudit.tsx` — 与仪表盘一致的图表配色（深色主题） (~8816 tok)
 - `ComplianceStandard.tsx` — 档位 → 配色，与查看器审计模式保持一致（刻意不用红色系：这是建议强度不是违规等级） (~7913 tok)
-- `Dashboard.tsx` — 区间流量 Top10 —— 周锚定计数器差值算出的区间平均速率，不是瞬时速率 (~11895 tok)
+- `Dashboard.tsx` — 区间流量 Top10 —— 周锚定计数器差值算出的区间平均速率，不是瞬时速率 (~11956 tok)
 - `DeviceDetail.tsx` — DeviceDetail (~6893 tok)
-- `DeviceList.tsx` — 单个设备的完整收集流程（Ping → Collect）。position < 0 / skipPing 表示第二轮重试。 (~7195 tok)
+- `DeviceList.tsx` — 单个设备的完整收集流程（Ping → Collect）。position < 0 / skipPing 表示第二轮重试。 (~7214 tok)
 - `Lifecycle.tsx` — 生命周期页 —— 全部物理设备（堆叠成员逐台 + 单机）一行一台。 (~4946 tok)
 - `LLMSettings.tsx` — LLM 配置页：日志分析与专家简报共用，Provider 列表顺序即回退顺序 (~1911 tok)
 - `LogAnalyzer.tsx` — 严重级别 → 颜色 (数字→hex) (~6929 tok)

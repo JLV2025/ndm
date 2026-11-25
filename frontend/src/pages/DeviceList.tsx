@@ -636,7 +636,8 @@ const DeviceList: React.FC = () => {
         </Paper>
       )}
 
-      {/* 设备表格 */}
+      {/* 设备表格 — 无数据时不渲染，避免只剩表头的空表 */}
+      {sortedDevices.length > 0 && (
       <DeviceTable
         devices={sortedDevices}
         sortField={sortField}
@@ -656,6 +657,7 @@ const DeviceList: React.FC = () => {
         onDelete={handleDelete}
         onBatchCollect={handleBatchCollect}
       />
+      )}
 
       {/* 添加设备对话框 */}
       <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="md" fullWidth>

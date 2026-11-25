@@ -71,6 +71,7 @@
 - [2026-11-25] **配置变更热力图列头用结束周**（如 `W24`），不再显示区间 `W23-W24`；完整区间（`W23 → W24`）放进 tooltip / `aria-label`（如「设备 在 W24（相对 W23）：+2 行」）。理由：与趋势图 x 轴对齐、覆盖最新一周、视觉更简洁（用户确认）。
 - [2026-11-25] **日期筛选用美式输入**：显示与输入统一 `mm/dd/yyyy`（`components/UsDateField.tsx` + `shared/usDate.ts`），内部/接口仍传 ISO；原生 `type="date"` 受浏览器区域设置影响，不能作为公司格式的保证。其他页面（生命周期/例外等）的原生日期输入如有需要后续统一替换。
 - [2026-11-25] **小屏提示**：`<1600px` 显示可关闭的非阻断 Alert（`components/ViewportNotice.tsx`），关闭状态存 `sessionStorage`（每会话一次）；不做响应式改造（设计基准 1920×1200）。
+- [2026-11-25] **EoL 口径**：未登记 EoL **不算问题**（大部分设备本就没有 EoL 公告）；只有已填写且过期才提示。审计「生命周期待查」只针对**保修期**未登记/核实陈旧；未来日期的 EoL 不进问题清单。
 
 ## Decision Log
 - 身份模型：`kind`(stack/standalone/member) + 成员行（`stack_name`+`member_no`，name 物化）；否决布尔列与全量重构（spec `docs/superpowers/specs/2026-09-22-device-identity-design.md`）；物理名唯一实现 `utils/device_identity.py`。
@@ -181,6 +182,8 @@
 - **待办（2026-11-25 整理）**：
   - UI P2（2026-11-25 已完成）：安装 `@testing-library/dom`（`--legacy-peer-deps`）并重写 `test_login.tsx`（3 项通过）；`MatrixRain` opacity 0.3 + `prefers-reduced-motion` 静态帧 + 页面隐藏暂停 + `aria-hidden`；紧凑/全屏趋势图补 `role="img"` + `aria-label`（i18n 键 `dashboard.trendA11y`）。全量 7 文件 25 测试通过。
   - UI P3（2026-11-25 已完成）：告警「全部清除」改 `error` 危险色 + 分隔线；日期筛选改用 `UsDateField`（`mm/dd/yyyy` 显示、内部 ISO，非法日期拦截）；`<1600px` 可关闭非阻断提示（`ViewportNotice`，关闭状态存 sessionStorage）。全量 10 文件 37 测试通过。
-  - 待确认：Dashboard 状态列是否需自动刷新；设备页表格下方留白是否需空状态。
-  - 项目侧：Cisco EoX 凭据；SNTC 确认；CUI/CMMC/等保 待合规口；生命周期数据待登记。
+  - UI 收尾（2026-11-25 已定案并完成）：Dashboard 状态列**保持手动**，`-` 改「未检测」+ tooltip；设备页无数据时**不渲染表格**（空状态卡片已覆盖）。
+  - 外部资源（2026-11-25 用户定案）：暂时无法使用外部资源，EoX/SNTC 只保留现有功能、**以手工登记为主**；CUI/CMMC/等保 待合规口有结论前不扩规则。
+  - EoL 口径（2026-11-25 用户定案）：**不填 EoL 不算问题**；只有已填写且**过期**才提示。`lifecycle_unknown` 只看保修期（未登记/陈旧）；`eol_announced` 只报已过期日期。已同步规则库、简报话术、i18n 与测试。
+  - 生命周期数据：4 台 JL725B（KR3D1SWI01-1/-2、KR5D1SWI01-1/-2）EoL 未登记——按新口径**不算问题**，无需强行补录；8 台已过保供续保/替换决策。
 - **批量采集熔断（2026-10-20 已实现）**：队首 3 台同时判（全 Ping 不通→网络；全 Ping 通但全鉴权失败→密码过期）；**队首前 3 台全 Ping 通则第一道熔断取消，后续 Ping 失败只标记不熔断；未取消时任意连续 3 台 Ping 不通→网络**；主批次结束后对鉴权失败设备重试一轮（它们已 Ping 通过，跳过重复 Ping），仍失败标记人工处理；结束后汇总提示 Ping 失败数与第二轮仍失败数。判定纯函数 `frontend/src/pages/batchPolicy.ts`（`decideInitialWave` / `shouldArmPingBreaker` / `hasThreeConsecutivePingFailures` / `authFailureNames`）；后端 `DeviceConnection._last_error_code` + `collect_device.error_code` + API `error_code` 供前端区分。登录超时仍硬编码 120s。

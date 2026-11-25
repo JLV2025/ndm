@@ -19,6 +19,7 @@ import {
   LinearProgress,
   ToggleButton,
   ToggleButtonGroup,
+  Tooltip,
 } from '@mui/material'
 import {
   Storage as Server,
@@ -932,7 +933,11 @@ const Dashboard: React.FC = () => {
                         const lookupName = managedName(device)
                         const status = deviceStatus[lookupName]
                         if (!status) {
-                          return <Chip label="-" size="small" sx={{ bgcolor: 'rgba(148,163,184,0.08)', color: 'text.secondary', height: 20, fontSize: '0.65rem' }} />
+                          return (
+                            <Tooltip title={t('dashboard.notCheckedHint')}>
+                              <Chip label={t('dashboard.notChecked')} size="small" sx={{ bgcolor: 'rgba(148,163,184,0.08)', color: 'text.secondary', height: 20, fontSize: '0.65rem' }} />
+                            </Tooltip>
+                          )
                         }
                         if (status === 'checking') {
                           return <Chip label={t('dashboard.checking')} size="small" sx={{ bgcolor: 'rgba(245,158,11,0.12)', color: 'warning.main', height: 20, fontSize: '0.65rem' }} />

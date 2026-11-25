@@ -378,10 +378,22 @@ def _fmt_date(value) -> str:
     return str(value or "")[:10]
 
 
+def _is_past_date(value) -> bool:
+    """填了日期且早于今天（已过期）；空串/非法格式 = 不算过期。"""
+    try:
+        return datetime.date.fromisoformat(str(value or "")[:10]) < datetime.date.today()
+    except ValueError:
+        return False
+
+
 def check_eol_announced(dev: Device, rule: dict, std: dict) -> list[dict]:
-    """型号已公布停止销售 / 停止支持。"""
+    """型号已过停止销售 / 停止支持日期（仅过期才报）。
+
+    用户口径（2026-11-25）：大部分设备没有 EoL 公告是正常的，**未登记 EoL 不算问题**；
+    只有已填写且已过期（任一日期早于今天）才作为时效风险提示，未来日期不进入问题清单。
+    """
     hits = [e for e in _lifecycle(dev).get("model_eol") or []
-            if e.get("end_of_sale") or e.get("end_of_support")]
+            if _is_past_date(e.get("end_of_sale")) or _is_past_date(e.get("end_of_support"))]
     if not hits:
         return []
     parts = []
@@ -423,16 +435,13 @@ def check_warranty_expired(dev: Device, rule: dict, std: dict) -> list[dict]:
 
 
 def check_lifecycle_unknown(dev: Device, rule: dict, std: dict) -> list[dict]:
-    """生命周期信息未登记 / 登记已陈旧 —— "待查"，需人工去核实。
+    """保修期未登记 / 核实信息陈旧 —— "待查"，需人工去核实。
 
-    判定看的是"有没有**可用**的核实信息"，而不是"有几条记录"：
-      · 型号 EoL 与保修期都缺 → 待查（这台的时效风险完全未知）
-      · 只缺一项 → 待查（列出缺的那项）
-      · 都有但最近核实时间超过 stale_days → 待查（两年前抄的日期不能一直冒充"已确认"）
-
-    **「未发布」不算缺**（2026-09-28）：型号 EoL 标记了 `not_announced`
-    （已核实厂商尚未发布）→ EoL 维度有依据。注意**不采用**"保修在保兜底"——
-    保修在保但 EoL 未核实，仍应报待查去核实（两个概念，不互相顶替）。
+    口径（2026-11-25 用户定案）：型号 EoL 未登记 **不算问题**（大部分设备本就没有
+    EoL 公告）；只有已填写且过期的 EoL 才由 `eol_announced` 规则提示。因此本判定器
+    只看保修：
+      · 保修期未登记 → 待查
+      · 保修已登记但最近核实时间超过 stale_days → 待查（旧日期不能一直冒充"已确认"）
     """
     params = rule.get("params") or {}
     try:
@@ -441,34 +450,28 @@ def check_lifecycle_unknown(dev: Device, rule: dict, std: dict) -> list[dict]:
         stale_days = 365
 
     life = _lifecycle(dev)
-    eol_rows = life.get("model_eol") or []
     serials = _warranty_rows(life)
-    has_eol = (any(e.get("end_of_sale") or e.get("end_of_support") for e in eol_rows)
-               or any(e.get("not_announced") for e in eol_rows))
     has_warranty = any(s.get("warranty_end") for s in serials)
 
-    missing = [name for name, ok in (("型号 EoL", has_eol), ("保修期", has_warranty)) if not ok]
-    if missing:
-        detail = ("尚未登记：" + "、".join(missing)
-                  + "。请在设备详情页「生命周期」中登记（厂商尚未发布 EoL 的型号可标记「未发布」；"
-                    "Cisco 配好 API 凭据后可自动刷新）")
+    if not has_warranty:
+        detail = ("尚未登记：保修期。请在设备详情页「生命周期」中登记各序列号保修到期日"
+                  "（型号 EoL 未登记不算问题；已登记的过期 EoL 会单独提示）")
         if not life.get("models"):
             detail += "；当前连型号都没采到"
         return [make_finding(rule, [], detail)]
 
-    # 信息齐全 → 只在陈旧时提示复核
+    # 保修信息齐全 → 只在核实时间陈旧时提示复核
     stamps = [s.get("verified_at") for s in serials if s.get("verified_at")]
-    stamps += [e.get("fetched_at") for e in eol_rows if e.get("fetched_at")]
     newest = max((_fmt_date(x) for x in stamps), default="")
     if not newest:
-        return [make_finding(rule, [], "生命周期信息没有核实时间，无法判断是否过期，请复核后重新登记")]
+        return [make_finding(rule, [], "保修信息没有核实时间，无法判断是否过期，请复核后重新登记")]
     try:
         age = (datetime.date.today() - datetime.date.fromisoformat(newest)).days
     except ValueError:
         age = stale_days + 1
     if age > stale_days:
-        return [make_finding(rule, [], f"生命周期信息最近核实于 {newest}（{age} 天前），"
-                                       f"已超过 {stale_days} 天 —— 请复核保修与 EoL 状态")]
+        return [make_finding(rule, [], f"保修信息最近核实于 {newest}（{age} 天前），"
+                                       f"已超过 {stale_days} 天 —— 请复核保修状态")]
     return []
 
 

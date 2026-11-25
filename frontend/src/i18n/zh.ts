@@ -45,6 +45,8 @@ const zh: Record<string, string> = {
   'dashboard.online': '在线',
   'dashboard.offline': '离线',
   'dashboard.checking': '检测中...',
+  'dashboard.notChecked': '未检测',
+  'dashboard.notCheckedHint': '点击「刷新状态」检测设备连通性',
 
   // 设备管理
   'devices.title': '设备管理',
@@ -709,7 +711,7 @@ const zh: Record<string, string> = {
 
   // 设备生命周期（EoL / 保修期）
   'lifecycle.title': '生命周期',
-  'lifecycle.hint': '型号 EoL 与保修期：手工登记为主（Aruba 无公开 API、Cisco 保修需 SNTC 权限）；配好 Cisco 凭据后可自动刷新型号 EoL',
+  'lifecycle.hint': '型号 EoL 与保修期：手工登记为主（Aruba 无公开 API、Cisco 保修需 SNTC 权限）；型号 EoL 未登记不算问题；配好 Cisco 凭据后可自动刷新型号 EoL',
   'lifecycle.loadFailed': '生命周期数据加载失败',
   'lifecycle.refresh': '刷新 EoL（Cisco）',
   'lifecycle.refreshing': '刷新中…',
@@ -747,7 +749,7 @@ const zh: Record<string, string> = {
   'lifecycle.modelHint': '按厂商公告填写；停止支持日期即 LastDateOfSupport',
   'lifecycle.warrantyHint': '保修（hardware warranty）与服务合同（Smart Net 等）是两回事 —— 合同到期日请写在备注里',
   'lifecycle.empty': '还没有登记任何生命周期信息',
-  'lifecycle.auditNote': '未登记的信息会作为「待查」出现在审计报告（需人工判断档，多台设备折叠成一条）',
+  'lifecycle.auditNote': '保修期未登记或核实信息陈旧会作为「待查」出现在审计报告（需人工判断档，多台设备折叠成一条）；型号 EoL 未登记不算问题，已登记且过期的 EoL 会单独提示',
   'lifecycle.needVerifiedBy': '请填写核实人（记录谁核实的，便于复核）',
   'lifecycle.saved': '已保存',
   'lifecycle.saveFailed': '保存失败',

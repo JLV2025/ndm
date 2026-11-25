@@ -45,6 +45,8 @@ const en: Record<string, string> = {
   'dashboard.online': 'Online',
   'dashboard.offline': 'Offline',
   'dashboard.checking': 'Checking...',
+  'dashboard.notChecked': 'Not checked',
+  'dashboard.notCheckedHint': 'Click "Refresh Status" to check device reachability',
 
   // Device Management
   'devices.title': 'Device Management',
@@ -707,7 +709,7 @@ const en: Record<string, string> = {
 
   // 设备生命周期（EoL / 保修期）
   'lifecycle.title': 'Lifecycle',
-  'lifecycle.hint': 'Model EoL and warranty: manual entry first (Aruba has no public API; Cisco warranty needs SNTC); with Cisco credentials the EoL refresh runs automatically',
+  'lifecycle.hint': 'Model EoL and warranty: manual entry first (Aruba has no public API; Cisco warranty needs SNTC); missing model EoL is not a problem; with Cisco credentials the EoL refresh runs automatically',
   'lifecycle.loadFailed': 'Failed to load lifecycle data',
   'lifecycle.refresh': 'Refresh EoL (Cisco)',
   'lifecycle.refreshing': 'Refreshing…',
@@ -745,7 +747,7 @@ const en: Record<string, string> = {
   'lifecycle.modelHint': 'Fill per vendor bulletin; end of support = LastDateOfSupport',
   'lifecycle.warrantyHint': 'Hardware warranty and service contracts (Smart Net etc.) are different — record the contract expiry in the note',
   'lifecycle.empty': 'No lifecycle data registered yet',
-  'lifecycle.auditNote': 'Unregistered info shows up in the audit as “to verify” (needs manual judgment; multiple devices collapse into one entry)',
+  'lifecycle.auditNote': 'Unregistered or stale warranty dates show up in the audit as “to verify” (needs manual judgment; multiple devices collapse into one entry); missing model EoL is not treated as a problem — only filled-in and expired EoL is flagged separately',
   'lifecycle.needVerifiedBy': 'Please fill in who verified this (for review traceability)',
   'lifecycle.saved': 'Saved',
   'lifecycle.saveFailed': 'Save failed',

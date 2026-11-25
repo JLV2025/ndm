@@ -145,10 +145,10 @@ def build_network_prompt(data: dict) -> str:
             lines.append(f"- {arrow} {abs(r['delta'])} 台：{r.get('title')}（{r.get('rule_id')}）")
     if data.get("lifecycle_unknown"):
         lines += ["", "## 数据说明",
-                  f"- 有 {data['lifecycle_unknown']} 台设备**未登记**型号 EoL 或保修期"
-                  f"（厂商尚未发布 EoL 的型号已按「未发布」标记，**不计入**未登记），"
-                  f"时效结论仅在这些设备上不完整",
-                  "- 不要因为有未登记项，就笼统下'无法判断生命周期 / 无法纳入时效排序'的结论"]
+                  f"- 有 {data['lifecycle_unknown']} 台设备的**保修期**未登记或核实信息陈旧；"
+                  f"型号 EoL 未登记不算问题（大部分设备本就没有 EoL 公告），"
+                  f"只有已填写且已过期的 EoL 才会被提示",
+                  "- 不要因为有保修期未登记/陈旧项，就笼统下'无法判断生命周期 / 无法纳入时效排序'的结论"]
     tables = data.get("tables") or {}
     if tables:
         lines += ["", "## 可用表格（界面可渲染）",

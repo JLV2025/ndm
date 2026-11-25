@@ -2721,6 +2721,102 @@
       "related_bugs": [],
       "occurrences": 1,
       "last_seen": "2026-11-25T05:44:22.627Z"
+    },
+    {
+      "id": "bug-162",
+      "timestamp": "2026-11-25T06:12:03.319Z",
+      "error_message": "Wrong return value",
+      "file": "frontend/src/pages/Dashboard.tsx",
+      "root_cause": "Was returning: <Chip label=\"-\" size=\"small\" sx={{ bgcolor: 'rgba(",
+      "fix": "Now returns: (",
+      "tags": [
+        "auto-detected",
+        "return-value",
+        "tsx"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-25T06:12:03.319Z"
+    },
+    {
+      "id": "bug-163",
+      "timestamp": "2026-11-25T06:12:39.168Z",
+      "error_message": "Significant refactor of ",
+      "file": "backend/analyzers/compliance/checks.py",
+      "root_cause": "2 lines replaced/restructured",
+      "fix": "Rewrote 4→16 lines (2 removed)",
+      "tags": [
+        "auto-detected",
+        "refactor",
+        "py"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-25T06:12:39.168Z"
+    },
+    {
+      "id": "bug-164",
+      "timestamp": "2026-11-25T06:13:11.397Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/i18n/zh.ts",
+      "root_cause": "Had '未登记的信息会作为「待查」出现在审计报告（需人工判断档，多台设备折叠成一条）'",
+      "fix": "Changed to '保修期未登记或核实信息陈旧会作为「待查」出现在审计报告（需人工判断档，多台设备折叠成一条）；型号 ",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "ts"
+      ],
+      "related_bugs": [],
+      "occurrences": 2,
+      "last_seen": "2026-11-25T06:13:38.509Z"
+    },
+    {
+      "id": "bug-165",
+      "timestamp": "2026-11-25T06:13:29.323Z",
+      "error_message": "Incorrect value in code",
+      "file": "frontend/src/i18n/en.ts",
+      "root_cause": "Had 'Unregistered info shows up in the audit as “to ve",
+      "fix": "Changed to 'Unregistered or stale warranty dates show up in t",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "ts"
+      ],
+      "related_bugs": [],
+      "occurrences": 2,
+      "last_seen": "2026-11-25T06:13:43.545Z"
+    },
+    {
+      "id": "bug-166",
+      "timestamp": "2026-11-25T06:14:01.472Z",
+      "error_message": "Significant refactor of ",
+      "file": "backend/tests/test_lifecycle_checks.py",
+      "root_cause": "4 lines replaced/restructured",
+      "fix": "Rewrote 11→17 lines (4 removed)",
+      "tags": [
+        "auto-detected",
+        "refactor",
+        "py"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-25T06:14:01.472Z"
+    },
+    {
+      "id": "bug-167",
+      "timestamp": "2026-11-25T06:14:11.380Z",
+      "error_message": "Incorrect value in code",
+      "file": "backend/tests/test_lifecycle_checks.py",
+      "root_cause": "Had \"生命周期信息待查（型号 EoL 与保修期）\"",
+      "fix": "Changed to \"保修期未登记或核实信息陈旧\"",
+      "tags": [
+        "auto-detected",
+        "wrong-value",
+        "py"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-25T06:14:11.380Z"
     }
   ]
 }
