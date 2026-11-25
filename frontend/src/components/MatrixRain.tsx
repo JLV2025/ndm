@@ -20,9 +20,12 @@ export default function MatrixRain() {
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
+    // 尊重系统「减少动态效果」偏好：只画一帧静态字符，不启动动画
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+
     let cols = 0
     let drops: number[] = []
-    let running = true
+    let running = false
     let frameCount = 0
 
     const resize = () => {
@@ -37,14 +40,8 @@ export default function MatrixRain() {
       dropsRef.current = drops
     }
 
-    resize()
-    if (canvas.parentElement) {
-      resizeRef.current = new ResizeObserver(resize)
-      resizeRef.current.observe(canvas.parentElement)
-    }
-
-    const draw = () => {
-      if (!running || !ctx || !canvas) return
+    const drawFrame = (advance: boolean) => {
+      if (!ctx || !canvas) return
 
       frameCount++
 
@@ -53,7 +50,7 @@ export default function MatrixRain() {
 
       ctx.font = `${FONT_SIZE}px "Fira Code", monospace`
 
-      const advance = frameCount % 2 === 0
+      const advanceFrame = advance && frameCount % 2 === 0
 
       for (let i = 0; i < drops.length; i++) {
         const x = i * FONT_SIZE
@@ -73,7 +70,7 @@ export default function MatrixRain() {
           ctx.fillText(char, x, y)
         }
 
-        if (advance) {
+        if (advanceFrame) {
           drops[i]++
         }
 
@@ -81,15 +78,47 @@ export default function MatrixRain() {
           drops[i] = 0
         }
       }
-
-      rafRef.current = requestAnimationFrame(draw)
     }
 
-    rafRef.current = requestAnimationFrame(draw)
+    const tick = () => {
+      if (!running) return
+      drawFrame(true)
+      rafRef.current = requestAnimationFrame(tick)
+    }
 
-    return () => {
+    const start = () => {
+      if (running || reducedMotion) return
+      running = true
+      rafRef.current = requestAnimationFrame(tick)
+    }
+
+    const stop = () => {
       running = false
       cancelAnimationFrame(rafRef.current)
+    }
+
+    // 页面隐藏时暂停动画，回到前台再继续，避免后台空转
+    const handleVisibility = () => {
+      if (document.hidden) stop()
+      else start()
+    }
+
+    resize()
+    if (canvas.parentElement) {
+      resizeRef.current = new ResizeObserver(resize)
+      resizeRef.current.observe(canvas.parentElement)
+    }
+
+    if (reducedMotion) {
+      drawFrame(false)
+    } else if (!document.hidden) {
+      start()
+    }
+    document.addEventListener('visibilitychange', handleVisibility)
+
+    return () => {
+      stop()
+      document.removeEventListener('visibilitychange', handleVisibility)
       resizeRef.current?.disconnect()
     }
   }, [])
@@ -97,12 +126,13 @@ export default function MatrixRain() {
   return (
     <canvas
       ref={canvasRef}
+      aria-hidden="true"
       style={{
         position: 'absolute',
         inset: 0,
         zIndex: 0,
         pointerEvents: 'none',
-        opacity: 0.7,
+        opacity: 0.3,
       }}
     />
   )
