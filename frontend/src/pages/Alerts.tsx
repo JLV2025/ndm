@@ -23,6 +23,7 @@ import { useI18n } from '../i18n'
 import { ALERT_TYPE_KEYS, alertTypeLabel } from '../shared/alertTypes'
 import { regularTableSx } from '../shared/tableDensity'
 import { formatDateTime } from '../shared/dateFormat'
+import UsDateField from '../components/UsDateField'
 
 /** 字段中文标签映射 */
 const FIELD_LABELS: Record<string, string> = {
@@ -237,22 +238,16 @@ export default function AlertsPage() {
           onChange={e => setFilterDevice(e.target.value)}
           sx={{ minWidth: 160 }}
         />
-        <TextField
-          size="small"
+        <UsDateField
           label="起始日期"
-          type="date"
           value={filterDateFrom}
-          onChange={e => setFilterDateFrom(e.target.value)}
-          InputLabelProps={{ shrink: true }}
+          onChange={setFilterDateFrom}
           sx={{ minWidth: 150 }}
         />
-        <TextField
-          size="small"
+        <UsDateField
           label="结束日期"
-          type="date"
           value={filterDateTo}
-          onChange={e => setFilterDateTo(e.target.value)}
-          InputLabelProps={{ shrink: true }}
+          onChange={setFilterDateTo}
           sx={{ minWidth: 150 }}
         />
         <FormControl size="small" sx={{ minWidth: 160 }}>
@@ -280,9 +275,11 @@ export default function AlertsPage() {
         <Typography variant="body2" color="text.secondary" sx={{ ml: 'auto' }}>
           {total} 条告警
         </Typography>
+        {/* 批量不可撤销操作：与常规筛选分隔，使用危险色 */}
+        <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />
         <Button
           variant="outlined"
-          color="warning"
+          color="error"
           size="small"
           startIcon={<DoneAll />}
           onClick={() => setConfirmClear(true)}
@@ -302,7 +299,7 @@ export default function AlertsPage() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setConfirmClear(false)}>{t('common.cancel')}</Button>
-          <Button onClick={handleClearAll} color="warning" variant="contained" disabled={clearing}>
+          <Button onClick={handleClearAll} color="error" variant="contained" disabled={clearing}>
             {t('alerts.clearConfirm')}
           </Button>
         </DialogActions>

@@ -55,6 +55,7 @@ import Lifecycle from './pages/Lifecycle'
 import Retention from './pages/Retention'
 import LLMSettings from './pages/LLMSettings'
 import MatrixRain from './components/MatrixRain'
+import ViewportNotice from './components/ViewportNotice'
 import logoUrl from './assets/skyworks-logo.png'
 import { sessionManager } from './services/auth'
 import { useI18n } from './i18n'
@@ -423,6 +424,7 @@ function Layout() {
           minHeight: '100vh',
         }}
       >
+        <ViewportNotice />
         <Outlet />
       </Box>
 
