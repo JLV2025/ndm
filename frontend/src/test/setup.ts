@@ -18,3 +18,14 @@ Object.defineProperty(window, 'matchMedia', {
 
 // Mock window.fetch
 globalThis.fetch = vi.fn()
+
+// jsdom 未实现 ResizeObserver；组件（MatrixRain、ReactFlow 容器等）挂载时需要
+if (!('ResizeObserver' in globalThis)) {
+  class ResizeObserverStub {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  // @ts-expect-error 测试环境补丁
+  globalThis.ResizeObserver = ResizeObserverStub
+}
