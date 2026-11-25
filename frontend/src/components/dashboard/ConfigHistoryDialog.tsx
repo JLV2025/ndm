@@ -18,6 +18,8 @@ export interface HeatmapCell {
 export interface HeatmapData {
   devices: string[]
   columns: string[]
+  /** 每列对应的起始周（与 columns 等长），用于 tooltip / aria-label 的完整区间 */
+  fromWeeks?: string[]
   grid: HeatmapCell[][]
 }
 
@@ -69,7 +71,13 @@ const ConfigHistoryDialog: React.FC<Props> = ({
               共 {trendDevices.length} 台有变化
             </Typography>
           </Box>
-          <Box sx={{ width: '100%', height: '42vh', minHeight: 300 }}>
+          <Box
+            role="img"
+            aria-label={t('dashboard.trendA11y')
+              .replace('{devices}', String(trendDevices.length))
+              .replace('{weeks}', String(trendData.length))}
+            sx={{ width: '100%', height: '42vh', minHeight: 300 }}
+          >
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={trendData} margin={{ top: 8, right: 24, left: 8, bottom: 4 }}>
                 <CartesianGrid stroke="#1E293B" strokeDasharray="3 3" />
@@ -133,9 +141,13 @@ const ConfigHistoryDialog: React.FC<Props> = ({
               {heatmap.devices.map((d, ri) => (
                 <Box key={d} sx={{ display: 'flex', height: 30 }}>
                   {heatmap.grid[ri]?.map((cell, ci) => {
+                    // 列头只显示结束周；完整区间（W23 → W24）放在 aria-label / title 里
+                    const endLabel = heatmap.columns[ci]
+                    const startLabel = heatmap.fromWeeks?.[ci]
+                    const relative = startLabel ? `（相对 ${startLabel}）` : ''
                     const label = cell.delta !== null
-                      ? `${d} → ${heatmap.columns[ci]}：${cell.delta > 0 ? '+' : ''}${cell.delta} 行`
-                      : `${d} → ${heatmap.columns[ci]}：${t('dashboard.chartHeatmapNodata')}`
+                      ? `${d} 在 ${endLabel}${relative}：${cell.delta > 0 ? '+' : ''}${cell.delta} 行`
+                      : `${d} 在 ${endLabel}${relative}：${t('dashboard.chartHeatmapNodata')}`
                     return (
                       <Box
                         key={ci}

@@ -376,12 +376,13 @@ const Dashboard: React.FC = () => {
 
   // 热力图数据：设备×周次间隔的配置行数变化量
   const heatmapData = useMemo(() => {
-    if (!configHistory?.weeks?.length || !configHistory?.series?.length) return { devices: [] as string[], columns: [] as string[], grid: [] as Array<Array<{ delta: number | null; prev: number | null; next: number | null }>> }
+    if (!configHistory?.weeks?.length || !configHistory?.series?.length) return { devices: [] as string[], columns: [] as string[], fromWeeks: [] as string[], grid: [] as Array<Array<{ delta: number | null; prev: number | null; next: number | null }>> }
     const weeks = configHistory.weeks
-    if (weeks.length < 2) return { devices: [] as string[], columns: [] as string[], grid: [] }
-    // 列头：YYYY-WW → Www（去掉年份，避免窄格子截断）
+    if (weeks.length < 2) return { devices: [] as string[], columns: [] as string[], fromWeeks: [] as string[], grid: [] }
+    // 列头显示结束周（W24），完整区间（W23 → W24）留给 tooltip / aria-label
     const shortWeek = (w: string) => w.replace(/^\d{4}-/, 'W')
-    const columns = weeks.slice(1).map((w, i) => `${shortWeek(weeks[i])}-${shortWeek(w)}`)
+    const columns = weeks.slice(1).map(shortWeek)
+    const fromWeeks = weeks.slice(0, -1).map(shortWeek)
     // 取 configHistoryChartData 中已筛选的设备，维持一致
     const rowDevices = configHistoryChartData.devices
     const grid = rowDevices.map(deviceName => {
@@ -398,7 +399,7 @@ const Dashboard: React.FC = () => {
         return { delta: null, prev: prev?.config_lines ?? null, next: next?.config_lines ?? null }
       })
     })
-    return { devices: rowDevices, columns, grid }
+    return { devices: rowDevices, columns, fromWeeks, grid }
   }, [configHistory, configHistoryChartData.devices])
 
   // 热力图 delta → 颜色（绿=新增行，红=删除行）
@@ -683,8 +684,14 @@ const Dashboard: React.FC = () => {
                 </>
               )}
             </Box>
-            <ResponsiveContainer width="100%" height={175}>
-              <LineChart data={configHistoryChartData.data} margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
+            <Box
+              role="img"
+              aria-label={t('dashboard.trendA11y')
+                .replace('{devices}', String(compactTrendDevices.length))
+                .replace('{weeks}', String(configHistoryChartData.data.length))}
+            >
+              <ResponsiveContainer width="100%" height={175}>
+                <LineChart data={configHistoryChartData.data} margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke={CHART_COLORS.grid} strokeDasharray="3 3" />
                 <XAxis dataKey="week" tick={{ fill: CHART_COLORS.text, fontSize: 12 }} axisLine={{ stroke: CHART_COLORS.grid }} tickLine={false} />
                 <YAxis tick={{ fill: CHART_COLORS.text, fontSize: 12 }} axisLine={false} tickLine={false} width={56} />
@@ -712,7 +719,8 @@ const Dashboard: React.FC = () => {
                   />
                 ))}
               </LineChart>
-            </ResponsiveContainer>
+              </ResponsiveContainer>
+            </Box>
           </Paper>
 
           {/* 热力图 */}
@@ -776,7 +784,9 @@ const Dashboard: React.FC = () => {
                           bgcolor: heatmapColor(cell.delta),
                           border: '1px solid rgba(255,255,255,0.06)',
                           position: 'relative',
-                        }} title={cell.delta !== null ? `${d} →${heatmapData.columns[ci]}: Δ${cell.delta > 0 ? '+' : ''}${cell.delta} 行` : t('dashboard.chartHeatmapNodata')}>
+                        }} title={cell.delta !== null
+                          ? `${d} 在 ${heatmapData.columns[ci]}（相对 ${heatmapData.fromWeeks[ci]}）：${cell.delta > 0 ? '+' : ''}${cell.delta} 行`
+                          : `${d} 在 ${heatmapData.columns[ci]}：${t('dashboard.chartHeatmapNodata')}`}>
                           {cell.delta !== null ? (
                             <Typography sx={{ fontSize: 10, fontWeight: 700, color: cell.delta === 0 ? '#94A3B8' : '#F8FAFC', fontFamily: '"Fira Code", monospace' }}>
                               {cell.delta === 0 ? '0' : `${cell.delta > 0 ? '+' : ''}${cell.delta}`}

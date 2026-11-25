@@ -8,6 +8,7 @@ const zh: Record<string, string> = {
   'app.backendOffline': '后端服务不可用',
   'app.staleBuild': '系统已更新，当前页面还是旧版本',
   'app.reload': '刷新',
+  'app.viewportNotice': '当前窗口宽度小于 1600px。NDM 按 1920×1200 设计，小屏可能出现裁切或拥挤，建议使用 1920×1200 分辨率。',
 
   // 导航
   'nav.dashboard': '仪表盘',
@@ -179,6 +180,7 @@ const zh: Record<string, string> = {
   'common.retry': '重试',
   'common.refreshPage': '刷新页面',
   'common.refresh': '刷新',
+  'common.invalidDate': '请输入有效日期（mm/dd/yyyy）',
   'common.reLoginRequired': '请先登录或重新登录',
 
   // 收集
@@ -264,6 +266,7 @@ const zh: Record<string, string> = {
   'dashboard.chartConfigHistory': '配置变更趋势',
   'dashboard.chartHeatmap': '配置变更热力图',
   'dashboard.chartHeatmapNodata': '无数据',
+  'dashboard.trendA11y': '配置变更趋势图：{devices} 台设备，{weeks} 周',
   'dashboard.showAll': '显示全部',
   'dashboard.configHistoryAll': '配置变更趋势与热力图',
   'dashboard.heatmapAdded': '新增行',

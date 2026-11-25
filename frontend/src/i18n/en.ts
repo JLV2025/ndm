@@ -8,6 +8,7 @@ const en: Record<string, string> = {
   'app.backendOffline': 'Backend unavailable',
   'app.staleBuild': 'System updated — this page is running an old build',
   'app.reload': 'Reload',
+  'app.viewportNotice': 'Window width is below 1600px. NDM is designed for 1920×1200; smaller screens may clip or crowd the layout.',
 
   // Navigation
   'nav.dashboard': 'Dashboard',
@@ -179,6 +180,7 @@ const en: Record<string, string> = {
   'common.retry': 'Retry',
   'common.refreshPage': 'Refresh Page',
   'common.refresh': 'Refresh',
+  'common.invalidDate': 'Enter a valid date (mm/dd/yyyy)',
   'common.reLoginRequired': 'Please login or re-login',
 
   // Collection
@@ -264,6 +266,7 @@ const en: Record<string, string> = {
   'dashboard.chartConfigHistory': 'Config Trend',
   'dashboard.chartHeatmap': 'Config Change Heatmap',
   'dashboard.chartHeatmapNodata': 'No data',
+  'dashboard.trendA11y': 'Config change trend chart: {devices} devices over {weeks} weeks',
   'dashboard.showAll': 'Show All',
   'dashboard.configHistoryAll': 'Config Change Trend & Heatmap',
   'dashboard.heatmapAdded': 'Lines Added',
