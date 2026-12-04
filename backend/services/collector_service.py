@@ -716,8 +716,22 @@ def collect_device(
     username: str,
     password: str,
     settings: Dict,
+    retry_round: bool = False,
+    login_retries: int = 1,
 ) -> Dict:
-    """Collect device configuration data"""
+    """Collect device configuration data
+
+    ``retry_round=True`` 仅用于前端批量收集的第二轮重试：
+    - 登录失败时按 ``login_retries``（最多 5 次）、间隔 5 秒重试（TACACS 慢/抖动）
+    - 配置读取用慢速参数（last_read=40s / read_timeout=90s）
+    - 配置仍为空时不再二次登录，直接返回 empty_config
+    第一轮（默认）行为保持不变。
+    """
+
+    try:
+        login_retries = max(1, min(int(login_retries), 5))
+    except (TypeError, ValueError):
+        login_retries = 1
 
     device_name = device.name
     device_ip = device.ip
@@ -819,7 +833,11 @@ def collect_device(
         "type": device_type,
         "platform": device_platform,
         "port": 22,
-        "timeout": 120
+        "timeout": 120,
+        # 第一轮保持原样（登录 1 次、last_read=5s）；第二轮重试轮才启用慢策略
+        "login_retries": login_retries if retry_round else 1,
+        "login_retry_delay": 5,
+        "slow_config": retry_round,
     })
 
     if not conn.connect(username, password):
@@ -882,41 +900,50 @@ def collect_device(
         # bug-302 防线：空/过短的 running-config 是 SSH 会话失步的签名（send_command 可返回
         # 空串而不抛异常）。原会话重发救不回来（残留缓冲持续错位），必须断线重连整台复采一次。
         if _config_degenerate(running_config):
-            print(f"[收集警告] running-config 为空/过短（{len(running_config or '')} 字节，疑似会话失步），"
-                  f"断开重连复采一次...")
-            _set_progress(device_name, "connecting", "检测到配置为空，正在重连复采…",
-                          cmd_done=cmd_done, total_cmds=total_cmds)
-            try:
-                conn.disconnect()
-            except Exception:
-                pass
-            conn = _get_device_connection()({
-                "name": device_name,
-                "ip": device_ip,
-                "type": device_type,
-                "platform": device_platform,
-                "port": 22,
-                "timeout": 120
-            })
-            if not conn.connect(username, password):
-                error_msg = getattr(conn, '_last_error', '') or 'SSH 重连失败'
-                print(f"[收集失败] 重连失败: {error_msg}")
-                _set_progress(device_name, "failed", error_msg, cmd_done=cmd_done, total_cmds=total_cmds)
-                return {"name": device_name, "ip": device_ip, "status": "failed", "error": error_msg}
-            effective_type = conn.actual_device_type or device_type
-            type_mismatch = conn.type_mismatch
-            try:
-                running_config, startup_config = conn.collect_config()
-            except Exception as e:
-                print(f"[收集异常] config(复采): {e}")
-                running_config = f"% 收集失败: {str(e)}"
-                startup_config = ""
-            if _config_degenerate(running_config):
-                # 复采仍异常 → 降级：落库 % 标记（审计侧会报「最近一次采集失败」并进 skipped），
-                # 返回 failed；变更检测与异常告警将跳过（空数据会产出 config_changed/topology 假告警）。
+            if retry_round:
+                # 第二轮重试轮不再二次登录：TACACS 慢/抖动，重连只会多一次失败认证。
+                # 落 % 标记并按 empty_config 返回，交给人工或设备侧处理。
+                print(f"[收集警告] running-config 为空/过短（{len(running_config or '')} 字节），"
+                      f"重试轮不再二次登录...")
                 running_config = ("% 收集失败: running-config 为空或过短"
-                                  "（断线复采后仍如此，疑似 SSH 会话失步）")
+                                  "（重试轮不再二次登录）")
                 config_degraded = True
+            else:
+                print(f"[收集警告] running-config 为空/过短（{len(running_config or '')} 字节，疑似会话失步），"
+                      f"断开重连复采一次...")
+                _set_progress(device_name, "connecting", "检测到配置为空，正在重连复采…",
+                              cmd_done=cmd_done, total_cmds=total_cmds)
+                try:
+                    conn.disconnect()
+                except Exception:
+                    pass
+                conn = _get_device_connection()({
+                    "name": device_name,
+                    "ip": device_ip,
+                    "type": device_type,
+                    "platform": device_platform,
+                    "port": 22,
+                    "timeout": 120
+                })
+                if not conn.connect(username, password):
+                    error_msg = getattr(conn, '_last_error', '') or 'SSH 重连失败'
+                    print(f"[收集失败] 重连失败: {error_msg}")
+                    _set_progress(device_name, "failed", error_msg, cmd_done=cmd_done, total_cmds=total_cmds)
+                    return {"name": device_name, "ip": device_ip, "status": "failed", "error": error_msg}
+                effective_type = conn.actual_device_type or device_type
+                type_mismatch = conn.type_mismatch
+                try:
+                    running_config, startup_config = conn.collect_config()
+                except Exception as e:
+                    print(f"[收集异常] config(复采): {e}")
+                    running_config = f"% 收集失败: {str(e)}"
+                    startup_config = ""
+                if _config_degenerate(running_config):
+                    # 复采仍异常 → 降级：落库 % 标记（审计侧会报「最近一次采集失败」并进 skipped），
+                    # 返回 failed；变更检测与异常告警将跳过（空数据会产出 config_changed/topology 假告警）。
+                    running_config = ("% 收集失败: running-config 为空或过短"
+                                      "（断线复采后仍如此，疑似 SSH 会话失步）")
+                    config_degraded = True
         _advance(f"running-config: {len(running_config) if running_config else 0} 行")
 
         # 日志

@@ -62,3 +62,19 @@ export function authFailureNames(results: CollectOutcome[]): string[] {
   }
   return names
 }
+
+/**
+ * 第二轮重试范围：登录失败 + 配置为空（empty_config）。
+ * 空配置设备第一轮已经重连过一次，第二轮改用慢速读取，但不再二次登录。
+ */
+export function retryWorthyNames(results: CollectOutcome[]): string[] {
+  const seen = new Set<string>()
+  const names: string[] = []
+  for (const r of [...results].sort((a, b) => a.position - b.position)) {
+    if ((r.authFailed || r.errorCode === 'empty_config') && !seen.has(r.name)) {
+      seen.add(r.name)
+      names.push(r.name)
+    }
+  }
+  return names
+}

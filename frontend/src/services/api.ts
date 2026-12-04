@@ -62,10 +62,20 @@ export const collectorApi = {
   },
 
   // 收集设备配置
-  collect: async (deviceName: string, username: string, password: string) => {
+  // retryRound=true 仅用于批量第二轮：后端会按 5 次/5 秒重试登录、慢速读取配置、空配置不再二次登录
+  collect: async (
+    deviceName: string,
+    username: string,
+    password: string,
+    options?: { retryRound?: boolean; loginRetries?: number },
+  ) => {
     const formData = new FormData()
     formData.append('username', username)
     formData.append('password', password)
+    if (options?.retryRound) {
+      formData.append('retry_round', 'true')
+      formData.append('login_retries', String(options.loginRetries ?? 5))
+    }
     const res = await fetch(apiUrl(`/collect/${deviceName}`), {
       method: 'POST',
       body: formData,

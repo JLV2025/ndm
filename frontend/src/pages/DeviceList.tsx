@@ -25,9 +25,9 @@ import { sessionManager } from '../services/auth'
 import DeviceForm from './DeviceForm'
 import type { Device, OfflineDevice, BatchItemStatus, CollectResult } from '../types'
 import {
-  authFailureNames,
   decideInitialWave,
   hasThreeConsecutivePingFailures,
+  retryWorthyNames,
   shouldArmPingBreaker,
   type CollectOutcome,
 } from './batchPolicy'
@@ -242,7 +242,12 @@ const DeviceList: React.FC = () => {
     const allResults: CollectOutcome[] = []
 
     /** 单个设备的完整收集流程（Ping → Collect）。position < 0 / skipPing 表示第二轮重试。 */
-    const worker = async (deviceName: string, position: number, skipPing = false): Promise<CollectOutcome> => {
+    const worker = async (
+      deviceName: string,
+      position: number,
+      skipPing = false,
+      retryRound = false,
+    ): Promise<CollectOutcome> => {
       if (!skipPing) {
         // Ping 预检
         setBatchStatus(prev => ({ ...prev, [deviceName]: { ...prev[deviceName], status: 'pinging' } }))
@@ -273,7 +278,10 @@ const DeviceList: React.FC = () => {
       // SSH 收集
       setBatchStatus(prev => ({ ...prev, [deviceName]: { ...prev[deviceName], status: 'collecting' } }))
       try {
-        const data = await collectorApi.collect(deviceName, session.username, session.password)
+        const data = await collectorApi.collect(
+          deviceName, session.username, session.password,
+          retryRound ? { retryRound: true, loginRetries: 5 } : undefined,
+        )
         const collected = data.result as CollectResult
         const itemStatus = collected?.status === 'partial' ? 'partial' : 'success'
         setBatchStatus(prev => ({
@@ -350,14 +358,14 @@ const DeviceList: React.FC = () => {
       // 熔断后不再重试；否则对登录失败的设备统一跑第二轮（它们已 Ping 通过，跳过重复 Ping）
       if (!stopped) {
         const retryFailed: string[] = []
-        const retryNames = authFailureNames(allResults)
+        const retryNames = retryWorthyNames(allResults)
         if (retryNames.length > 0) {
           setBatchRetryNotice(t('collect.retryRound').replace('{n}', String(retryNames.length)))
           const retryQueue = [...retryNames]
           const retryNext = async (): Promise<void> => {
             const name = retryQueue.shift()
             if (!name) return
-            const outcome = await worker(name, -1, true)
+            const outcome = await worker(name, -1, true, true)
             if (outcome.errorCode === 'disk_full') {
               setBatchStopReason('disk')
               return

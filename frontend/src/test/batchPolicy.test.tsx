@@ -3,6 +3,7 @@ import {
   authFailureNames,
   decideInitialWave,
   hasThreeConsecutivePingFailures,
+  retryWorthyNames,
   shouldArmPingBreaker,
   type CollectOutcome,
 } from '../pages/batchPolicy'
@@ -114,5 +115,17 @@ describe('authFailureNames', () => {
       outcome(1, 'b', false),
       outcome(2, 'c', true, true),
     ])).toEqual(['a', 'c'])
+  })
+})
+
+describe('retryWorthyNames', () => {
+  it('第二轮同时重试登录失败与空配置设备', () => {
+    const empty = outcome(1, 'b', true)
+    empty.errorCode = 'empty_config'
+    expect(retryWorthyNames([
+      outcome(0, 'a', true, true),
+      empty,
+      outcome(2, 'c', true),
+    ])).toEqual(['a', 'b'])
   })
 })

@@ -124,9 +124,15 @@ async def ping_device(device_name: str) -> Dict:
 async def collect_config(
     device_name: str,
     username: str = Form(...),
-    password: str = Form(...)
+    password: str = Form(...),
+    retry_round: bool = Form(False),
+    login_retries: int = Form(1),
 ) -> Dict:
-    """收集设备配置 — SSH 登录交换机获取 running-config 等数据"""
+    """收集设备配置 — SSH 登录交换机获取 running-config 等数据
+
+    ``retry_round`` / ``login_retries`` 仅由批量收集的第二轮重试传入：
+    登录失败按间隔重试（最多 5 次）、配置慢速读取、配置空时不再二次登录。
+    """
     # 查找设备信息
     device = get_device_by_name(device_name)
     if not device:
@@ -159,7 +165,10 @@ async def collect_config(
         device_obj.uplink_ports = device.get("uplink_ports") or []
 
         settings = load_settings()
-        result = await asyncio.to_thread(collect_device, device_obj, username, password, settings)
+        result = await asyncio.to_thread(
+            collect_device, device_obj, username, password, settings,
+            retry_round=retry_round, login_retries=login_retries,
+        )
 
         if result["status"] == "failed":
             return {

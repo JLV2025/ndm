@@ -196,7 +196,7 @@ const en: Record<string, string> = {
   'collect.dbWriteFailed': 'Database write failed: {error} (raw files saved, but port/neighbor/log data may be missing)',
   'collect.stopNetwork': 'Three consecutive devices are unreachable; the batch has been stopped.',
   'collect.stopAuth': 'Three consecutive devices failed to log in; check whether the credentials have expired. The batch has been stopped.',
-  'collect.retryRound': 'Second round: retrying {n} device(s) with login failures…',
+  'collect.retryRound': 'Second round: retrying {n} failed device(s)…',
   'collect.retryAuthFailed': 'Login still failed after retry; manual attention required',
   'collect.summaryPingFailed': '{n} device(s) unreachable and skipped; manual attention required',
   'collect.summaryAuthFailed': '{n} device(s) still failed to log in after the second round; manual attention required',

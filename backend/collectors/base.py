@@ -3,10 +3,15 @@
 使用 Netmiko 进行 SSH 连接
 """
 
+import logging
+import time
+
 import netmiko
 from netmiko import NetmikoTimeoutException, NetmikoAuthenticationException
 from netmiko import ConnectHandler
 from typing import Dict, Optional, Tuple, List
+
+logger = logging.getLogger("ndm.collector")
 
 
 class DeviceConnection:
@@ -35,14 +40,38 @@ class DeviceConnection:
             return "cisco_ios"
         return device_type
 
+    @staticmethod
+    def _classify_auth_failure(message: str) -> str:
+        """把 Netmiko 认证异常的底层原因归类。
+
+        Netmiko 把所有 paramiko.AuthenticationException 一律转成
+        NetmikoAuthenticationException，不区分“密码错”与“认证超时”。这里依据
+        paramiko.auth_handler 的异常文本做二次区分，便于诊断慢网络/设备问题。
+        """
+        low = (message or "").lower()
+        if "authentication timeout" in low:
+            return "auth_timeout"
+        if "transport shut down or saw eof" in low:
+            return "auth_transport_closed"
+        if "no authentication methods" in low:
+            return "auth_no_methods"
+        if "authentication failed" in low:
+            return "auth_rejected"
+        return "auth_unknown"
+
     def _do_connect(self, username: str, password: str, device_type: str) -> bool:
         """单次连接尝试"""
         host = self.config.get("ip")
         port = self.config.get("port", 22)
         timeout = self.config.get("timeout", 30)
+        started = time.monotonic()
 
         print(f"[连接] 设备={self.hostname}, IP={host}:{port}")
         print(f"[连接] 驱动={device_type}, 用户名={username}")
+        logger.debug(
+            "[SSH] 连接开始 device=%s ip=%s:%s driver=%s timeouts(conn/auth/banner)=%ss",
+            self.hostname, host, port, device_type, timeout,
+        )
         self._last_error_code = ""
 
         try:
@@ -57,6 +86,18 @@ class DeviceConnection:
                 banner_timeout=timeout,
             )
 
+            elapsed = time.monotonic() - started
+            logger.info(
+                "[SSH] 连接成功 device=%s ip=%s:%s driver=%s 耗时=%.2fs "
+                "timeouts(conn/auth/banner)=%ss",
+                self.hostname, host, port, device_type, elapsed, timeout,
+            )
+            if elapsed >= 30:
+                logger.warning(
+                    "[SSH] 登录耗时过长 device=%s ip=%s 耗时=%.2fs（未超时）",
+                    self.hostname, host, elapsed,
+                )
+
             # 调试：打印连接后的实际状态
             prompt = self.connection.find_prompt()
             print(f"[调试] 提示符: {repr(prompt)}")
@@ -66,43 +107,89 @@ class DeviceConnection:
             return True
 
         except NetmikoAuthenticationException as e:
-            print(f"SSH 认证失败：{e}")
+            elapsed = time.monotonic() - started
+            full_msg = str(e)
+            reason = self._classify_auth_failure(full_msg)
+            # 完整异常必须落日志：UI 文案固定为“用户名或密码错误”且只保留前 100 字符，
+            # 真实原因（Authentication timeout. / transport shut down / 真拒绝）会被截掉。
+            logger.error(
+                "[SSH] 认证阶段失败 device=%s ip=%s:%s 耗时=%.2fs 归类=%s "
+                "timeouts(conn/auth/banner)=%ss 完整异常=%r",
+                self.hostname, host, port, elapsed, reason, timeout, full_msg,
+            )
+            print(f"SSH 认证失败（耗时 {elapsed:.1f}s，归类 {reason}）：{full_msg}")
             self.disconnect()
             self._last_error = f"SSH 认证失败：用户名或密码错误 ({str(e)[:100]})"
             self._last_error_code = "auth_failed"
             return False
         except NetmikoTimeoutException as e:
-            print(f"SSH 连接超时：{e}")
+            elapsed = time.monotonic() - started
+            logger.error(
+                "[SSH] 连接超时 device=%s ip=%s:%s 耗时=%.2fs "
+                "timeouts(conn/auth/banner)=%ss 完整异常=%r",
+                self.hostname, host, port, elapsed, timeout, str(e),
+            )
+            print(f"SSH 连接超时（耗时 {elapsed:.1f}s）：{e}")
             self.disconnect()
             self._last_error = f"SSH 连接超时：设备不可达或端口不通 ({str(e)[:100]})"
             self._last_error_code = "timeout"
             return False
         except Exception as e:
-            print(f"SSH 连接异常：{e}")
+            elapsed = time.monotonic() - started
+            logger.error(
+                "[SSH] 连接异常 device=%s ip=%s:%s 耗时=%.2fs 类型=%s 完整异常=%r",
+                self.hostname, host, port, elapsed, type(e).__name__, str(e),
+            )
+            print(f"SSH 连接异常（耗时 {elapsed:.1f}s）：{e}")
             self.disconnect()
             self._last_error = f"SSH 连接异常：{str(e)[:200]}"
             self._last_error_code = "connect_error"
             return False
 
     def connect(self, username: str, password: str) -> bool:
-        """建立 SSH 连接，同时关闭分页（整个会话有效）"""
+        """建立 SSH 连接，同时关闭分页（整个会话有效）。
+
+        ``login_retries`` / ``login_retry_delay`` 来自设备配置：第二轮重试轮用
+        5 次登录、间隔 5 秒。只对认证失败（TACACS 慢/抖动）重试；网络/超时类失败
+        不重复打设备。
+        """
         platform = self.config.get("platform", "")
         device_type = self._resolve_device_type(self.configured_device_type, platform)
 
-        if self._do_connect(username, password, device_type):
-            self.actual_device_type = device_type
-            self.type_mismatch = (device_type != self.configured_device_type)
-            # 会话级关闭分页，后续所有命令无需重复发送
-            dt = self.actual_device_type
-            if dt == "aruba_aoscx":
-                self.send_command("no page", read_timeout=20)
-            elif dt.startswith("cisco"):
-                self.send_command("terminal length 0", read_timeout=20)
-            return True
+        try:
+            retries = int(self.config.get("login_retries", 1))
+        except (TypeError, ValueError):
+            retries = 1
+        retries = max(1, min(retries, 5))
+        try:
+            delay = float(self.config.get("login_retry_delay", 5))
+        except (TypeError, ValueError):
+            delay = 5.0
+
+        for attempt in range(retries):
+            if attempt > 0:
+                time.sleep(delay)
+            if self._do_connect(username, password, device_type):
+                self.actual_device_type = device_type
+                self.type_mismatch = (device_type != self.configured_device_type)
+                # 会话级关闭分页，后续所有命令无需重复发送
+                dt = self.actual_device_type
+                if dt == "aruba_aoscx":
+                    self.send_command("no page", read_timeout=20)
+                elif dt.startswith("cisco"):
+                    self.send_command("terminal length 0", read_timeout=20)
+                return True
+            # 只有认证拒绝才重试（TACACS 慢/抖动）；其他失败直接返回
+            if self._last_error_code != "auth_failed":
+                break
         return False
 
-    def send_command(self, command: str, read_timeout: float = None) -> str:
-        """发送命令并返回输出"""
+    def send_command(self, command: str, read_timeout: float = None, last_read: float = 5.0) -> str:
+        """发送命令并返回输出。
+
+        ``last_read`` 只对 Aruba 的 timing 读取生效：收到数据后静默多少秒视为命令结束。
+        慢设备上的 running/startup-config 需要更大的值（见 collect_config 慢速模式）。
+        """
         if self.connection is None:
             raise RuntimeError("未建立连接")
 
@@ -116,7 +203,7 @@ class DeviceConnection:
             return self.connection.send_command_timing(
                 command_string=command,
                 read_timeout=rt,
-                last_read=5.0,
+                last_read=last_read,
             )
         else:
             print(f"[调试] send_command ({device_type}): {command}")
@@ -131,7 +218,7 @@ class DeviceConnection:
                 return self.connection.send_command_timing(
                     command_string=command,
                     read_timeout=rt,
-                    last_read=5.0,
+                    last_read=last_read,
                 )
 
     def _device_type(self) -> str:
@@ -158,11 +245,21 @@ class DeviceConnection:
         未保存的变更会全部丢失（现网已实测到一例：C9500 的 SVL 链路配置）。
         **单独失败不能拖垮整个采集**，所以吞掉异常回空串：没采到就不判，
         绝不因为拿不到 startup 就把整台设备标成采集失败。
+
+        ``slow_config=True``（仅第二轮重试轮）：慢设备上 ``last_read=40s``、
+        ``read_timeout=90s``，避免回显后静默 5 秒就提前返回（32 字节空配置）。
         """
-        running = self.send_command("show running-config", read_timeout=40)
+        slow = bool(self.config.get("slow_config", False))
+        last_read = 40.0 if slow else 5.0
+        read_timeout = 90 if slow else 40
+        running = self.send_command(
+            "show running-config", read_timeout=read_timeout, last_read=last_read,
+        )
         startup = ""
         try:
-            startup = self.send_command("show startup-config", read_timeout=40)
+            startup = self.send_command(
+                "show startup-config", read_timeout=read_timeout, last_read=last_read,
+            )
         except Exception as e:
             print(f"[收集警告] startup-config 获取失败（不影响其余采集）: {e}")
         return running, startup

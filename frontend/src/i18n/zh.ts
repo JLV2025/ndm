@@ -196,7 +196,7 @@ const zh: Record<string, string> = {
   'collect.dbWriteFailed': '数据库写入失败：{error}（原始文件已保存，但端口/邻居/日志数据可能缺失）',
   'collect.stopNetwork': '连续 3 台设备 Ping 不通，疑似网络中断，已停止后续采集。',
   'collect.stopAuth': '连续 3 台设备登录失败，疑似用户名/密码已过期，已停止后续采集。',
-  'collect.retryRound': '第二轮重试：{n} 台登录失败的设备…',
+  'collect.retryRound': '第二轮重试：{n} 台失败设备…',
   'collect.retryAuthFailed': '重试后仍登录失败，请人工处理',
   'collect.summaryPingFailed': '{n} 台设备 Ping 不通，已跳过，请人工处理',
   'collect.summaryAuthFailed': '{n} 台设备登录失败，第二轮仍失败，请人工处理',

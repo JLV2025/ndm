@@ -178,9 +178,11 @@ class FakeConn:
 
     scripts: list = []
     created = 0
+    configs: list = []
 
     def __init__(self, cfg):
         FakeConn.created += 1
+        FakeConn.configs.append(cfg)
         self.actual_device_type = "aruba_aoscx"
         self.type_mismatch = False
 
@@ -248,3 +250,32 @@ def test_empty_config_after_retry_fails_loudly_without_fake_alerts(collect_env):
         "ORDER BY id DESC").fetchone()
     assert row[0].startswith("% 收集失败") and row[1] == 0
     assert collect_env.conn.execute("SELECT COUNT(*) FROM alerts").fetchone()[0] == 0
+
+
+def test_first_round_keeps_existing_config_and_reconnect(collect_env):
+    """第一轮保持现状：默认读取参数，空配置后仍断线重连一次。"""
+    FakeConn.scripts = [("", ""), (GOOD_ARUBA_CONFIG, "")]
+    FakeConn.created = 0
+    FakeConn.configs = []
+    res = cs.collect_device(collect_env.device, "u", "p", collect_env.settings)
+    assert res["status"] == "success"
+    assert FakeConn.created == 2
+    assert len(FakeConn.configs) == 2
+    assert all(not c.get("slow_config") for c in FakeConn.configs)
+    assert all(c.get("login_retries", 1) == 1 for c in FakeConn.configs)
+
+
+def test_retry_round_uses_slow_config_and_no_second_login(collect_env):
+    """第二轮：5 次登录 + 慢速配置；配置仍空时不再二次登录，直接 empty_config。"""
+    FakeConn.scripts = [("", "")]
+    FakeConn.created = 0
+    FakeConn.configs = []
+    res = cs.collect_device(
+        collect_env.device, "u", "p", collect_env.settings,
+        retry_round=True, login_retries=5,
+    )
+    assert res["status"] == "failed"
+    assert res["error_code"] == "empty_config"
+    assert FakeConn.created == 1
+    assert FakeConn.configs[0]["login_retries"] == 5
+    assert FakeConn.configs[0]["slow_config"] is True
