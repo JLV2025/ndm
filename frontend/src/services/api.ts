@@ -130,18 +130,6 @@ export const topologyApi = {
 
   getLocationStp: (location: string): Promise<import('../types/topology').StpTopologyData> =>
     apiJson.get(`/topology/location/${encodeURIComponent(location)}/stp`).then(res => res.data),
-
-  /** Visio 导出 — 发送拓扑数据，返回 .vsdx 文件 Blob */
-  exportVisio: async (data: any): Promise<Blob> => {
-    const res = await fetch(apiUrl('/topology/export/visio'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-      credentials: 'include',
-    })
-    if (!res.ok) throw new Error('Visio export failed')
-    return res.blob()
-  },
 }
 
 // 告警

@@ -72,6 +72,8 @@
 - [2026-11-25] **日期筛选用美式输入**：显示与输入统一 `mm/dd/yyyy`（`components/UsDateField.tsx` + `shared/usDate.ts`），内部/接口仍传 ISO；原生 `type="date"` 受浏览器区域设置影响，不能作为公司格式的保证。其他页面（生命周期/例外等）的原生日期输入如有需要后续统一替换。
 - [2026-11-25] **小屏提示**：`<1600px` 显示可关闭的非阻断 Alert（`components/ViewportNotice.tsx`），关闭状态存 `sessionStorage`（每会话一次）；不做响应式改造（设计基准 1920×1200）。
 - [2026-11-25] **EoL 口径**：未登记 EoL **不算问题**（大部分设备本就没有 EoL 公告）；只有已填写且过期才提示。审计「生命周期待查」只针对**保修期**未登记/核实陈旧；未来日期的 EoL 不进问题清单。
+- [2026-12-04] **拓扑图导出改为 `.drawio`（放弃 Visio）**；**导出图的所有连线必须横平竖直，直角转弯处加小圆角**（用户硬性要求）。三张拓扑图（网络拓扑图 / 端口连接图 / STP）都要支持。
+- [2026-12-04] **draw.io 默认页面 = A4，按内容长宽比自动选方向：宽≥高用横向（1169×827），高>宽用纵向（827×1169）；整张图等比缩放后居中，不得越出纸张**（用户硬性要求）。
 
 ## Decision Log
 - 身份模型：`kind`(stack/standalone/member) + 成员行（`stack_name`+`member_no`，name 物化）；否决布尔列与全量重构（spec `docs/superpowers/specs/2026-09-22-device-identity-design.md`）；物理名唯一实现 `utils/device_identity.py`。
@@ -101,7 +103,19 @@
 - **仪表盘配置变更图（2026-11-24 用户定案）**：卡片空间有限，默认只显示 Top 5；每张卡片「显示全部」打开 fullScreen `ConfigHistoryDialog`，弹窗内显示全部 10 条折线 + 完整热力图（含颜色图例）。折线设 `isAnimationActive={false}`，避免后台标签页/截图时动画未完成导致线不显示。
 - **行高与宽度标准（2026-11-24）**：数据页统一 `Container maxWidth="xl"`(1536)；常规数据表数据行 43px、超长审计历史表 34px，统一放 `shared/tableDensity.ts`；LLM 配置作为表单页保留 `lg`(1200)。日期统一公司美式 `MM/DD/YYYY`，共享 `shared/dateFormat.ts`。
 
+- [2026-12-02] PEKD1SWI01 批量收集策略（用户确认）：**第一轮完全照旧**（登录 1 次、last_read=5s/read_timeout=40s、空配置重连一次）；**仅第二轮重试轮**启用：登录失败 5 秒间隔最多 5 次、配置慢速 last_read=40s/read_timeout=90s、空配置不再二次登录（直接 empty_config）。登录 timeout 保持 120s——设备是 ~15s 明确拒绝，加长无用。
+- [2026-12-04] **拓扑导出用前端生成 `.drawio`**：直接用画布实时 `nodes/edges` 坐标、端口标签、VLAN chip 与配色，做到所见即所得；不内嵌 draw.io 编辑器，不新增后端端点。后端 `api/topology_visio.py` 与 `topologyApi.exportVisio` 已删除。
+
 ## Key Learnings
+
+### draw.io 导出（2026-12-04）
+- `.drawio` = `mxfile → diagram → mxGraphModel → root → mxCell`；以文件保存必须用 `mxfile` 包装，不能用裸 `mxGraphModel`。
+- 连线统一 `edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=12;...`；自定义 waypoint 全部轴对齐，否则会出现斜线。固定锚点用 `exitX/exitY/entryX/entryY` + `exitPerimeter=0;entryPerimeter=0`。
+- 带自定义属性的单元格用 `<object id label ...><mxCell .../></object>`，`label` 在 object 上（内层 mxCell 无 value）；边标签是 `parent=edgeId` 的子 mxCell。
+- 用户要求“小圆角”：`rounded=1` 已够小；`arcSize` 对边可视为像素级微调（本次用 12，约 6px）。
+- `vitest.config.ts` 的 `include` 只匹配 `src/test/**/*.tsx`，新测试必须用 `.tsx`（即使没有 JSX）。
+- draw.io 26.1 起移除 VSDX 导出；不要再指望用 draw.io 转 Visio。
+- draw.io A4 横向页面尺寸 = `pageWidth="1169" pageHeight="827"`（A4 纵向 827×1169）。导出时用 `DrawioBuilder` 的 `contentWidth/contentHeight` 传入内容包围盒：宽≥高自动横向，否则纵向；内部按 `min(内宽/内容宽, 内高/内容高, 1)` 等比缩放并居中；字体、间距、线宽、虚线随 `scale` 同步缩放，字体下限 6px。
 
 ### 采集命令（改采集前必读）
 | 设备 | 端口清单 | 计数器 |
@@ -123,6 +137,9 @@
 - 驱动：Aruba CX 用 `aruba_aoscx`；`DeviceConnection` 必传 platform；Netmiko 4.6 无 look_for_keys。
 - 真机回归锚点：2960X 151/150、C9500 57/48、路由器 7 父口、Aruba 52；`counters ⊆ status`。
 - **空采集防线缺失**（bug-302，2026-10-08）：SSH 会话读缓冲失步时 `send_command` 可返回空串**而不抛异常** → 空 running-config 被当成功入库、审计静默跳过整台（35/36）。失步签名：`running-config.raw` 0 字节 / `startup-config.raw` 只剩一条后续命令回显 / `boot_history_raw` 混入 show version 输出与后续命令回显。连带误报 config_changed 与 topology_changed 两条假告警。历史同类 3 次（09-15 ×2 + 10-08 PEKD1SWI01）。防线已实施（2026-10-08，bug-302）：空/过短 running-config 断线复采一次（同会话重试救不了失步），仍空标失败且跳过变更/异常告警；审计 skipped 落库（schema v20 `audit_runs.skipped_json`）+ 历史/明细/自动日志展示。
+
+- **Aruba `send_command_timing` 的 `last_read=5s` 是空闲阈值**（2026-12-02，PEKD1SWI01）：设备回显命令后静默 >5s，Netmiko 就返回命令回显（32 字节 `PEKD1SWI01# show running-config
+`），`read_timeout=40` 形同虚设；晚到的输出残留在通道里，会被误判为 bug-302 的“会话失步”，并触发断线重连。慢设备上 running/startup-config 要单独放大 `last_read`（20-30s）与 `read_timeout`，不要全局调大（timing 模式每条命令都会等满）。
 
 ### 审计与规则
 - 现网缺口（2026-09，36 台）：Cisco `user v3` 0/18、`MGMT_ACL` 0/18、明文团体字 4 台、HTTP 未关 ~11/18；Aruba syslog/ACL/cli-session 各 0/18、dhcpv4-snooping trust 2/18。
@@ -172,7 +189,7 @@
 - **发布 2.9.28**（2026-09-28）：版本号 6 处同步（VERSION / start.bat / package.json / README 徽章 /
   使用文档页头+页脚）。本版内容：EoL「未发布」状态（schema v19）、简报表格插播、两个修复
   （型号含斜杠打不开 EoL 编辑 bug-298、查看器审计模式切设备不刷新 bug-300）。
-- 版本 **2.11.24**；schema **v20**；测试 **653 全绿**；dist 已入库（版号不在前端包里，改版号无需重建）。
+- 版本 **2.12.4**；schema **v20**；测试 **665 后端 / 48 前端全绿**；dist 已入库（版号不在前端包里，改版号无需重建）。
 - **EoL 三态**（2026-09-28）：Aruba 12 个型号已批量标记「未发布」，全网「生命周期待查」25 → **7 台**
   （余 5 台 Cisco 待标记 + PVGD1SWI03/04 缺保修）。审计简报话术已同步（未登记才计入缺口）。
 - 生产库 61 行（12 stack / 24 standalone / 25 member）→ 物理 **49 台**。

@@ -179,7 +179,7 @@
   <h1>NDM</h1>
   <p class="sub">Network Device Management — Configuration Collection &amp; Analysis System</p>
   <p class="sub">网络设备配置管理系统 — 配置采集与分析</p>
-  <p class="ver">Version 2.11.24 &nbsp;|&nbsp; 版本 2.11.24</p>
+  <p class="ver">Version 2.12.4 &nbsp;|&nbsp; 版本 2.12.4</p>
 </div>
 
 <!-- ======================= 目录 ======================= -->
@@ -250,7 +250,7 @@
     <li><strong>Dashboard charts</strong> — device-type donut, port-status bar, traffic Top 10, config-change trend + heatmap</li>
     <li><strong>Front panel</strong> — switch port-status panel + router interface tree, stacking support, 10Gb red badges</li>
     <li><strong>Port topology</strong> — CDP/LLDP + ConfigParser merged, React Flow canvas, 4-layer auto layout, stacking, LAG aggregation</li>
-    <li><strong>Network topology</strong> — CDP + LLDP auto discovery, 3-layer layout (WAN → Core → Access), PNG / Visio export</li>
+    <li><strong>Network topology</strong> — CDP + LLDP auto discovery, 3-layer layout (WAN → Core → Access), PNG / draw.io export</li>
     <li><strong>STP topology</strong> — per-site spanning tree: root bridge highlighted, per-VLAN pseudo-ports (★ root / ✕ blocked), VLAN legend to isolate one tree, mode-mismatch warning, PNG export</li>
     <li><strong>SQLite storage</strong> — running-config dual-track (file + DB), logs de-duplicated by timestamp</li>
     <li><strong>Bilingual UI</strong> — Chinese / English switch at one click</li>
@@ -510,7 +510,7 @@ is the number of entries inside).</p>
   <li><strong>3-layer layout</strong> — WAN → Core → Access; intelligent shortest-path wiring</li>
   <li><strong>Port DOWN warning</strong> — ports with neighbor entries but physically down show a red ✕</li>
   <li><strong>Links are kept</strong> — even when a device is offline/failed, the link remains visible</li>
-  <li><strong>Export</strong> — PNG image or Visio (.vsdx) export</li>
+  <li><strong>Export</strong> — PNG image or draw.io (.drawio) export</li>
 </ul>
 
 <!-- ======================= 12. Port Topology ======================= -->
@@ -751,7 +751,7 @@ data/
     <li><strong>Dashboard 图表</strong> — 设备类型环形图、端口状态柱状图、流量 Top 10、配置变更趋势 + 热力图</li>
     <li><strong>前面板可视化</strong> — 交换机端口状态面板 + 路由器接口层级树，支持堆叠、10Gb 红色数字标识</li>
     <li><strong>端口连接图</strong> — CDP/LLDP + ConfigParser 双数据源，React Flow 画布，四层自动布局，堆叠展开，LAG 聚合</li>
-    <li><strong>网络拓扑图</strong> — CDP + LLDP 邻居自动发现，三层分层布局（WAN → 核心 → 接入），PNG / Visio 导出</li>
+    <li><strong>网络拓扑图</strong> — CDP + LLDP 邻居自动发现，三层分层布局（WAN → 核心 → 接入），PNG / draw.io 导出</li>
     <li><strong>STP 拓扑图</strong> — 按站点看生成树：根桥高亮、每 VLAN 伪端口（★ 根 / ✕ 阻塞）、VLAN 图例单棵高亮、模式混用告警、PNG 导出</li>
     <li><strong>SQLite 全量存储</strong> — running-config 双轨（文件 + 库），日志按时间戳去重</li>
     <li><strong>双语文案</strong> — 中文 / 英文一键切换</li>
@@ -1009,7 +1009,7 @@ data/
   <li><strong>三层分层布局</strong> — WAN → 核心 → 接入，智能连线最短路由</li>
   <li><strong>端口 DOWN 警告</strong> — 有邻居条目但物理断开的端口显示红色 ✕</li>
   <li><strong>链路保留</strong> — 设备离线 / 故障时链路仍不删除</li>
-  <li><strong>导出</strong> — PNG 图片或 Visio（.vsdx）导出</li>
+  <li><strong>导出</strong> — PNG 图片或 draw.io（.drawio）导出</li>
 </ul>
 
 <!-- ======================= 30. 端口连接图 ======================= -->
@@ -1206,7 +1206,7 @@ data/
 </div>
 
 <div style="text-align:center; margin-top:60px; padding-top:24px; border-top:1px solid var(--border); color:var(--muted); font-size:0.78rem;">
-  NDM v2.11.24 — User Guide / 用户使用文档 &nbsp;·&nbsp; 仅供内部网络运维使用 · For internal network operations only
+  NDM v2.12.4 — User Guide / 用户使用文档 &nbsp;·&nbsp; 仅供内部网络运维使用 · For internal network operations only
 </div>
 
 </div>

@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-11-25T06:14:19.351Z
-> Files: 120 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-04T07:34:49.520Z
+> Files: 129 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../temp/ndm-design-review/
 
@@ -11,10 +11,14 @@
 - `verify-a.js` — A 方案验收：数据页宽度统一 xl(1536)；常规数据表行高 43，超长历史表 34 (~939 tok)
 - `verify-p1.js` — P1 验收脚本（1920×1200）：告警类型 key、表格溢出、图标按钮可访问名、文字对比度 (~1922 tok)
 
+## ../../temp/ndm-drawio-sample/
+
+- `generate.ts` — Declares outDir (~2449 tok)
+
 ## ./
 
 - `CLAUDE.md` — OpenWolf (~1916 tok)
-- `NDM用户使用文档.html` — NDM User Guide / 用户使用文档 — Network Device Management (~17166 tok)
+- `NDM用户使用文档.html` — NDM User Guide / 用户使用文档 — Network Device Management (~17168 tok)
 - `README_EN.html` — NDM — Network Device Manager (~2571 tok)
 - `README_EN.md` — NDM — Network Device Manager (~1985 tok)
 - `README.html` — NDM — 网络设备配置管理系统 (~2064 tok)
@@ -43,6 +47,10 @@
 ## .gitnexus/
 
 
+## C:/Users/jingl/.claude/plans/
+
+- `visio-visio-visio-draw-io-visio-draw-io-snuggly-cosmos.md` — 网络拓扑图导出：用 .drawio 替换 Visio (~2473 tok)
+
 ## C:/Users/jingl/AppData/Local/Temp/ndm-startbat-test/
 
 - `run_test.bat` (~24 tok)
@@ -57,7 +65,7 @@
 
 ## backend/
 
-- `main.py` — API: 3 endpoints (~1523 tok)
+- `main.py` — API: 3 endpoints (~1494 tok)
 - `requirements.txt` — Python dependencies (~75 tok)
 
 ## backend/analyzers/
@@ -70,16 +78,16 @@
 
 ## backend/api/
 
-- `__init__.py` — API 路由模块 (~125 tok)
+- `__init__.py` — API 路由模块 (~101 tok)
 - `audit.py` — 配置审计 API 路由。 (~7685 tok)
-- `collector.py` — 配置收集 API 路由 (~1875 tok)
+- `collector.py` — 配置收集 API 路由 (~1953 tok)
 - `lifecycle.py` — 设备生命周期 API —— EoL 与保修期的登记、批量导入、刷新与概况。 (~1945 tok)
 - `logs.py` — 日志分析 API 路由 (~2678 tok)
 - `retention.py` — 数据清理 API —— 用户选保留周数、预览、确认后执行。 (~1649 tok)
 
 ## backend/collectors/
 
-- `base.py` — DeviceConnection: connect, send_command, collect_config, collect_logs + 13 more (~3687 tok)
+- `base.py` — DeviceConnection: connect, send_command, collect_config, collect_logs (~4816 tok)
 
 ## backend/models/
 
@@ -92,7 +100,7 @@
 
 - `audit_briefing.py` — AI 专家简报 —— 让 AI 把**确定性审计结论**讲成人话。 (~3869 tok)
 - `audit_scheduler.py` — 采集后自动审计（去抖）。 (~634 tok)
-- `collector_service.py` — 配置收集服务 (~23894 tok)
+- `collector_service.py` — 配置收集服务 (~24234 tok)
 - `eox_client.py` — Cisco EoX 客户端 —— 按型号批量查生命周期（停止销售 / 停止支持）。 (~1613 tok)
 - `lifecycle_status.py` — 生命周期三色判定 —— 唯一实现（spec 第十三节） (~645 tok)
 
@@ -108,9 +116,9 @@
 - `test_audit_api.py` — 审计 API 端点测试 —— 临时库直接调端点函数（HTTP 层之下）。 (~5132 tok)
 - `test_audit_briefing.py` — AI 专家简报测试 —— prompt 构建（纯函数）+ 调用链 + 数据装配。 (~4013 tok)
 - `test_collection_status.py` — 采集落库失败的状态映射测试。 (~438 tok)
-- `test_collector_service.py` — collector_service 型号/序列号/成员ID提取测试 — 重点：Aruba CX VSF 堆叠 (~2619 tok)
+- `test_collector_service.py` — collector_service 型号/序列号/成员ID提取测试 — 重点：Aruba CX VSF 堆叠 (~2958 tok)
 - `test_compliance_engine.py` — 配置审计引擎测试 —— 解析、判定器、站点作用域、行号契约。 (~7268 tok)
-- `test_connection_error_code.py` — 连接失败分类测试。 (~639 tok)
+- `test_connection_error_code.py` — 连接失败分类测试。 (~1917 tok)
 - `test_database_connection.py` — 数据库连接层 PRAGMA 配置测试。 (~124 tok)
 - `test_database_migration.py` — 数据库迁移测试（重点 v10 计数器列 / v11 生成树快照表） (~4863 tok)
 - `test_disk_guard.py` — 采集前磁盘防呆测试。 (~528 tok)
@@ -155,7 +163,8 @@
 
 ## frontend/
 
-- `package.json` — Node.js package manifest (~421 tok)
+- `package-lock.json` (~51338 tok)
+- `package.json` — Node.js package manifest (~432 tok)
 
 ## frontend/src/
 
@@ -189,25 +198,25 @@
 ## frontend/src/components/topology/
 
 - `DirectionPad.tsx` — DirectionPad (~467 tok)
-- `LocationTopologyCanvas.tsx` — NODE_H (~7766 tok)
-- `PortTopologyCanvas.tsx` — 解析设备命名规范：PVGD1SWI02 → { site: "PVG", room: "D1", typeCode: "SWI", num: 2 } (~14448 tok)
-- `StpTopologyCanvas.tsx` — 边的运行时数据（buildLayout 注入；finalEdges 里刷新高亮/明细态） (~6785 tok)
+- `LocationTopologyCanvas.tsx` — NODE_H (~7832 tok)
+- `PortTopologyCanvas.tsx` — 解析设备命名规范：PVGD1SWI02 → { site: "PVG", room: "D1", typeCode: "SWI", num: 2 } (~14520 tok)
+- `StpTopologyCanvas.tsx` — 边的运行时数据（buildLayout 注入；finalEdges 里刷新高亮/明细态） (~7123 tok)
 
 ## frontend/src/i18n/
 
-- `en.ts` — Declares en (~11630 tok)
+- `en.ts` — Declares en (~11627 tok)
 - `zh.ts` — Declares zh (~8625 tok)
 
 ## frontend/src/pages/
 
 - `Alerts.tsx` — 字段中文标签映射 (~4676 tok)
 - `BatchExec.tsx` — 执行队列的一项 (~7116 tok)
-- `batchPolicy.ts` — 批量采集的熔断/重试判定（纯函数，便于单测）。 (~570 tok)
+- `batchPolicy.ts` — 批量采集的熔断/重试判定（纯函数，便于单测）。 (~699 tok)
 - `ComplianceAudit.tsx` — 与仪表盘一致的图表配色（深色主题） (~8816 tok)
 - `ComplianceStandard.tsx` — 档位 → 配色，与查看器审计模式保持一致（刻意不用红色系：这是建议强度不是违规等级） (~7913 tok)
 - `Dashboard.tsx` — 区间流量 Top10 —— 周锚定计数器差值算出的区间平均速率，不是瞬时速率 (~11956 tok)
 - `DeviceDetail.tsx` — DeviceDetail (~6893 tok)
-- `DeviceList.tsx` — 单个设备的完整收集流程（Ping → Collect）。position < 0 / skipPing 表示第二轮重试。 (~7214 tok)
+- `DeviceList.tsx` — 单个设备的完整收集流程（Ping → Collect）。position < 0 / skipPing 表示第二轮重试。 (~7258 tok)
 - `Lifecycle.tsx` — 生命周期页 —— 全部物理设备（堆叠成员逐台 + 单机）一行一台。 (~4946 tok)
 - `LLMSettings.tsx` — LLM 配置页：日志分析与专家简报共用，Provider 列表顺序即回退顺序 (~1911 tok)
 - `LogAnalyzer.tsx` — 严重级别 → 颜色 (数字→hex) (~6929 tok)
@@ -220,7 +229,7 @@
 
 ## frontend/src/services/
 
-- `api.ts` — Visio 导出 — 发送拓扑数据，返回 .vsdx 文件 Blob (~4105 tok)
+- `api.ts` — 前端 API 封装（设备/采集/数据/拓扑/告警/报告/审计/生命周期等） (~4078 tok)
 - `auth.ts` — Exports sessionManager (~596 tok)
 
 ## frontend/src/shared/
@@ -231,16 +240,25 @@
 - `tableDensity.ts` — 常规数据表：数据行最小高度 43px（1920×1200 @100% 基准） (~105 tok)
 - `usDate.ts` — 公司统一美式日期：显示 mm/dd/yyyy，内部/接口使用 ISO（YYYY-MM-DD）。 (~242 tok)
 
+## frontend/src/shared/drawio/
+
+- `core.ts` — draw.io (.drawio) XML 生成核心 (~3832 tok)
+- `index.ts` — draw.io 导出统一入口 (~42 tok)
+- `locationTopology.ts` — 网络拓扑图 → draw.io (~2904 tok)
+- `portTopology.ts` — 端口连接图 → draw.io (~3117 tok)
+- `stpTopology.ts` — STP 生成树图 → draw.io (~2809 tok)
+
 ## frontend/src/test/
 
 - `alertTypes.test.tsx` — 与 i18n/index.tsx 的 t(key, fallback) 行为一致 (~328 tok)
-- `batchPolicy.test.tsx` — outcome (~778 tok)
+- `batchPolicy.test.tsx` — outcome (~868 tok)
 - `configHistoryDialog.test.tsx` — Recharts 依赖浏览器尺寸测量；这里只验证可访问性结构 (~462 tok)
 - `dateFormat.test.tsx` (~170 tok)
+- `drawioExport.test.tsx` — 解析生成的 XML，并返回全部 mxCell (~4609 tok)
 - `matrixRain.test.tsx` — ctxStub (~698 tok)
 - `portTopology.test.tsx` — ReactFlow 在 jsdom 下依赖 ResizeObserver 等浏览器 API，这里只关心画布组件本身能否渲染 (~463 tok)
 - `setup.ts` — Mock window.matchMedia (~215 tok)
-- `test_login.tsx` — renderLogin (~556 tok)
+- `test_login.tsx` — renderLogin (~558 tok)
 - `usDate.test.tsx` (~284 tok)
 - `usDateField.test.tsx` — onChange (~374 tok)
 - `viewportNotice.test.tsx` — setWidth (~402 tok)

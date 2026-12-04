@@ -9,7 +9,7 @@ set "PORT=8002"
 set "TMPFILE=%TEMP%\ndm_portcheck.txt"
 
 echo ========================================
-echo   NDM - Network Device Manager v2.11.24
+echo   NDM - Network Device Manager v2.12.4
 echo   SQLite + Config Audit + AI Log Analysis
 echo ========================================
 echo(

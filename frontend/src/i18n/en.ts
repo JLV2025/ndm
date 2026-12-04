@@ -364,7 +364,7 @@ const en: Record<string, string> = {
   'topology.accessTier': 'Access',
   'topology.noConnections': 'No inter-device connections found',
   'topology.exportPng': 'Export PNG',
-  'topology.exportVisio': 'Export Visio',
+  'topology.exportDrawio': 'Export draw.io',
   'topology.zoomIn': 'Zoom in',
   'topology.zoomOut': 'Zoom out',
   'topology.fitView': 'Fit view',

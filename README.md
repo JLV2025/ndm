@@ -1,7 +1,7 @@
 # NDM — 网络设备配置管理系统
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-2.11.24-2DD46E" alt="Version 2.11.24">
+  <img src="https://img.shields.io/badge/Version-2.12.4-2DD46E" alt="Version 2.12.4">
   <img src="https://img.shields.io/badge/Python-3.10%2B-2DD46E" alt="Python 3.10+">
   <img src="https://img.shields.io/badge/React-18-2DD46E" alt="React 18">
   <img src="https://img.shields.io/badge/Backend-FastAPI-2DD46E" alt="FastAPI">
@@ -38,7 +38,7 @@
 - **区间流量排行** — 取端口**累计计数器**的周差值（本周最早读数 − 上周最早读数），而非设备上报的瞬时速率：采集间隔实测从 13 分钟到 21 天不等，5 分钟瞬时值代表一周没有意义。**一周内锁死**（周中再采多少次结果都不变，可直接用于周报对比），支持近 1 周 / 近 1 个月 / 近 3 个月三档时间窗——窗口越长，单个异常周（假期、备份周）的影响越小
 - **前端面板可视化** — 交换机端口状态前面板 + 路由器接口层级树，支持堆叠设备、子接口缩进，10Gb 端口红色数字标识
 - **端口连接图** — CDP/LLDP + ConfigParser 双数据源合并，React Flow 管道走线拓扑画布，四层自动布局（WAN→核心→接入→端点），堆叠展开 + 奇偶端口上下 Handle + 端点聚合计数，管道圆弧转角 + 自动居中适配；LAG/Port-Channel 逻辑端口聚合（物理成员隐藏），端口 DOWN 红色 ✕ 警告（有邻居条目但物理断开的端口）
-- **多设备网络拓扑图** — CDP + LLDP 邻居自动发现 + ConfigParser 端口描述补充，三层分层布局（WAN → 核心 → 接入），智能连线最短路由，PNG/Visio 导出；端口 DOWN 红色 ✕ 警告，链路保留不删除（设备可能离线/故障）
+- **多设备网络拓扑图** — CDP + LLDP 邻居自动发现 + ConfigParser 端口描述补充，三层分层布局（WAN → 核心 → 接入），智能连线最短路由，PNG/draw.io 导出；端口 DOWN 红色 ✕ 警告，链路保留不删除（设备可能离线/故障）
 - **STP 生成树拓扑图** — 采集 `show spanning-tree`（AOS-CX RPVST / Cisco Rapid-PVST 双平台解析，跨厂商 MAC 归一化认根），按站点绘制：交换机按 STP 深度分层（根桥第一层、金色高亮；多根桥并排顶层），每个 VLAN 是一个彩色伪端口（★ 根 / ✕ 阻塞、悬停看端口角色/优先级/根 MAC），链路按 VLAN 着色、转发实线 / 阻塞虚线、**连线形态自适应**（两端列对齐走直线，星型等走管道折线），左侧 VLAN 图例点击高亮单棵生成树，PNG 导出；站点 STP 模式一致性检查（同族 RPVST ≡ Rapid-PVST，混用告警），根在站点外时自动标注。同一对设备的多条物理链路按 VLAN 取真实跑 STP 的端口成边
 - **基础分析** — 配置完整性验证、接口状态统计、利用率分析、变更检测
 - **SQLite 全量存储** — running-config 双轨（文件 + 库），其余数据全量入 SQLite，日志按时间戳自动去重

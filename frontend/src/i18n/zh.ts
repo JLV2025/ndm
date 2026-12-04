@@ -366,7 +366,7 @@ const zh: Record<string, string> = {
   'topology.accessTier': '接入层',
   'topology.noConnections': '未发现设备间连接',
   'topology.exportPng': '导出 PNG',
-  'topology.exportVisio': '导出 Visio',
+  'topology.exportDrawio': '导出 draw.io',
   'topology.zoomIn': '放大',
   'topology.zoomOut': '缩小',
   'topology.fitView': '适应画布',

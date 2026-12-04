@@ -25,7 +25,7 @@ sys.path.insert(0, _BACKEND_DIR)
 from services.collector_service import collect_device
 from utils.settings_loader import load_settings
 from storage import init_db
-from api import devices_router, collector_router, data_router, stats_router, topology_router, topology_visio_router
+from api import devices_router, collector_router, data_router, stats_router, topology_router
 from api.alerts import router as alerts_router
 from api.reports import router as reports_router
 from api.logs import router as logs_router
@@ -86,7 +86,6 @@ app.include_router(collector_router, prefix="/api/collect", tags=["collection"])
 app.include_router(data_router, prefix="/api/data", tags=["data"])
 app.include_router(stats_router, prefix="/api/stats", tags=["stats"])
 app.include_router(topology_router, prefix="/api", tags=["topology"])
-app.include_router(topology_visio_router, prefix="/api", tags=["topology"])
 app.include_router(alerts_router, tags=["alerts"])
 app.include_router(reports_router, tags=["reports"])
 app.include_router(logs_router, prefix="/api", tags=["logs"])

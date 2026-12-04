@@ -6,7 +6,7 @@ import {
 import '@xyflow/react/dist/style.css'
 import { Box, Typography, IconButton, Tooltip, Stack, Paper } from '@mui/material'
 import {
-  Image as ImageIcon, AccountTree as VisioIcon,
+  Image as ImageIcon, AccountTree as DrawioIcon,
   Add as ZoomInIcon, Remove as ZoomOutIcon, ZoomOutMap as FitViewIcon,
   Hub as HubIcon, Lan as LanIcon, Router as RouterIcon,
   Security as SecurityIcon, Public as PublicIcon,
@@ -14,6 +14,8 @@ import {
 } from '@mui/icons-material'
 import { getDeviceColor, getNodeColors, ENDPOINT_PREFIXES, ENDPOINT_TYPE_MAP, isStackLink, isLagInterface, PORT_TOPOLOGY_LEGEND } from '../../shared/constants'
 import { exportTopologyAsPng } from '../../shared/exportUtils'
+import { portTopologyToDrawio } from '../../shared/drawio/portTopology'
+import { dateStamp, downloadDrawio } from '../../shared/drawio/core'
 import { useI18n } from '../../i18n'
 import type { NeighborNode } from '../../types/topology'
 import DirectionPad from './DirectionPad'
@@ -870,6 +872,31 @@ export default function PortTopologyCanvas({
     })
   }, [edges, selectedTarget])
 
+  /** draw.io 导出 — 使用已应用方向键偏移的节点与基础边 */
+  const exportDrawio = useCallback(() => {
+    setExporting(true)
+    try {
+      const xml = portTopologyToDrawio({
+        deviceName, nodes: positionedNodes, edges,
+        measure: n => {
+          if (n.type === 'switchNode') {
+            return { width: Number((n.data as any)?.nodeWidth ?? SWITCH_W), height: SWITCH_H }
+          }
+          const d = n.data as any
+          if (d.compact) return { width: COMPACT_W, height: COMPACT_H }
+          if (d.model || d.ip) return { width: MANAGED_W, height: MANAGED_H }
+          return { width: NEIGHBOR_W, height: NEIGHBOR_H }
+        },
+        portX: getHandleX,
+        stackMembers,
+        lang,
+      })
+      downloadDrawio(xml, `port-topology-${deviceName}-${dateStamp()}.drawio`)
+    } finally {
+      setExporting(false)
+    }
+  }, [deviceName, positionedNodes, edges, stackMembers, lang])
+
   if (neighbors.filter(n => n.device_name && n.device_name !== deviceName && !isStackLink(n.description) && !isLagInterface(n.interface)).length === 0) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 500 }}>
@@ -922,7 +949,7 @@ export default function PortTopologyCanvas({
           }}
         >
           <Stack direction="row" spacing={0.1} alignItems="center">
-            <Tooltip title="Export PNG">
+            <Tooltip title={t('topology.exportPng')}>
               <IconButton size="small" disabled={exporting} onClick={() => {
                 const el = rfContainerRef.current?.querySelector('.react-flow') as HTMLElement | null
                 if (!el) return
@@ -932,18 +959,9 @@ export default function PortTopologyCanvas({
                 <ImageIcon fontSize="small" />
               </IconButton>
             </Tooltip>
-            <Tooltip title="Export Visio">
-              <IconButton size="small" disabled={exporting} onClick={() => {
-                setExporting(true)
-                import('../../services/api').then(({ topologyApi }) => {
-                  topologyApi.exportVisio({ nodes: finalNodes.map(n => ({ id: n.id, label: n.data.label, type: n.data.deviceType, platform: n.data.platform || '' })), edges: finalEdges.map(e => ({ source: e.source, target: e.target, source_interface: e.data?.label || e.label || '' })) }).then((b: Blob) => {
-                    const u = URL.createObjectURL(b); const a = document.createElement('a')
-                    a.download = `port-topology-${deviceName}-${Date.now()}.vsdx`; a.href = u; document.body.appendChild(a); a.click()
-                    setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(u) }, 1000)
-                  }).finally(() => setExporting(false))
-                })
-              }} aria-label={t('topology.exportVisio')} sx={{ color: '#94a3b8', '&:hover': { color: '#8B5CF6' }, p: 0.4 }}>
-                <VisioIcon fontSize="small" />
+            <Tooltip title={t('topology.exportDrawio')}>
+              <IconButton size="small" disabled={exporting} onClick={exportDrawio} aria-label={t('topology.exportDrawio')} sx={{ color: '#94a3b8', '&:hover': { color: '#8B5CF6' }, p: 0.4 }}>
+                <DrawioIcon fontSize="small" />
               </IconButton>
             </Tooltip>
           </Stack>

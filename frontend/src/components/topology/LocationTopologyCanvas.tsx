@@ -8,12 +8,15 @@ import {
 import '@xyflow/react/dist/style.css'
 import { Box, Paper, Typography, IconButton, Stack, Tooltip } from '@mui/material'
 import {
-  Image as ImageIcon, AccountTree as VisioIcon,
+  Image as ImageIcon, AccountTree as DrawioIcon,
   Hub as HubIcon, Lan as LanIcon, Router as RouterIcon,
   Security as SecurityIcon, Public as PublicIcon,
   Wifi as WifiIcon, Dns as DnsIcon,
 } from '@mui/icons-material'
 import { exportTopologyAsPng, assignEndpointLabels } from '../../shared/exportUtils'
+import { locationTopologyToDrawio } from '../../shared/drawio/locationTopology'
+import { dateStamp, downloadDrawio } from '../../shared/drawio/core'
+import { useI18n } from '../../i18n'
 import LabeledSmoothstepEdge from './LabeledSmoothstepEdge'
 import type { LocationTopologyData } from '../../types/topology'
 import DirectionPad from './DirectionPad'
@@ -366,6 +369,7 @@ function tieredLayout(
 interface Props { location: string; data: LocationTopologyData }
 
 export default function LocationTopologyCanvas({ location, data }: Props) {
+  const { t, lang } = useI18n()
   const rfRef = useRef<HTMLDivElement>(null)
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
@@ -559,16 +563,20 @@ export default function LocationTopologyCanvas({ location, data }: Props) {
     exportTopologyAsPng(el, `topology-${location}-${Date.now()}.png`).finally(() => setExporting(false))
   }, [location])
 
-  const exportVisio = useCallback(() => {
+  /** draw.io 导出 — 直接使用画布当前坐标与边数据，所见即所得 */
+  const exportDrawio = useCallback(() => {
     setExporting(true)
-    import('../../services/api').then(({ topologyApi }) => {
-      topologyApi.exportVisio(data).then(b => {
-        const u = URL.createObjectURL(b); const a = document.createElement('a')
-        a.download = `topology-${location}.vsdx`; a.href = u; document.body.appendChild(a); a.click()
-        setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(u) }, 1000)
-      }).catch(console.error).finally(() => setExporting(false))
-    })
-  }, [location, data])
+    try {
+      const xml = locationTopologyToDrawio({
+        location, data, nodes, edges,
+        measure: n => ({ width: Number((n.data as any)?.nodeW ?? NODE_W), height: NODE_H }),
+        lang,
+      })
+      downloadDrawio(xml, `topology-${location}-${dateStamp()}.drawio`)
+    } finally {
+      setExporting(false)
+    }
+  }, [location, data, nodes, edges, lang])
 
   return (
     <Box ref={rfRef} sx={{ width: '100%', height: '100%', position: 'relative' }}>
@@ -621,8 +629,8 @@ export default function LocationTopologyCanvas({ location, data }: Props) {
 
       <Paper sx={{ position: 'absolute', top: 16, right: 16, zIndex: 10, borderRadius: 2, bgcolor: 'rgba(15,23,42,0.88)', backdropFilter: 'blur(10px)', border: '1px solid #334155', px: 0.5, py: 0.3, boxShadow: '0 4px 16px rgba(0,0,0,0.3)' }}>
         <Stack direction="row" spacing={0.5} alignItems="center">
-          <Tooltip title="导出 PNG"><IconButton size="small" aria-label="导出 PNG" disabled={exporting} onClick={exportPng} sx={{ color:'#94A3B8','&:hover':{color:'#2DD46E'}, p:0.5 }}><ImageIcon fontSize="small" /></IconButton></Tooltip>
-          <Tooltip title="导出 Visio"><IconButton size="small" aria-label="导出 Visio" disabled={exporting} onClick={exportVisio} sx={{ color:'#94A3B8','&:hover':{color:'#8B5CF6'}, p:0.5 }}><VisioIcon fontSize="small" /></IconButton></Tooltip>
+          <Tooltip title={t('topology.exportPng')}><IconButton size="small" aria-label={t('topology.exportPng')} disabled={exporting} onClick={exportPng} sx={{ color:'#94A3B8','&:hover':{color:'#2DD46E'}, p:0.5 }}><ImageIcon fontSize="small" /></IconButton></Tooltip>
+          <Tooltip title={t('topology.exportDrawio')}><IconButton size="small" aria-label={t('topology.exportDrawio')} disabled={exporting} onClick={exportDrawio} sx={{ color:'#94A3B8','&:hover':{color:'#8B5CF6'}, p:0.5 }}><DrawioIcon fontSize="small" /></IconButton></Tooltip>
         </Stack>
       </Paper>
     </Box>

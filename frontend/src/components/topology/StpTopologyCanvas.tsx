@@ -6,13 +6,16 @@ import {
   type NodeProps, type EdgeProps,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { Box, Paper, Typography, IconButton, Tooltip, Divider } from '@mui/material'
+import { Box, Paper, Typography, IconButton, Tooltip, Divider, Stack } from '@mui/material'
 import {
   Image as ImageIcon,
+  AccountTree as DrawioIcon,
   Hub as HubIcon,
   Lan as LanIcon,
 } from '@mui/icons-material'
 import { exportTopologyAsPng } from '../../shared/exportUtils'
+import { stpTopologyToDrawio } from '../../shared/drawio/stpTopology'
+import { dateStamp, downloadDrawio } from '../../shared/drawio/core'
 import { getNodeColors, getDisplayType, vlanColor } from '../../shared/constants'
 import { useI18n } from '../../i18n'
 import type { StpTopologyData, StpNode, StpEdge } from '../../types/topology'
@@ -403,7 +406,7 @@ interface Props {
 }
 
 export default function StpTopologyCanvas({ location, data }: Props) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const rfRef = useRef<HTMLDivElement>(null)
   const [selectedVlan, setSelectedVlan] = useState<number | null>(null)
   const [hoveredEdge, setHoveredEdge] = useState<string | null>(null)
@@ -438,6 +441,24 @@ export default function StpTopologyCanvas({ location, data }: Props) {
     setExporting(true)
     exportTopologyAsPng(el, `stp-topology-${location}-${Date.now()}.png`).finally(() => setExporting(false))
   }, [location])
+
+  /** draw.io 导出 — 使用画布节点与基础边，保留 VLAN 颜色、根桥与阻塞状态 */
+  const exportDrawio = useCallback(() => {
+    setExporting(true)
+    try {
+      const xml = stpTopologyToDrawio({
+        location, data, nodes, edges: rawEdges, allVlans,
+        chipMetrics: {
+          pad: NODE_PAD, pitch: CHIP_PITCH, chipW: CHIP_W, chipH: CHIP_H,
+          headerH: HEADER_H, nodeH: NODE_H,
+        },
+        lang,
+      })
+      downloadDrawio(xml, `stp-topology-${location}-${dateStamp()}.drawio`)
+    } finally {
+      setExporting(false)
+    }
+  }, [location, data, nodes, rawEdges, allVlans, lang])
 
   const modeCheck = data.mode_check
 
@@ -539,13 +560,20 @@ export default function StpTopologyCanvas({ location, data }: Props) {
         </Box>
       </Paper>
 
-      {/* 导出 PNG */}
+      {/* 导出 PNG / draw.io */}
       <Paper sx={{ position: 'absolute', top: 16, right: 16, zIndex: 10, borderRadius: 2, bgcolor: 'rgba(15,23,42,0.88)', backdropFilter: 'blur(10px)', border: '1px solid #334155', px: 0.5, py: 0.3, boxShadow: '0 4px 16px rgba(0,0,0,0.3)' }}>
-        <Tooltip title={t('topology.exportPng')}>
-          <IconButton size="small" aria-label={t('topology.exportPng')} disabled={exporting} onClick={exportPng} sx={{ color: '#94A3B8', '&:hover': { color: '#2DD46E' }, p: 0.5 }}>
-            <ImageIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
+        <Stack direction="row" spacing={0.5}>
+          <Tooltip title={t('topology.exportPng')}>
+            <IconButton size="small" aria-label={t('topology.exportPng')} disabled={exporting} onClick={exportPng} sx={{ color: '#94A3B8', '&:hover': { color: '#2DD46E' }, p: 0.5 }}>
+              <ImageIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title={t('topology.exportDrawio')}>
+            <IconButton size="small" aria-label={t('topology.exportDrawio')} disabled={exporting} onClick={exportDrawio} sx={{ color: '#94A3B8', '&:hover': { color: '#8B5CF6' }, p: 0.5 }}>
+              <DrawioIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        </Stack>
       </Paper>
     </Box>
   )
