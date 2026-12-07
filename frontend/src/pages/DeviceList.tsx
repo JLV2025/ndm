@@ -77,6 +77,14 @@ const DeviceList: React.FC = () => {
   const [offlineLoading, setOfflineLoading] = useState(false)
   // 待删除的离线档案；非 null 即弹确认框
   const [offlineToDelete, setOfflineToDelete] = useState<OfflineDevice | null>(null)
+  const [batchConcurrency, setBatchConcurrency] = useState(6)
+  const [batchConcurrencySaving, setBatchConcurrencySaving] = useState(false)
+
+  useEffect(() => {
+    collectorApi.getSettings()
+      .then((settings) => setBatchConcurrency(normalizeConcurrency(settings.max_parallel)))
+      .catch((err) => console.warn('读取采集并发配置失败，使用默认 6', err))
+  }, [])
 
   useEffect(() => {
     loadDevices()
@@ -224,6 +232,23 @@ const DeviceList: React.FC = () => {
     setSelectedDevices(next)
   }
 
+  const handleBatchConcurrencyChange = async (value: number) => {
+    const next = normalizeConcurrency(value)
+    const prev = batchConcurrency
+    if (next === prev) return
+    setBatchConcurrency(next)
+    setBatchConcurrencySaving(true)
+    try {
+      const saved = await collectorApi.updateSettings(next)
+      setBatchConcurrency(normalizeConcurrency(saved.max_parallel))
+    } catch (error) {
+      setBatchConcurrency(prev)
+      alert(error instanceof Error ? error.message : t('devices.batchConcurrencySaveFailed'))
+    } finally {
+      setBatchConcurrencySaving(false)
+    }
+  }
+
   const handleBatchCollect = async () => {
     const session = sessionManager.getSession()
     if (!session) { alert(t('common.pleaseLogin')); navigate('/login'); return }
@@ -240,13 +265,14 @@ const DeviceList: React.FC = () => {
     deviceNames.forEach((n) => { initial[n] = { status: 'pending' } })
     setBatchStatus(initial)
 
-    // 并发来自后端 settings.yaml；读取失败时回退到 3（与原硬编码一致）
-    let maxConcurrent = 3
+    // 并发以页面选择为准；开跑前再读一次 settings.yaml，兼容外部修改
+    let maxConcurrent = normalizeConcurrency(batchConcurrency)
     try {
       const settings = await collectorApi.getSettings()
       maxConcurrent = normalizeConcurrency(settings.max_parallel)
+      setBatchConcurrency(maxConcurrent)
     } catch (e) {
-      console.warn('读取采集并发配置失败，回退 3', e)
+      console.warn('读取采集并发配置失败，使用页面选择值', e)
     }
     const allResults: CollectOutcome[] = []
 
@@ -672,6 +698,9 @@ const DeviceList: React.FC = () => {
         someSelected={someSelected}
         totalCount={sortedDevices.length}
         batchRunning={batchRunning}
+        batchConcurrency={batchConcurrency}
+        batchConcurrencySaving={batchConcurrencySaving}
+        onBatchConcurrencyChange={handleBatchConcurrencyChange}
         onSelectAll={handleSelectAll}
         onSelectOne={handleSelectOne}
         onSort={handleSort}

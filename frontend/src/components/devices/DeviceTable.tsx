@@ -1,5 +1,5 @@
 import React from 'react'
-import { Box, Paper, Typography, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Chip, Button, IconButton, Tooltip, Avatar, Checkbox } from '@mui/material'
+import { Box, Paper, Typography, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Chip, Button, IconButton, Tooltip, Avatar, Checkbox, TextField, MenuItem } from '@mui/material'
 import { Storage, CloudUpload, Delete } from '@mui/icons-material'
 import { getDeviceColor, getTypeLabel } from './deviceUtils'
 import { useI18n } from '../../i18n'
@@ -19,6 +19,9 @@ interface DeviceTableProps {
   someSelected: boolean
   totalCount: number
   batchRunning: boolean
+  batchConcurrency: number
+  batchConcurrencySaving: boolean
+  onBatchConcurrencyChange: (value: number) => void
   onSelectAll: (checked: boolean) => void
   onSelectOne: (name: string, checked: boolean) => void
   onSort: (field: string) => void
@@ -30,6 +33,7 @@ interface DeviceTableProps {
 const DeviceTable: React.FC<DeviceTableProps> = React.memo(({
   devices, sortField, sortDir, sortStyle, selectedDevices, batchStatus,
   collecting, allSelected, someSelected, totalCount, batchRunning,
+  batchConcurrency, batchConcurrencySaving, onBatchConcurrencyChange,
   onSelectAll, onSelectOne, onSort, onCollect, onDelete, onBatchCollect,
 }) => {
   const { t } = useI18n()
@@ -41,11 +45,30 @@ const DeviceTable: React.FC<DeviceTableProps> = React.memo(({
           {t('devices.inventory')}
         </Typography>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Tooltip title={t('devices.batchConcurrencyHint')}>
+            <Box component="span" sx={{ display: 'inline-flex' }}>
+              <TextField
+                select
+                size="small"
+                label={t('devices.batchConcurrency')}
+                value={batchConcurrency}
+                onChange={(e) => onBatchConcurrencyChange(Number(e.target.value))}
+                disabled={batchRunning || batchConcurrencySaving}
+                sx={{ minWidth: 96, '& .MuiInputBase-root': { fontSize: '0.8rem' } }}
+              >
+                {Array.from(new Set([3, 4, 5, 6, batchConcurrency]))
+                  .sort((a, b) => a - b)
+                  .map((n) => (
+                    <MenuItem key={n} value={n} sx={{ fontSize: '0.8rem' }}>{n}</MenuItem>
+                  ))}
+              </TextField>
+            </Box>
+          </Tooltip>
           {selectedDevices.size > 0 && (
             <Button
               variant="contained"
               size="small"
-              disabled={batchRunning}
+              disabled={batchRunning || batchConcurrencySaving}
               onClick={onBatchCollect}
               sx={{ fontWeight: 600, fontSize: '0.75rem' }}
             >

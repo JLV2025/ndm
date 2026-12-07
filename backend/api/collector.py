@@ -4,14 +4,17 @@ import asyncio
 import json
 import logging
 import time
+from pathlib import Path
+
 from fastapi import APIRouter, Form, HTTPException
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
 from typing import Dict
 import os
 import subprocess
 import platform
 import socket
-from utils.settings_loader import load_settings
+from utils.settings_loader import load_settings, get_writable_settings_path
 from storage.device_dal import get_device_by_name, member_reject_message
 
 router = APIRouter()
@@ -19,6 +22,74 @@ logger = logging.getLogger("ndm.collector_api")
 
 _DEFAULT_MAX_PARALLEL = 6
 _MAX_PARALLEL_LIMIT = 8
+
+
+class CollectSettingsUpdate(BaseModel):
+    max_parallel: int = Field(..., ge=1, le=_MAX_PARALLEL_LIMIT)
+
+
+def _yaml_roundtrip():
+    """settings.yaml 往返读写（保留注释与排版）。"""
+    from ruamel.yaml import YAML
+    y = YAML()
+    y.preserve_quotes = True
+    y.width = 4096
+    y.indent(mapping=2, sequence=4, offset=2)
+    return y
+
+
+@router.put("/settings")
+def update_collect_settings(body: CollectSettingsUpdate) -> Dict:
+    """保存批量采集并发到 settings.yaml（ruamel 往返，保留注释）。"""
+    try:
+        path = Path(get_writable_settings_path())
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = _yaml_roundtrip().load(f)
+    except FileNotFoundError:
+        raise HTTPException(
+            status_code=409,
+            detail="config/settings.yaml 不存在，请先复制 settings.example.yaml",
+        )
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"读取配置文件失败：{e}")
+
+    if data is None:
+        data = {}
+    collection = data.get("collection")
+    if not isinstance(collection, dict):
+        collection = {}
+        data["collection"] = collection
+    collection["max_parallel"] = body.max_parallel
+
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            _yaml_roundtrip().dump(data, f)
+        last_err = None
+        for _ in range(10):
+            try:
+                os.replace(tmp, path)
+                break
+            except PermissionError as e:
+                last_err = e
+                time.sleep(0.2)
+        else:
+            raise HTTPException(
+                status_code=503,
+                detail=f"配置文件被占用，写入失败：{last_err}",
+            )
+    except HTTPException:
+        tmp.unlink(missing_ok=True)
+        raise
+    except Exception as e:
+        tmp.unlink(missing_ok=True)
+        raise HTTPException(status_code=500, detail=f"保存配置失败：{e}")
+
+    return {"max_parallel": body.max_parallel}
 
 
 @router.get("/settings")

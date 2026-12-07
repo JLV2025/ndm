@@ -10,6 +10,23 @@ from typing import Dict
 _CONFIG_DIR = Path(__file__).resolve().parent.parent.parent / "config"
 
 
+def get_writable_settings_path() -> str:
+    """返回可写的 settings.yaml 路径。
+
+    优先 SETTINGS_CONFIG_PATH（测试/自定义），否则 config/settings.yaml。
+    不回退到 settings.example.yaml —— 模板文件不应被运行时修改。
+    """
+    config_path = os.environ.get("SETTINGS_CONFIG_PATH", "")
+    if config_path:
+        return config_path
+    local = str(_CONFIG_DIR / "settings.yaml")
+    if os.path.exists(local):
+        return local
+    raise FileNotFoundError(
+        f"可写配置文件不存在：请复制 {_CONFIG_DIR / 'settings.example.yaml'} 为 {local}"
+    )
+
+
 def load_settings(config_path: str = None) -> Dict:
     """加载全局配置
 

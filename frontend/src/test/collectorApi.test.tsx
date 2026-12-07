@@ -51,3 +51,37 @@ describe('collectorApi.getSettings', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('/api/collect/settings')
   })
 })
+
+describe('collectorApi.updateSettings', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('PUT /api/collect/settings 持久化 max_parallel', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ max_parallel: 4 }),
+    } as Response)
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await collectorApi.updateSettings(4)
+
+    expect(result.max_parallel).toBe(4)
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/collect/settings')
+    expect(init.method).toBe('PUT')
+    expect(JSON.parse(init.body as string)).toEqual({ max_parallel: 4 })
+    expect(init.headers).toMatchObject({ 'Content-Type': 'application/json' })
+  })
+
+  it('保存失败时抛出后端 detail', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 422,
+      json: async () => ({ detail: '并发必须在 1–8 之间' }),
+    } as Response)
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(collectorApi.updateSettings(9)).rejects.toThrow('并发必须在 1–8 之间')
+  })
+})

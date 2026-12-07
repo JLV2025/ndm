@@ -51,10 +51,28 @@ export const deviceApi = {
 
 // 配置收集 — 使用 FormData 发送凭据（需时较长，可能 10-30 秒）
 export const collectorApi = {
-  // 批量采集并发配置（只读；后端从 settings.yaml 的 collection.max_parallel 读取）
+  // 批量采集并发配置（后端从 settings.yaml 的 collection.max_parallel 读取）
   getSettings: async () => {
     const res = await fetch(apiUrl('/collect/settings'), { credentials: 'include' })
     if (!res.ok) throw new Error(`读取采集并发配置失败 (${res.status})`)
+    return res.json() as Promise<{ max_parallel: number }>
+  },
+
+  // 保存批量采集并发（写回 settings.yaml）
+  updateSettings: async (maxParallel: number) => {
+    const res = await fetch(apiUrl('/collect/settings'), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ max_parallel: maxParallel }),
+      credentials: 'include',
+    })
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}))
+      const detail = Array.isArray(errData.detail)
+        ? errData.detail.map((d: { msg?: string }) => d.msg || '').filter(Boolean).join('; ')
+        : errData.detail
+      throw new Error(detail || `保存并发配置失败 (${res.status})`)
+    }
     return res.json() as Promise<{ max_parallel: number }>
   },
 
