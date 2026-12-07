@@ -20,6 +20,13 @@ export interface CollectOutcome {
 
 export type InitialDecision = 'network' | 'auth' | 'disk' | null
 
+/** 把后端 max_parallel 规范到 1–8；非数字回退 fallback（默认 3）。 */
+export function normalizeConcurrency(value: unknown, fallback = 3): number {
+  const n = typeof value === 'number' ? value : Number(value)
+  if (!Number.isFinite(n)) return fallback
+  return Math.max(1, Math.min(8, Math.trunc(n)))
+}
+
 /** 首轮 3 台（按队列顺序）的判定。 */
 export function decideInitialWave(results: CollectOutcome[]): InitialDecision {
   if (results.length < 3) return null

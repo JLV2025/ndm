@@ -51,6 +51,13 @@ export const deviceApi = {
 
 // 配置收集 — 使用 FormData 发送凭据（需时较长，可能 10-30 秒）
 export const collectorApi = {
+  // 批量采集并发配置（只读；后端从 settings.yaml 的 collection.max_parallel 读取）
+  getSettings: async () => {
+    const res = await fetch(apiUrl('/collect/settings'), { credentials: 'include' })
+    if (!res.ok) throw new Error(`读取采集并发配置失败 (${res.status})`)
+    return res.json() as Promise<{ max_parallel: number }>
+  },
+
   // Ping 设备检查可达性
   ping: async (deviceName: string, signal?: AbortSignal) => {
     const res = await fetch(apiUrl(`/collect/ping/${deviceName}`), { method: 'POST', signal, credentials: 'include' })

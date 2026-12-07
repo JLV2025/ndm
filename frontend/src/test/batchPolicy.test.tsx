@@ -3,6 +3,7 @@ import {
   authFailureNames,
   decideInitialWave,
   hasThreeConsecutivePingFailures,
+  normalizeConcurrency,
   retryWorthyNames,
   shouldArmPingBreaker,
   type CollectOutcome,
@@ -105,6 +106,30 @@ describe('hasThreeConsecutivePingFailures', () => {
       outcome(0, 'a', false),
       outcome(1, 'b', false),
     ])).toBe(false)
+  })
+})
+
+describe('normalizeConcurrency', () => {
+  it('保留 1–8 之间的整数', () => {
+    expect(normalizeConcurrency(6)).toBe(6)
+  })
+
+  it('低于 1 → 1', () => {
+    expect(normalizeConcurrency(0)).toBe(1)
+    expect(normalizeConcurrency(-3)).toBe(1)
+  })
+
+  it('高于 8 → 8', () => {
+    expect(normalizeConcurrency(99)).toBe(8)
+  })
+
+  it('非数字 → 回退 3', () => {
+    expect(normalizeConcurrency(undefined)).toBe(3)
+    expect(normalizeConcurrency('abc')).toBe(3)
+  })
+
+  it('小数向下取整', () => {
+    expect(normalizeConcurrency(4.9)).toBe(4)
   })
 })
 

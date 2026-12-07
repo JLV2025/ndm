@@ -32,3 +32,22 @@ describe('collectorApi.collect', () => {
     expect(body.get('skip_ping')).toBeNull()
   })
 })
+
+describe('collectorApi.getSettings', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('读取 /api/collect/settings 的 max_parallel', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ max_parallel: 6 }),
+    } as Response)
+    vi.stubGlobal('fetch', fetchMock)
+
+    const settings = await collectorApi.getSettings()
+
+    expect(settings.max_parallel).toBe(6)
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/collect/settings')
+  })
+})

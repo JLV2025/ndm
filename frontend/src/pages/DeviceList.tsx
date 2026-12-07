@@ -27,6 +27,7 @@ import type { Device, OfflineDevice, BatchItemStatus, CollectResult } from '../t
 import {
   decideInitialWave,
   hasThreeConsecutivePingFailures,
+  normalizeConcurrency,
   retryWorthyNames,
   shouldArmPingBreaker,
   type CollectOutcome,
@@ -238,7 +239,14 @@ const DeviceList: React.FC = () => {
     deviceNames.forEach((n) => { initial[n] = { status: 'pending' } })
     setBatchStatus(initial)
 
-    const maxConcurrent = 3
+    // 并发来自后端 settings.yaml；读取失败时回退到 3（与原硬编码一致）
+    let maxConcurrent = 3
+    try {
+      const settings = await collectorApi.getSettings()
+      maxConcurrent = normalizeConcurrency(settings.max_parallel)
+    } catch (e) {
+      console.warn('读取采集并发配置失败，回退 3', e)
+    }
     const allResults: CollectOutcome[] = []
 
     /** 单个设备的完整收集流程（Ping → Collect）。position < 0 / skipPing 表示第二轮重试。 */

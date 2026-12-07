@@ -17,6 +17,21 @@ from storage.device_dal import get_device_by_name, member_reject_message
 router = APIRouter()
 logger = logging.getLogger("ndm.collector_api")
 
+_DEFAULT_MAX_PARALLEL = 6
+_MAX_PARALLEL_LIMIT = 8
+
+
+@router.get("/settings")
+async def get_collect_settings() -> Dict:
+    """返回前端批量采集并发；只暴露这一个值，避免泄露其他 settings。"""
+    try:
+        raw = (load_settings() or {}).get("collection", {}).get(
+            "max_parallel", _DEFAULT_MAX_PARALLEL)
+        value = int(raw)
+    except (TypeError, ValueError, AttributeError):
+        value = _DEFAULT_MAX_PARALLEL
+    return {"max_parallel": max(1, min(value, _MAX_PARALLEL_LIMIT))}
+
 
 @router.get("/progress/{device_name}")
 async def get_collect_progress(device_name: str) -> dict:
