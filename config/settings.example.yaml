@@ -10,7 +10,7 @@ data_root: ./data
 log_buffer_size: 65536
 collection:
   # 前端批量采集并发（1–8）；推荐 6，弱设备/慢网络用 3–4
-  max_parallel: 3
+  max_parallel: 6
 # 注意：采集链路未读取 ssh_timeout（登录超时硬编码 120s）
 ssh_timeout:
   connect: 20
