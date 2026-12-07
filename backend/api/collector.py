@@ -1,6 +1,7 @@
 """配置收集 API 路由"""
 
 import asyncio
+import functools
 import json
 import logging
 import time
@@ -36,6 +37,33 @@ def _yaml_roundtrip():
     y.width = 4096
     y.indent(mapping=2, sequence=4, offset=2)
     return y
+
+
+def _prepare_collect_request(device_name: str):
+    """查询设备、校验成员行、构造 Device 对象并加载 settings。"""
+    device = get_device_by_name(device_name)
+    if not device:
+        raise HTTPException(status_code=404, detail=f"设备 '{device_name}' 不存在")
+    if msg := member_reject_message(device_name):
+        raise HTTPException(status_code=400, detail=msg)
+
+    from models.devices import Device
+    device_obj = Device(
+        name=device.get("name", device_name),
+        ip=device.get("ip", ""),
+        device_type=device.get("type", "cisco_ios"),
+    )
+    device_obj.platform = device.get("platform") or ""
+    # 型号：C9500 SVL 特例判定要用
+    device_obj.model = device.get("model") or ""
+    device_obj.location = device.get("location") or ""
+    device_obj.notes = device.get("notes") or ""
+    device_obj.serial_number = device.get("serial_number") or ""
+    device_obj.username = device.get("username") or ""
+    # 漏了 uplink_ports 会让 port_snapshots.is_uplink 恒为 0
+    device_obj.uplink_ports = device.get("uplink_ports") or []
+    settings = load_settings()
+    return device_obj, settings
 
 
 @router.put("/settings")
@@ -207,6 +235,74 @@ async def ping_device(device_name: str) -> Dict:
         return {"reachable": False, "ip": ip, "detail": "Ping 检测失败"}
 
 
+@router.post("/{device_name}/stream")
+async def collect_config_stream(
+    device_name: str,
+    username: str = Form(...),
+    password: str = Form(...),
+    retry_round: bool = Form(False),
+    login_retries: int = Form(1),
+    skip_ping: bool = Form(False),
+):
+    """批量采集：在单条 SSE 连接上返回进度与最终结果。
+
+    每台设备的进度和收集结果共用一条 HTTP 连接；6 并发时不会额外占用
+    浏览器 per-origin 连接（否则 6 条长请求会把进度轮询挤掉）。
+    """
+    device_obj, settings = _prepare_collect_request(device_name)
+    from services.collector_service import collect_device, get_collection_progress
+
+    logger.info("[采集流] device=%s retry_round=%s", device_name, retry_round)
+
+    async def event_stream():
+        loop = asyncio.get_running_loop()
+        future = loop.run_in_executor(
+            None,
+            functools.partial(
+                collect_device, device_obj, username, password, settings,
+                retry_round=retry_round, login_retries=login_retries,
+                skip_ping=skip_ping,
+            ),
+        )
+
+        last = None
+        while not future.done():
+            progress = get_collection_progress(device_name)
+            if progress is not None and progress != last:
+                last = progress
+                yield f"data: {json.dumps({'progress': progress}, ensure_ascii=False)}\n\n"
+            await asyncio.sleep(0.4)
+
+        try:
+            result = await future
+        except Exception as e:                      # noqa: BLE001
+            logger.exception("[采集流] 异常 device=%s: %s", device_name, e)
+            result = {
+                "name": device_name,
+                "ip": getattr(device_obj, "ip", ""),
+                "status": "failed",
+                "error": str(e),
+                "error_code": "collect_failed",
+            }
+
+        if result.get("status") == "failed":
+            payload = {
+                "success": False,
+                "result": result,
+                "detail": result.get("error", "收集失败"),
+                "error_code": result.get("error_code", "collect_failed"),
+            }
+        else:
+            payload = {"success": True, "result": result}
+        yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
 @router.post("/{device_name}")
 async def collect_config(
     device_name: str,
@@ -221,38 +317,11 @@ async def collect_config(
     ``retry_round`` / ``login_retries`` 仅由批量收集的第二轮重试传入：
     登录失败按间隔重试（最多 5 次）、配置慢速读取、配置空时不再二次登录。
     """
-    # 查找设备信息
-    device = get_device_by_name(device_name)
-    if not device:
-        raise HTTPException(status_code=404, detail=f"设备 '{device_name}' 不存在")
-    if msg := member_reject_message(device_name):
-        raise HTTPException(status_code=400, detail=msg)
-
+    device_obj, settings = _prepare_collect_request(device_name)
     print(f"[收集] 设备={device_name}, 用户名={username}")
 
     try:
         from services.collector_service import collect_device
-        from utils.settings_loader import load_settings
-        from models.devices import Device
-
-        # 将 dict 转为 Device 对象
-        device_obj = Device(
-            name=device.get("name", device_name),
-            ip=device.get("ip", ""),
-            device_type=device.get("type", "cisco_ios"),
-        )
-        device_obj.platform = device.get("platform") or ""
-        # 型号：C9500 SVL 特例判定要用（也可以进进度条的预计算），漏了它特例不生效
-        device_obj.model = device.get("model") or ""
-        device_obj.location = device.get("location") or ""
-        device_obj.notes = device.get("notes") or ""
-        device_obj.serial_number = device.get("serial_number") or ""
-        device_obj.username = device.get("username") or ""
-        # 逐字段构造时容易漏 —— 漏了 uplink_ports 会让 port_snapshots.is_uplink 恒为 0，
-        # 流量排行的「上行口优先」排序就静默失效（全库 is_uplink=1 曾经是 0 行）
-        device_obj.uplink_ports = device.get("uplink_ports") or []
-
-        settings = load_settings()
         started = time.monotonic()
         result = await asyncio.to_thread(
             collect_device, device_obj, username, password, settings,
