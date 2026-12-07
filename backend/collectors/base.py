@@ -28,6 +28,8 @@ class DeviceConnection:
         self.configured_platform = device_config.get("platform", "")
         self.actual_device_type = ""
         self.type_mismatch = False
+        self.last_connect_seconds = 0.0
+        self.command_count = 0
 
     @staticmethod
     def _resolve_device_type(device_type: str, platform: str) -> str:
@@ -87,6 +89,7 @@ class DeviceConnection:
             )
 
             elapsed = time.monotonic() - started
+            self.last_connect_seconds = elapsed
             logger.info(
                 "[SSH] 连接成功 device=%s ip=%s:%s driver=%s 耗时=%.2fs "
                 "timeouts(conn/auth/banner)=%ss",
@@ -194,32 +197,53 @@ class DeviceConnection:
             raise RuntimeError("未建立连接")
 
         rt = read_timeout if read_timeout is not None else 120.0
+        self.command_count += 1
 
         device_type = self.actual_device_type or self.configured_device_type
         use_timing = device_type == "aruba_aoscx"
 
         if use_timing:
             print(f"[调试] send_command_timing ({device_type}): {command}")
-            return self.connection.send_command_timing(
+            started = time.monotonic()
+            result = self.connection.send_command_timing(
                 command_string=command,
                 read_timeout=rt,
                 last_read=last_read,
             )
+            self._log_command(command, "timing", last_read, rt, started, result)
+            return result
         else:
             print(f"[调试] send_command ({device_type}): {command}")
+            started = time.monotonic()
             try:
-                return self.connection.send_command(
+                result = self.connection.send_command(
                     command,
                     read_timeout=rt,
                 )
+                self._log_command(command, "prompt", last_read, rt, started, result)
+                return result
             except OSError:
                 # 回退到 send_command_timing（Netmiko 某些驱动不支持 send_command）
                 print(f"[调试] send_command 失败，回退到 send_command_timing")
-                return self.connection.send_command_timing(
+                started = time.monotonic()
+                result = self.connection.send_command_timing(
                     command_string=command,
                     read_timeout=rt,
                     last_read=last_read,
                 )
+                self._log_command(command, "timing_fallback", last_read, rt, started, result)
+                return result
+
+    def _log_command(self, command: str, mode: str, last_read: float,
+                     read_timeout: float, started: float, output: str) -> None:
+        """记录单条命令耗时与输出字节数；绝不记录输出内容。"""
+        elapsed = time.monotonic() - started
+        size = len((output or "").encode("utf-8", errors="ignore"))
+        logger.info(
+            "[命令] device=%s cmd=%s mode=%s last_read=%s read_timeout=%s "
+            "耗时=%.2fs 输出=%d字节",
+            self.hostname, command, mode, last_read, read_timeout, elapsed, size,
+        )
 
     def _device_type(self) -> str:
         """当前实际设备类型（Netmiko 驱动名，cisco_ios_router 会被映射成 cisco_ios）"""

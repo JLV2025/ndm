@@ -217,3 +217,69 @@ def test_collect_device_returns_auth_error_code(monkeypatch, tmp_path):
 
     assert result["status"] == "failed"
     assert result["error_code"] == "auth_failed"
+
+
+class _FakePromptChannel:
+    def __init__(self):
+        self.calls = []
+
+    def send_command(self, command_string, read_timeout):
+        self.calls.append((command_string, read_timeout))
+        return "output-123"
+
+
+class _FakeNetmikoPrompt:
+    """成功登录用的 Netmiko 桩（Cisco 路径）。"""
+
+    def __init__(self, **kwargs):
+        self.commands = []
+        self.base_prompt = "SW1#"
+
+    def find_prompt(self):
+        return "SW1#"
+
+    def check_enable_mode(self):
+        return True
+
+    def send_command(self, command, read_timeout=None, **kwargs):
+        self.commands.append(command)
+        return ""
+
+    def send_command_timing(self, command_string, read_timeout=None, last_read=None, **kwargs):
+        self.commands.append(command_string)
+        return ""
+
+    def disconnect(self):
+        pass
+
+
+def test_send_command_logs_timing(monkeypatch):
+    """命令级埋点：记录命令、耗时、输出字节数与读取模式，不记录输出内容。"""
+    conn = _conn()
+    conn.actual_device_type = "cisco_ios"
+    conn.connection = _FakePromptChannel()
+
+    cap = _CaptureLogger()
+    monkeypatch.setattr(base_mod, "logger", cap)
+
+    out = conn.send_command("show version", read_timeout=20)
+
+    assert out == "output-123"
+    text = cap.text()
+    assert "show version" in text
+    assert "mode=prompt" in text
+    assert "输出=10字节" in text or "输出=10 字节" in text
+    assert "output-123" not in text          # 绝不记录命令输出内容
+    assert getattr(conn, "command_count", 0) == 1
+
+
+def test_connect_records_login_seconds(monkeypatch):
+    """登录成功后保存登录耗时，供单台总耗时摘要使用。"""
+    monkeypatch.setattr(base_mod, "ConnectHandler", lambda **kwargs: _FakeNetmikoPrompt())
+
+    conn = _conn()
+    assert conn.connect("user", "pw") is True
+
+    assert getattr(conn, "last_connect_seconds", None) is not None
+    assert conn.last_connect_seconds >= 0
+    assert getattr(conn, "command_count", 0) >= 1   # terminal length 0 也算一条

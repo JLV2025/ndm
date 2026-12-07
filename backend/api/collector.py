@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+import time
 from fastapi import APIRouter, Form, HTTPException
 from fastapi.responses import StreamingResponse
 from typing import Dict
@@ -165,9 +166,15 @@ async def collect_config(
         device_obj.uplink_ports = device.get("uplink_ports") or []
 
         settings = load_settings()
+        started = time.monotonic()
         result = await asyncio.to_thread(
             collect_device, device_obj, username, password, settings,
             retry_round=retry_round, login_retries=login_retries,
+        )
+        logger.info(
+            "[采集API] device=%s retry_round=%s wall=%.2fs status=%s",
+            device_name, retry_round, time.monotonic() - started,
+            result.get("status"),
         )
 
         if result["status"] == "failed":

@@ -8,6 +8,7 @@ import shutil
 import sys
 import traceback
 import threading
+import time
 from typing import Dict, List
 from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -735,6 +736,7 @@ def collect_device(
 
     device_name = device.name
     device_ip = device.ip
+    started_at = time.monotonic()
     device_type = device.type
     device_platform = getattr(device, 'platform', '') or ''
     # 型号提示（来自上次采集入库的 devices.model）：只在命令总数预计算与
@@ -1160,7 +1162,6 @@ def collect_device(
 
         _set_progress(device_name, "complete", progress=100, cmd_done=total_cmds, total_cmds=total_cmds)
         # 延迟清除，给前端轮询窗口读取 "complete" 状态
-        import time
         time.sleep(0.5)
         _clear_progress(device_name)
         # 采集成功 → 安排"采集后自动审计"（去抖：整批只跑一轮；任何失败都不影响采集）
@@ -1196,6 +1197,12 @@ def collect_device(
             "error_code": "collect_failed",
         }
     finally:
+        logger.info(
+            "[采集] device=%s 总耗时=%.2fs 登录=%.2fs 命令数=%d",
+            device_name, time.monotonic() - started_at,
+            getattr(conn, "last_connect_seconds", 0.0),
+            getattr(conn, "command_count", 0),
+        )
         conn.disconnect()
 
 
