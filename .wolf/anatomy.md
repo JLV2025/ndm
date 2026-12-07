@@ -1,6 +1,6 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-07T08:25:59.993Z
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-07T08:57:47.377Z
 > Files: 138 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../temp/ndm-design-review/
@@ -200,7 +200,7 @@
 
 ## frontend/src/components/devices/
 
-- `BatchCollectionPanel.tsx` — 当前并发槽位数（1–8，页面下拉 3–6）；槽位随该值变化 (~3783 tok)
+- `BatchCollectionPanel.tsx` — 当前并发槽位数（1–8，页面下拉 3–6）；槽位随该值变化 (~4915 tok)
 - `CollectResultDialog.tsx` — CollectResultDialog — renders modal (~1171 tok)
 - `DeviceCardGrid.tsx` — DeviceCardGrid (~1878 tok)
 - `DeviceTable.tsx` — DeviceTable — renders table (~2760 tok)

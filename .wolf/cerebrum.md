@@ -106,9 +106,9 @@
 - [2026-12-02] PEKD1SWI01 批量收集策略（用户确认）：**第一轮完全照旧**（登录 1 次、last_read=5s/read_timeout=40s、空配置重连一次）；**仅第二轮重试轮**启用：登录失败 5 秒间隔最多 5 次、配置慢速 last_read=40s/read_timeout=90s、空配置不再二次登录（直接 empty_config）。登录 timeout 保持 120s——设备是 ~15s 明确拒绝，加长无用。
 - [2026-12-04] **拓扑导出用前端生成 `.drawio`**：直接用画布实时 `nodes/edges` 坐标、端口标签、VLAN chip 与配色，做到所见即所得；不内嵌 draw.io 编辑器，不新增后端端点。后端 `api/topology_visio.py` 与 `topologyApi.exportVisio` 已删除。
 - [2026-12-07] **彻底删除 claude-mem（用户要求）**：卸载插件后停止 MCP/worker 进程，删除 `~/.claude-mem`（275MB）、`~/.claude/plugins/cache/thedotmack`（785MB）、`~/.claude/plugins/marketplaces/thedotmack`（108MB）、`~/.claude/plugins/data/claude-mem-*`、`~/.claude/projects/C--Users-jingl--claude-mem-observer-sessions*`；移除 `thedotmack` 市场登记，并清理历史备份中的旧引用。同期检查 MCP：context7 / playwright / gitnexus 正常；github MCP 仍 401（`api.githubcopilot.com/mcp` 的 Authorization token 无效，显式 header 禁用 OAuth 回退）。
-- [2026-12-07] **38 台采集提速（稳妥版，用户选定）**：前端批量并发由硬编码 3 接入 `collection.max_parallel`（默认 6，钳制 1–8，`GET /api/collect/settings`）；前端已 Ping 后传 `skip_ping=True` 跳过后端重复 Ping；首轮熔断按 `waveSize` 泛化（网络/认证判定至少 3 台样本；后续连续失败扫描从首轮之后开始）、重试轮并发帽 4；Aruba AOS-CX 小命令 `last_read` 5→2s（配置命令保持 5/40/90）；新增命令级/单台耗时日志；`frontend/dist` 已重建入库。9 个提交 `c3c6b23..7e2ef2c`；后端 674、前端 68 测试通过；真机 R0/R1/R2 阶梯待跑。
+- [2026-12-07] **38 台采集提速（稳妥版，用户选定）**：前端批量并发由硬编码 3 接入 `collection.max_parallel`（默认 6，钳制 1–8，`GET /api/collect/settings`）；前端已 Ping 后传 `skip_ping=True` 跳过后端重复 Ping；首轮熔断按 `waveSize` 泛化（网络/认证判定至少 3 台样本；后续连续失败扫描从首轮之后开始）、重试轮并发帽 4；Aruba AOS-CX 小命令 `last_read` 5→2s（配置命令保持 5/40/90）；新增命令级/单台耗时日志；`frontend/dist` 已重建入库。9 个提交 `c3c6b23..7e2ef2c`；后端 674、前端 68 测试通过；真机 R0/R1/R2 阶梯待跑；用户已确认 6 并发明显快于原 3 并发（2026-12-07），建议再跑 2–3 轮稳定后考虑 8。
 - [2026-12-07] **页面并发选择（方案 B，用户选定）**：设备清单页并发下拉 3/4/5/6（默认 6），选择后 `PUT /api/collect/settings` 持久化到 `settings.yaml`；`ruamel.yaml` 往返保留注释 + 原子替换；后端钳制 1–8，UI 只暴露 3–6；前端每批开始前再读一次配置，兼容外部修改。
-- [2026-12-07] **批量采集进度改为数据流布局（用户选定 D）**：设备清单页批量面板改为“大环总进度 + 当前并发槽位小环（1–8，页面 3–6）+ 虚线数据流”；完成一台时小环光点沿虚线飞入大环；总进度沿用步骤加权 `overallPct`，槽位轮询 `statuses` 的 `progress/cmdDone/totalCmds`；`prefers-reduced-motion` 关闭动画；无后端改动。
+- [2026-12-07] **批量采集进度改为数据流布局（用户选定 D，已按反馈重做）**：设备清单页批量面板改为“大环总进度 + 当前并发槽位小环（1–8，页面 3–6）”；完成一台时绿环从槽位弹跳/滚入大环并在中心炸开（粒子+扩散环），大环发光；槽位有可见轨道（0% 也可见）、100px 宽显示完整设备名、每槽 120ms 错峰轮询；总进度沿用步骤加权 `overallPct`；`prefers-reduced-motion` 关闭动画；无后端改动。
 
 ## Key Learnings
 
@@ -162,7 +162,7 @@
 ### 前端与编排
 - 选择联动（bug-300）：凡按当前选中项加载的面板，必须让加载 effect 依赖它（或整块条件渲染）——查看器审计模式曾缺这条依赖，切设备后**静默显示旧设备的配置**（config/指纹/周次全旧）。修的约定：**面板永不显示别的设备的数据**（信封自带 device 字段做归属守卫，不一致就重跑）。
 - 批量收集进度用**步骤级加权** `sum(progress)/total`（React 18 批处理会让 N=2 卡死）；SSE 在 Vite 代理不可靠 → **800ms 轮询**；`setBatchStatus` 要 spread 保留字段；`_set_progress` 传当前 pct。
-- [2026-12-07] 批量进度数据流：`BatchCollectionPanel` 新增 `concurrency` prop；`SlotRing` 每 800ms 轮询 `/api/collect/progress/{name}` 并回报父级 `statuses`；总环用 `overallPct`；槽位按 `activeNames` 填充，空位显示 `待分配`；完成一台触发一次光点飞入总环。
+- [2026-12-07] 批量进度数据流：`BatchCollectionPanel` 新增 `concurrency` prop；`SlotRing` 每 800ms 轮询 `/api/collect/progress/{name}` 并回报父级 `statuses`；总环用 `overallPct`；槽位按 `activeNames` 填充，空位显示 `待分配`；完成一台触发绿环弹跳/滚入总环 + 中心爆炸；槽位 100px 宽、0% 也有轨道、每槽 120ms 错峰轮询。
 - `for` 循环别用 `queue.length`（预计算）；`Promise.all` 必须有 `finally`。
 - Blob 下载延迟 1s revoke（先 appendChild）；CSV 三件套 = BOM + CRLF/RFC4180 + Blob 时机。
 - SPA 缓存：index.html no-cache + bundle 名比对提示；`/assets/` 404 **不回落** index.html。
