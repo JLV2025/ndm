@@ -637,6 +637,7 @@ const DeviceList: React.FC = () => {
           running={batchRunning}
           statuses={batchStatus}
           devices={devices}
+          concurrency={batchConcurrency}
           onDeviceProgress={(name, pct, cmdDone, totalCmds) => {
             setBatchStatus(prev => {
               const cur = prev[name]

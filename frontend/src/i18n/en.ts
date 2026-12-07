@@ -188,6 +188,10 @@ const en: Record<string, string> = {
   // Collection
   'collect.title': 'Batch Collection',
   'collect.progress': '{done} / {total} completed',
+  'collect.inProgressCount': '{count} in progress',
+  'collect.totalProgress': 'Total progress',
+  'collect.slotIdle': 'Idle',
+  'collect.waiting': 'Waiting',
   'collect.result': 'Collection Result',
   'collect.configTitle': 'Configuration Collection',
   'collect.success': 'Success',

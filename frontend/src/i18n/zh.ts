@@ -188,6 +188,10 @@ const zh: Record<string, string> = {
   // 收集
   'collect.title': '批量收集',
   'collect.progress': '{done} / {total} 完成',
+  'collect.inProgressCount': '进行中 {count} 台',
+  'collect.totalProgress': '总进度',
+  'collect.slotIdle': '待分配',
+  'collect.waiting': '等待',
   'collect.result': '收集结果',
   'collect.configTitle': '配置收集',
   'collect.success': '成功',
