@@ -50,9 +50,19 @@ export interface BatchItemStatus {
   status: 'pending' | 'pinging' | 'collecting' | 'success' | 'partial' | 'failed'
   error?: string
   result?: Record<string, unknown>
-  progress?: number  // 0-100，由轮询实时更新
+  progress?: number  // 0-100，由流式进度实时更新
   cmdDone?: number   // 已完成的命令数
   totalCmds?: number // 总命令数
+  step?: string      // 后端进度步骤（ping/connecting/collecting…）
+}
+
+/** 采集流里的进度事件（后端 snake_case） */
+export interface CollectProgressEvent {
+  step?: string
+  progress?: number
+  cmd_done?: number
+  total_cmds?: number
+  error?: string
 }
 
 // ---- 数据清理 ----

@@ -52,6 +52,46 @@ describe('collectorApi.getSettings', () => {
   })
 })
 
+describe('collectorApi.collectStream', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('读取进度事件并返回最终结果', async () => {
+    const encoder = new TextEncoder()
+    const chunks = [
+      encoder.encode('data: {"progress":{"step":"collecting","progress":50,"cmd_done":4,"total_cmds":8}}\n\n'),
+      encoder.encode('data: {"success":true,"result":{"name":"SW1","ip":"10.0.0.1","status":"success"}}\n\n'),
+    ]
+    let index = 0
+    const reader = {
+      read: vi.fn().mockImplementation(async () => (
+        index < chunks.length
+          ? { done: false, value: chunks[index++] }
+          : { done: true, value: undefined }
+      )),
+    }
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      body: { getReader: () => reader },
+    } as unknown as Response)
+    vi.stubGlobal('fetch', fetchMock)
+    const onProgress = vi.fn()
+
+    const data = await collectorApi.collectStream('SW1', 'u', 'p', { onProgress })
+
+    expect(onProgress).toHaveBeenCalledWith({
+      step: 'collecting', progress: 50, cmd_done: 4, total_cmds: 8,
+    })
+    expect(data.success).toBe(true)
+    expect(data.result.status).toBe('success')
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/collect/SW1/stream')
+    expect(init.method).toBe('POST')
+    expect((init.body as FormData).get('username')).toBe('u')
+  })
+})
+
 describe('collectorApi.updateSettings', () => {
   afterEach(() => {
     vi.unstubAllGlobals()

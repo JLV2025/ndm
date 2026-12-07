@@ -1,5 +1,7 @@
 import axios from 'axios'
 import type {
+  CollectProgressEvent,
+  CollectResult,
   Device,
   RetentionApplyResult,
   RetentionPreview,
@@ -21,6 +23,41 @@ const apiJson = axios.create({
     'Content-Type': 'application/json',
   },
 })
+
+export interface CollectOptions {
+  retryRound?: boolean
+  loginRetries?: number
+  skipPing?: boolean
+}
+
+export interface CollectStreamOptions extends CollectOptions {
+  onProgress?: (progress: CollectProgressEvent) => void
+}
+
+export interface CollectStreamEnvelope {
+  success: boolean
+  result: CollectResult & { error_code?: string }
+  detail?: string
+  error_code?: string
+}
+
+function buildCollectFormData(
+  username: string,
+  password: string,
+  options?: CollectOptions,
+): FormData {
+  const formData = new FormData()
+  formData.append('username', username)
+  formData.append('password', password)
+  if (options?.retryRound) {
+    formData.append('retry_round', 'true')
+    formData.append('login_retries', String(options.loginRetries ?? 5))
+  }
+  if (options?.skipPing) {
+    formData.append('skip_ping', 'true')
+  }
+  return formData
+}
 
 // 设备管理
 export const deviceApi = {
@@ -92,18 +129,9 @@ export const collectorApi = {
     deviceName: string,
     username: string,
     password: string,
-    options?: { retryRound?: boolean; loginRetries?: number; skipPing?: boolean },
+    options?: CollectOptions,
   ) => {
-    const formData = new FormData()
-    formData.append('username', username)
-    formData.append('password', password)
-    if (options?.retryRound) {
-      formData.append('retry_round', 'true')
-      formData.append('login_retries', String(options.loginRetries ?? 5))
-    }
-    if (options?.skipPing) {
-      formData.append('skip_ping', 'true')
-    }
+    const formData = buildCollectFormData(username, password, options)
     const res = await fetch(apiUrl(`/collect/${deviceName}`), {
       method: 'POST',
       body: formData,
@@ -117,6 +145,79 @@ export const collectorApi = {
       throw err
     }
     return data
+  },
+
+  // 批量采集：SSE 流式返回进度 + 最终结果；每台设备只占一条连接，
+  // 避免 6 并发时 6 条长请求把浏览器的进度轮询连接全部挤掉。
+  collectStream: async (
+    deviceName: string,
+    username: string,
+    password: string,
+    options?: CollectStreamOptions,
+  ): Promise<CollectStreamEnvelope> => {
+    const formData = buildCollectFormData(username, password, options)
+    const res = await fetch(apiUrl(`/collect/${deviceName}/stream`), {
+      method: 'POST',
+      body: formData,
+      credentials: 'include',
+    })
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}))
+      throw new Error(errData.detail || `收集失败 (${res.status})`)
+    }
+    if (!res.body) throw new Error('浏览器不支持流式收集')
+
+    const reader = res.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+    let final: CollectStreamEnvelope | null = null
+
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+      const parts = buffer.split('\n\n')
+      buffer = parts.pop() || ''
+      for (const part of parts) {
+        const dataLine = part.split('\n').find((line) => line.startsWith('data: '))
+        if (!dataLine) continue
+        let payload: {
+          progress?: CollectProgressEvent
+          success?: boolean
+          result?: CollectResult & { error_code?: string }
+          detail?: string
+          error_code?: string
+        }
+        try {
+          payload = JSON.parse(dataLine.slice(6))
+        } catch {
+          continue
+        }
+        if (payload.progress) options?.onProgress?.(payload.progress)
+        if (payload.success !== undefined) {
+          final = {
+            success: payload.success,
+            result: (payload.result || {
+              name: deviceName,
+              ip: '',
+              status: 'failed',
+            }) as CollectStreamEnvelope['result'],
+            detail: payload.detail,
+            error_code: payload.error_code,
+          }
+        }
+      }
+    }
+
+    if (!final) throw new Error('收集结束但未收到结果')
+    if (!final.success) {
+      const err = new Error(
+        final.detail || `收集失败 (${final.result?.error || '未知错误'})`,
+      ) as Error & { code?: string }
+      err.code = final.error_code || final.result?.error_code || 'collect_failed'
+      throw err
+    }
+    return final
   },
 
 }

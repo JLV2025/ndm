@@ -9,8 +9,6 @@ interface BatchCollectionPanelProps {
   devices: Device[]
   /** 当前并发槽位数（1–8，页面下拉 3–6）；槽位随该值变化 */
   concurrency: number
-  /** 由父组件更新设备的实时进度（0-100）+ 步骤信息 */
-  onDeviceProgress?: (name: string, pct: number, cmdDone: number, totalCmds: number) => void
 }
 
 interface Flight {
@@ -32,66 +30,20 @@ interface Burst {
 const SLOT_W = 100
 const SLOT_GAP = 12
 const SLOT_RING = 52
-const FLIGHT_MS = 800
+const FLIGHT_MS = 1600
+const FIREWORK_COLORS = ['#2DD26E', '#FDE047', '#38BDF8', '#F472B6', '#A78BFA', '#FB923C']
 
 function isDone(status?: BatchItemStatus['status']): boolean {
   return status === 'success' || status === 'partial' || status === 'failed'
 }
 
-/** 单个并发槽位：轮询设备进度，用小环显示。 */
-function SlotRing({ name, ip, polling, index, onProgress }: {
+/** 单个并发槽位：纯展示，进度由后端 SSE 流实时写入 statuses。 */
+function SlotRing({ name, ip, progress, step }: {
   name: string
   ip: string
-  polling: boolean
-  index: number
-  onProgress?: (pct: number, cmdDone: number, totalCmds: number) => void
+  progress: number
+  step: string
 }) {
-  const [step, setStep] = useState('')
-  const [progressPct, setProgressPct] = useState(0)
-  const completedRef = useRef(false)
-  const onProgressRef = useRef(onProgress)
-  onProgressRef.current = onProgress
-
-  useEffect(() => {
-    if (!polling) return
-
-    completedRef.current = false
-    let timer: number | undefined
-    const poll = async () => {
-      if (completedRef.current) return
-      try {
-        const res = await fetch(`/api/collect/progress/${name}`)
-        const data = await res.json()
-        const s: string = data.step || ''
-        const pct: number = data.progress ?? 0
-        const cd: number = data.cmd_done ?? 0
-        const tc: number = data.total_cmds ?? 0
-
-        if (s === 'complete' || s === 'failed') {
-          completedRef.current = true
-          setProgressPct(100)
-          onProgressRef.current?.(100, s === 'complete' ? (cd || tc) : cd, tc)
-        } else if (s && s !== 'idle') {
-          setStep(s)
-          setProgressPct(pct)
-          onProgressRef.current?.(pct, cd, tc)
-        }
-      } catch { /* 网络抖动忽略 */ }
-    }
-
-    // 槽位错峰：每多一个槽位晚 120ms 开始，避免所有小环同时刷新
-    const delay = (index * 120) % 800
-    const timeout = window.setTimeout(() => {
-      poll()
-      timer = window.setInterval(poll, 800)
-    }, delay)
-
-    return () => {
-      window.clearTimeout(timeout)
-      if (timer !== undefined) window.clearInterval(timer)
-    }
-  }, [name, polling, index])
-
   const tooltip = `${name}${ip ? ` (${ip})` : ''}${step ? ` · ${step}` : ''}`
 
   return (
@@ -105,10 +57,10 @@ function SlotRing({ name, ip, polling, index, onProgress }: {
           }} />
           <CircularProgress
             variant="determinate"
-            value={progressPct}
+            value={progress}
             size={SLOT_RING}
             thickness={5}
-            aria-label={`${name} ${Math.round(progressPct)}%`}
+            aria-label={`${name} ${Math.round(progress)}%`}
             sx={{
               color: 'primary.main',
               '& .MuiCircularProgress-circle': { transition: 'stroke-dashoffset 0.4s ease' },
@@ -119,7 +71,7 @@ function SlotRing({ name, ip, polling, index, onProgress }: {
             alignItems: 'center', justifyContent: 'center',
           }}>
             <Typography variant="caption" sx={{ fontWeight: 700 }}>
-              {Math.round(progressPct)}%
+              {Math.round(progress)}%
             </Typography>
           </Box>
         </Box>
@@ -168,7 +120,7 @@ function FlyingRing({ flight }: { flight: Flight }) {
         offset: 0,
       },
       {
-        transform: `translate(-50%, -50%) translate(${dx * 0.45}px, ${dy * 0.45 - 28}px) rotate(300deg) scale(1.1)`,
+        transform: `translate(-50%, -50%) translate(${dx * 0.45}px, ${dy * 0.45 - 30}px) rotate(300deg) scale(1.1)`,
         opacity: 1,
         offset: 0.45,
       },
@@ -207,9 +159,9 @@ function FlyingRing({ flight }: { flight: Flight }) {
   )
 }
 
-/** 绿环到达总环后：粒子 + 扩散环炸开。 */
+/** 绿环到达总环后：彩色礼花 + 双层扩散环。 */
 function Explosion({ burst }: { burst: Burst }) {
-  const particles = Array.from({ length: 10 }, (_, i) => i)
+  const particles = Array.from({ length: 18 }, (_, i) => i)
   return (
     <Box
       sx={{
@@ -219,19 +171,22 @@ function Explosion({ burst }: { burst: Burst }) {
     >
       {particles.map((i) => {
         const angle = (i / particles.length) * Math.PI * 2
-        const dx = Math.cos(angle) * 36
-        const dy = Math.sin(angle) * 36
+        const distance = 58 + (i % 4) * 10
+        const dx = Math.cos(angle) * distance
+        const dy = Math.sin(angle) * distance
+        const color = FIREWORK_COLORS[i % FIREWORK_COLORS.length]
+        const size = 6 + (i % 3) * 2
         return (
           <Box
             key={i}
             style={{ '--dx': `${dx}px`, '--dy': `${dy}px` } as React.CSSProperties}
             sx={{
               position: 'absolute',
-              width: 6,
-              height: 6,
+              width: size,
+              height: size,
               borderRadius: '50%',
-              bgcolor: burst.color,
-              animation: 'burst 0.55s ease-out forwards',
+              bgcolor: color,
+              animation: 'burst 0.65s ease-out forwards',
               '@keyframes burst': {
                 '0%': { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
                 '100%': {
@@ -246,10 +201,19 @@ function Explosion({ burst }: { burst: Burst }) {
       <Box sx={{
         position: 'absolute', width: 24, height: 24, borderRadius: '50%',
         border: '3px solid', borderColor: burst.color,
-        animation: 'burstRing 0.55s ease-out forwards',
+        animation: 'burstRing 0.7s ease-out forwards',
         '@keyframes burstRing': {
           '0%': { transform: 'translate(-50%, -50%) scale(0.3)', opacity: 0.9 },
-          '100%': { transform: 'translate(-50%, -50%) scale(2.2)', opacity: 0 },
+          '100%': { transform: 'translate(-50%, -50%) scale(2.6)', opacity: 0 },
+        },
+      }} />
+      <Box sx={{
+        position: 'absolute', width: 24, height: 24, borderRadius: '50%',
+        border: '3px solid', borderColor: '#FDE047',
+        animation: 'burstRing2 0.95s ease-out 0.08s forwards',
+        '@keyframes burstRing2': {
+          '0%': { transform: 'translate(-50%, -50%) scale(0.3)', opacity: 0.9 },
+          '100%': { transform: 'translate(-50%, -50%) scale(3.2)', opacity: 0 },
         },
       }} />
     </Box>
@@ -257,7 +221,7 @@ function Explosion({ burst }: { burst: Burst }) {
 }
 
 const BatchCollectionPanel: React.FC<BatchCollectionPanelProps> = React.memo(
-  ({ running, statuses, devices, concurrency, onDeviceProgress }) => {
+  ({ running, statuses, devices, concurrency }) => {
     const { t } = useI18n()
     const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
     const containerRef = useRef<HTMLDivElement>(null)
@@ -305,6 +269,11 @@ const BatchCollectionPanel: React.FC<BatchCollectionPanelProps> = React.memo(
 
     const [flight, setFlight] = useState<Flight | null>(null)
     const [burst, setBurst] = useState<Burst | null>(null)
+    const [displayedPct, setDisplayedPct] = useState(0)
+    const [displayedDone, setDisplayedDone] = useState(0)
+    const pendingRef = useRef({ pct: overallPct, done: doneCount })
+    pendingRef.current = { pct: overallPct, done: doneCount }
+    const holdRef = useRef(false)
     const prevActiveRef = useRef<string[]>([])
     const activeKey = activeNames.join('|')
 
@@ -326,6 +295,7 @@ const BatchCollectionPanel: React.FC<BatchCollectionPanelProps> = React.memo(
         const big = bigRingRef.current?.getBoundingClientRect()
         if (!reduceMotion && container && grid && big) {
           const index = Math.max(0, previous.indexOf(name))
+          holdRef.current = true
           setFlight({
             id: Date.now(),
             startX: grid.left - container.left + index * (SLOT_W + SLOT_GAP) + SLOT_W / 2,
@@ -352,23 +322,33 @@ const BatchCollectionPanel: React.FC<BatchCollectionPanelProps> = React.memo(
 
     useEffect(() => {
       if (!burst) return
-      const timer = window.setTimeout(() => setBurst(null), 600)
+      const timer = window.setTimeout(() => {
+        setBurst(null)
+        holdRef.current = false
+      }, 1100)
       return () => window.clearTimeout(timer)
     }, [burst])
+
+    // 大环在飞行动画/爆炸期间“憋住”，爆炸结束后再跳到最新总进度
+    useEffect(() => {
+      if (holdRef.current || flight || burst) return
+      setDisplayedPct(pendingRef.current.pct)
+      setDisplayedDone(pendingRef.current.done)
+    }, [flight, burst, overallPct, doneCount])
 
     const slotCount = Math.max(1, Math.min(8, concurrency || 1))
     const slots = Array.from({ length: slotCount }, (_, i) => {
       const name = activeNames[i]
       if (!name) return <EmptySlot key={`empty-${i}`} label={t('collect.slotIdle')} />
       const dev = deviceMap.get(name)
+      const s = statuses[name]
       return (
         <SlotRing
           key={name}
           name={name}
           ip={dev?.ip || ''}
-          polling={running}
-          index={i}
-          onProgress={(pct, cd, tc) => onDeviceProgress?.(name, pct, cd, tc)}
+          progress={s?.progress ?? 0}
+          step={s?.step || ''}
         />
       )
     })
@@ -391,11 +371,11 @@ const BatchCollectionPanel: React.FC<BatchCollectionPanelProps> = React.memo(
                     : 'none',
                   transition: 'filter 0.3s ease',
                 }}
-                aria-label={`${t('collect.totalProgress')} ${Math.round(overallPct)}% (${doneCount}/${totalCount})`}
+                aria-label={`${t('collect.totalProgress')} ${Math.round(displayedPct)}% (${displayedDone}/${totalCount})`}
               >
                 <CircularProgress
                   variant="determinate"
-                  value={overallPct}
+                  value={displayedPct}
                   size={132}
                   thickness={7}
                   sx={{
@@ -408,15 +388,15 @@ const BatchCollectionPanel: React.FC<BatchCollectionPanelProps> = React.memo(
                   alignItems: 'center', justifyContent: 'center',
                 }}>
                   <Typography variant="h5" sx={{ fontWeight: 700, lineHeight: 1 }}>
-                    {Math.round(overallPct)}%
+                    {Math.round(displayedPct)}%
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    {doneCount}/{totalCount}
+                    {displayedDone}/{totalCount}
                   </Typography>
                 </Box>
               </Box>
 
-              {/* 留白给飞行的绿环通过；不再画虚线/箭头 */}
+              {/* 留白给飞行的绿环通过；不画虚线/箭头 */}
               <Box sx={{ flex: 1, minWidth: 24 }} />
 
               <Box

@@ -285,13 +285,22 @@ const DeviceList: React.FC = () => {
     ): Promise<CollectOutcome> => {
       if (!skipPing) {
         // Ping 预检
-        setBatchStatus(prev => ({ ...prev, [deviceName]: { ...prev[deviceName], status: 'pinging' } }))
+        setBatchStatus(prev => ({
+          ...prev,
+          [deviceName]: {
+            ...prev[deviceName], status: 'pinging',
+            progress: 0, cmdDone: 0, step: '',
+          },
+        }))
         try {
           const pingResult = await collectorApi.ping(deviceName)
           if (!pingResult.reachable) {
             setBatchStatus(prev => ({
               ...prev,
-              [deviceName]: { status: 'failed', error: pingResult.detail },
+              [deviceName]: {
+                status: 'failed', error: pingResult.detail,
+                progress: 100, step: 'failed',
+              },
             }))
             return {
               position, name: deviceName, pingOk: false, authFailed: false,
@@ -301,7 +310,10 @@ const DeviceList: React.FC = () => {
         } catch {
           setBatchStatus(prev => ({
             ...prev,
-            [deviceName]: { status: 'failed', error: t('devices.pinging') },
+            [deviceName]: {
+              status: 'failed', error: t('devices.pinging'),
+              progress: 100, step: 'failed',
+            },
           }))
           return {
             position, name: deviceName, pingOk: false, authFailed: false,
@@ -311,37 +323,79 @@ const DeviceList: React.FC = () => {
       }
 
       // SSH 收集
-      setBatchStatus(prev => ({ ...prev, [deviceName]: { ...prev[deviceName], status: 'collecting' } }))
+      setBatchStatus(prev => ({
+        ...prev,
+        [deviceName]: {
+          ...prev[deviceName], status: 'collecting',
+          progress: 0, cmdDone: 0, step: '',
+        },
+      }))
       try {
         // 首轮前端已 Ping 成功 → 让后端跳过重复 Ping；
         // 第二轮前端跳过了 Ping（skipPing=true）→ 后端仍需 Ping 兜底。
-        const data = await collectorApi.collect(
+        // 使用流式收集：进度与结果共用一条连接，避免 6 并发挤掉进度轮询。
+        const data = await collectorApi.collectStream(
           deviceName, session.username, session.password,
           {
             ...(retryRound ? { retryRound: true, loginRetries: 5 } : {}),
             skipPing: !skipPing,
+            onProgress: (p) => {
+              setBatchStatus(prev => {
+                const cur = prev[deviceName]
+                if (!cur || cur.status === 'success' || cur.status === 'partial' || cur.status === 'failed') {
+                  return prev
+                }
+                return {
+                  ...prev,
+                  [deviceName]: {
+                    ...cur,
+                    status: 'collecting',
+                    progress: p.progress ?? 0,
+                    cmdDone: p.cmd_done ?? 0,
+                    totalCmds: p.total_cmds ?? 0,
+                    step: p.step || cur.step,
+                  },
+                }
+              })
+            },
           },
         )
         const collected = data.result as CollectResult
         const itemStatus = collected?.status === 'partial' ? 'partial' : 'success'
-        setBatchStatus(prev => ({
-          ...prev,
-          [deviceName]: {
-            status: itemStatus,
-            result: data.result,
-            error: itemStatus === 'partial' ? collected.db_error : undefined,
-          },
-        }))
+        setBatchStatus(prev => {
+          const cur = prev[deviceName]
+          return {
+            ...prev,
+            [deviceName]: {
+              status: itemStatus,
+              result: data.result as unknown as Record<string, unknown>,
+              error: itemStatus === 'partial' ? collected.db_error : undefined,
+              progress: 100,
+              cmdDone: cur?.totalCmds ?? cur?.cmdDone,
+              totalCmds: cur?.totalCmds,
+              step: 'complete',
+            },
+          }
+        })
         return { position, name: deviceName, pingOk: true, authFailed: false, status: itemStatus }
       } catch (error: unknown) {
         const errMsg = error instanceof Error ? error.message : t('common.collectFailed')
         const errorCode = (error as { code?: string }).code
         // 兼容旧后端：error_code 缺失时按中文文案兜底
         const authFailed = errorCode === 'auth_failed' || /认证失败|用户名或密码错误|authentication failed/i.test(errMsg)
-        setBatchStatus(prev => ({
-          ...prev,
-          [deviceName]: { status: 'failed', error: errMsg },
-        }))
+        setBatchStatus(prev => {
+          const cur = prev[deviceName]
+          return {
+            ...prev,
+            [deviceName]: {
+              status: 'failed', error: errMsg,
+              progress: 100,
+              cmdDone: cur?.totalCmds ?? cur?.cmdDone,
+              totalCmds: cur?.totalCmds,
+              step: 'failed',
+            },
+          }
+        })
         return {
           position, name: deviceName, pingOk: true, authFailed, status: 'failed',
           errorCode: errorCode || (authFailed ? 'auth_failed' : 'collect_failed'),
@@ -414,13 +468,18 @@ const DeviceList: React.FC = () => {
               retryFailed.push(name)
               setBatchStatus(prev => ({
                 ...prev,
-                [name]: { status: 'failed', error: t('collect.retryAuthFailed') },
+                [name]: {
+                  status: 'failed', error: t('collect.retryAuthFailed'),
+                  progress: 100, step: 'failed',
+                },
               }))
             }
             await retryNext()
           }
           const retryWorkers: Promise<void>[] = []
-          for (let i = 0; i < retryConcurrency(maxConcurrent, retryQueue.length); i++) {
+          // 注意：worker 一启动就会 shift 队列，循环条件不能用会缩小的 queue.length
+          const retryWorkerCount = retryConcurrency(maxConcurrent, retryQueue.length)
+          for (let i = 0; i < retryWorkerCount; i++) {
             retryWorkers.push(retryNext())
           }
           await Promise.all(retryWorkers)
@@ -638,13 +697,6 @@ const DeviceList: React.FC = () => {
           statuses={batchStatus}
           devices={devices}
           concurrency={batchConcurrency}
-          onDeviceProgress={(name, pct, cmdDone, totalCmds) => {
-            setBatchStatus(prev => {
-              const cur = prev[name]
-              if (!cur || cur.status === 'success' || cur.status === 'partial' || cur.status === 'failed') return prev
-              return { ...prev, [name]: { ...cur, progress: pct, cmdDone, totalCmds } }
-            })
-          }}
         />
 
       {/* 设备卡片网格 */}
