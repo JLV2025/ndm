@@ -4,6 +4,7 @@ import {
   decideInitialWave,
   hasThreeConsecutivePingFailures,
   normalizeConcurrency,
+  retryConcurrency,
   retryWorthyNames,
   shouldArmPingBreaker,
   type CollectOutcome,
@@ -62,6 +63,40 @@ describe('decideInitialWave', () => {
       outcome(2, 'c', true),
     ])).toBe('disk')
   })
+
+  it('waveSize=6：前 3 台失败、后 3 台成功 → 不熔断', () => {
+    expect(decideInitialWave([
+      outcome(0, 'a', false),
+      outcome(1, 'b', false),
+      outcome(2, 'c', false),
+      outcome(3, 'd', true),
+      outcome(4, 'e', true),
+      outcome(5, 'f', true),
+    ], 6)).toBeNull()
+  })
+
+  it('waveSize=6：6 台都 Ping 不通 → network', () => {
+    expect(decideInitialWave(
+      Array.from({ length: 6 }, (_, i) => outcome(i, String(i), false)),
+      6,
+    )).toBe('network')
+  })
+
+  it('waveSize=6：6 台都探测通但都登录失败 → auth', () => {
+    expect(decideInitialWave(
+      Array.from({ length: 6 }, (_, i) => outcome(i, String(i), true, true)),
+      6,
+    )).toBe('auth')
+  })
+
+  it('waveSize=6：不足 6 台不熔断', () => {
+    expect(decideInitialWave([
+      outcome(0, 'a', false),
+      outcome(1, 'b', false),
+      outcome(2, 'c', false),
+      outcome(3, 'd', false),
+    ], 6)).toBeNull()
+  })
 })
 
 describe('shouldArmPingBreaker', () => {
@@ -106,6 +141,20 @@ describe('hasThreeConsecutivePingFailures', () => {
       outcome(0, 'a', false),
       outcome(1, 'b', false),
     ])).toBe(false)
+  })
+})
+
+describe('retryConcurrency', () => {
+  it('重试轮并发不超过 4，即使主并发更高', () => {
+    expect(retryConcurrency(6, 10)).toBe(4)
+  })
+
+  it('主并发低于 4 时取主并发', () => {
+    expect(retryConcurrency(3, 10)).toBe(3)
+  })
+
+  it('队列不足时取队列长度', () => {
+    expect(retryConcurrency(6, 2)).toBe(2)
   })
 })
 

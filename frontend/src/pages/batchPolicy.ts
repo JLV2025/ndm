@@ -27,15 +27,20 @@ export function normalizeConcurrency(value: unknown, fallback = 3): number {
   return Math.max(1, Math.min(8, Math.trunc(n)))
 }
 
-/** 首轮 3 台（按队列顺序）的判定。 */
-export function decideInitialWave(results: CollectOutcome[]): InitialDecision {
-  if (results.length < 3) return null
-  const first3 = results.slice(0, 3)
+/** 首轮 waveSize 台（按队列顺序）的判定；默认 3 保持既有语义。 */
+export function decideInitialWave(results: CollectOutcome[], waveSize = 3): InitialDecision {
+  if (results.length < waveSize) return null
+  const wave = results.slice(0, waveSize)
   // 磁盘满时所有设备都会立刻返回 disk_full —— 优先停止整批
-  if (first3.some((r) => r.errorCode === 'disk_full')) return 'disk'
-  if (first3.every((r) => !r.pingOk)) return 'network'
-  if (first3.every((r) => r.pingOk && r.authFailed)) return 'auth'
+  if (wave.some((r) => r.errorCode === 'disk_full')) return 'disk'
+  if (wave.every((r) => !r.pingOk)) return 'network'
+  if (wave.every((r) => r.pingOk && r.authFailed)) return 'auth'
   return null
+}
+
+/** 第二轮重试并发：不超过主并发、4、队列长度；重试轮保护 AAA/TACACS。 */
+export function retryConcurrency(maxConcurrent: number, queueLength: number): number {
+  return Math.max(0, Math.min(maxConcurrent, 4, queueLength))
 }
 
 /** 队首前 3 台都 Ping 通 → 第一道熔断保险取消（返回 false）。 */

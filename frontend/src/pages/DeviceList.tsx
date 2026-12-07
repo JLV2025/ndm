@@ -28,6 +28,7 @@ import {
   decideInitialWave,
   hasThreeConsecutivePingFailures,
   normalizeConcurrency,
+  retryConcurrency,
   retryWorthyNames,
   shouldArmPingBreaker,
   type CollectOutcome,
@@ -323,14 +324,14 @@ const DeviceList: React.FC = () => {
     }
 
     try {
-      // 首轮：队列前 3 台同时执行，用于判断网络/密码问题
+      // 首轮：队列前 waveSize 台同时执行，用于判断网络/密码问题
       const waveSize = Math.min(maxConcurrent, deviceNames.length)
       const firstResults = await Promise.all(
         deviceNames.slice(0, waveSize).map((name, i) => worker(name, i)),
       )
       allResults.push(...firstResults)
 
-      const initialDecision = decideInitialWave(firstResults)
+      const initialDecision = decideInitialWave(firstResults, waveSize)
       if (initialDecision) {
         setBatchStopReason(initialDecision)
         return
@@ -339,7 +340,7 @@ const DeviceList: React.FC = () => {
       // 队首前 3 台都 Ping 通 → 第一道熔断保险取消；后续 Ping 失败只标记，不再熔断
       const pingBreakerArmed = shouldArmPingBreaker(firstResults)
 
-      // 后续设备：保持 3 并发；保险未取消时按队列位置累计 Ping 连续失败
+      // 后续设备：保持 maxConcurrent 并发；保险未取消时按队列位置累计 Ping 连续失败
       let nextPosition = waveSize
       let stopped = false
       const runNext = async (): Promise<void> => {
@@ -393,7 +394,7 @@ const DeviceList: React.FC = () => {
             await retryNext()
           }
           const retryWorkers: Promise<void>[] = []
-          for (let i = 0; i < Math.min(maxConcurrent, retryQueue.length); i++) {
+          for (let i = 0; i < retryConcurrency(maxConcurrent, retryQueue.length); i++) {
             retryWorkers.push(retryNext())
           }
           await Promise.all(retryWorkers)
