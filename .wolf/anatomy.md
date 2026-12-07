@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-07T07:40:01.175Z
-> Files: 134 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-07T07:55:45.300Z
+> Files: 135 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../temp/ndm-design-review/
 
@@ -55,6 +55,10 @@
 
 - `38-30-curried-treehouse.md` — 38 台设备批量采集提速（稳妥版：6 并发 + Aruba 小命令调优） (~2122 tok)
 - `visio-visio-visio-draw-io-visio-draw-io-snuggly-cosmos.md` — 网络拓扑图导出：用 .drawio 替换 Visio (~2473 tok)
+
+## C:/Users/jingl/.claude/plugins/
+
+- `installed_plugins.json.bak-20261029-132159` (~1624 tok)
 
 ## C:/Users/jingl/AppData/Local/Temp/ndm-startbat-test/
 
