@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-07T08:57:47.377Z
-> Files: 138 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-07T09:30:53.689Z
+> Files: 139 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../temp/ndm-design-review/
 
@@ -89,7 +89,7 @@
 
 - `__init__.py` — API 路由模块 (~101 tok)
 - `audit.py` — 配置审计 API 路由。 (~7685 tok)
-- `collector.py` — 配置收集 API 路由 (~2808 tok)
+- `collector.py` — 配置收集 API 路由 (~3485 tok)
 - `lifecycle.py` — 设备生命周期 API —— EoL 与保修期的登记、批量导入、刷新与概况。 (~1945 tok)
 - `logs.py` — 日志分析 API 路由 (~2678 tok)
 - `retention.py` — 数据清理 API —— 用户选保留周数、预览、确认后执行。 (~1649 tok)
@@ -125,6 +125,7 @@
 - `test_audit_api.py` — 审计 API 端点测试 —— 临时库直接调端点函数（HTTP 层之下）。 (~5132 tok)
 - `test_audit_briefing.py` — AI 专家简报测试 —— prompt 构建（纯函数）+ 调用链 + 数据装配。 (~4013 tok)
 - `test_collect_settings.py` — 采集并发配置端点测试。 (~786 tok)
+- `test_collect_stream.py` — 采集流式端点测试。 (~474 tok)
 - `test_collection_status.py` — 采集落库失败的状态映射测试。 (~438 tok)
 - `test_collector_service.py` — collector_service 型号/序列号/成员ID提取测试 — 重点：Aruba CX VSF 堆叠 (~3270 tok)
 - `test_compliance_engine.py` — 配置审计引擎测试 —— 解析、判定器、站点作用域、行号契约。 (~7268 tok)
@@ -200,7 +201,7 @@
 
 ## frontend/src/components/devices/
 
-- `BatchCollectionPanel.tsx` — 当前并发槽位数（1–8，页面下拉 3–6）；槽位随该值变化 (~4915 tok)
+- `BatchCollectionPanel.tsx` — 当前并发槽位数（1–8，页面下拉 3–6）；槽位随该值变化 (~4812 tok)
 - `CollectResultDialog.tsx` — CollectResultDialog — renders modal (~1171 tok)
 - `DeviceCardGrid.tsx` — DeviceCardGrid (~1878 tok)
 - `DeviceTable.tsx` — DeviceTable — renders table (~2760 tok)
@@ -228,7 +229,7 @@
 - `ComplianceStandard.tsx` — 档位 → 配色，与查看器审计模式保持一致（刻意不用红色系：这是建议强度不是违规等级） (~7913 tok)
 - `Dashboard.tsx` — 区间流量 Top10 —— 周锚定计数器差值算出的区间平均速率，不是瞬时速率 (~11956 tok)
 - `DeviceDetail.tsx` — DeviceDetail (~6893 tok)
-- `DeviceList.tsx` — 单个设备的完整收集流程（Ping → Collect）。position < 0 / skipPing 表示第二轮重试。 (~7751 tok)
+- `DeviceList.tsx` — 单个设备的完整收集流程（Ping → Collect）。position < 0 / skipPing 表示第二轮重试。 (~8160 tok)
 - `Lifecycle.tsx` — 生命周期页 —— 全部物理设备（堆叠成员逐台 + 单机）一行一台。 (~4946 tok)
 - `LLMSettings.tsx` — LLM 配置页：日志分析与专家简报共用，Provider 列表顺序即回退顺序 (~1911 tok)
 - `LogAnalyzer.tsx` — 严重级别 → 颜色 (数字→hex) (~6929 tok)
@@ -241,7 +242,7 @@
 
 ## frontend/src/services/
 
-- `api.ts` — 规则库概览（含已停用规则——标准页要能重新启用） (~4398 tok)
+- `api.ts` — 规则库概览（含已停用规则——标准页要能重新启用） (~5247 tok)
 - `auth.ts` — Exports sessionManager (~596 tok)
 
 ## frontend/src/shared/
@@ -263,9 +264,9 @@
 ## frontend/src/test/
 
 - `alertTypes.test.tsx` — 与 i18n/index.tsx 的 t(key, fallback) 行为一致 (~328 tok)
-- `batchCollectionFlow.test.tsx` — devices (~503 tok)
+- `batchCollectionFlow.test.tsx` — devices (~442 tok)
 - `batchPolicy.test.tsx` — outcome (~1739 tok)
-- `collectorApi.test.tsx` — okResponse (~746 tok)
+- `collectorApi.test.tsx` — okResponse (~1134 tok)
 - `configHistoryDialog.test.tsx` — Recharts 依赖浏览器尺寸测量；这里只验证可访问性结构 (~462 tok)
 - `dateFormat.test.tsx` (~170 tok)
 - `deviceTableConcurrency.test.tsx` — device (~445 tok)
@@ -280,7 +281,7 @@
 
 ## frontend/src/types/
 
-- `index.ts` — 离线物理设备档案（device_members 表） (~3859 tok)
+- `index.ts` — 离线物理设备档案（device_members 表） (~3928 tok)
 
 ## tests/
 

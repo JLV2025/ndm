@@ -28,6 +28,7 @@
 - [2026-11-25] 给**独立子组件**（如 `ZoomControls`）补 i18n 文案时，必须在该组件内 `const { t } = useI18n()`；主组件作用域里的 `t` 不可见，曾致 `ReferenceError: t is not defined` 并触发整页 ErrorBoundary。vite build 不查类型，改前端后跑 `npx tsc --noEmit`。
 - [2026-11-25] 前端装新依赖必须加 `--legacy-peer-deps`：vitest 3.1.1 的 `@vitest/mocker` 声明 peer `vite ^5/^6`，项目用 vite 7.2.7，直接 `npm install` 会 ERESOLVE（bug-153）。
 - [2026-11-25] 前端测试必须在 `frontend/` 目录跑 `npx vitest`；在仓库根跑会解析到另一个 vitest（v5.1.1）且不加载 `frontend/vitest.config.ts`，表现为 `localStorage is not defined` 或环境不对。
+- [2026-12-07] 并发 worker 启动循环不要用会缩小的 `queue.length` 作条件（`retryNext` 一启动就 `shift`，2 台只起 1 个 worker）；先算 `retryWorkerCount` 再循环。
 
 ### 数据与解析
 - 数据形态用程序统计判断，别看被截断的输出（栽过两次）；断言前先跑统计脚本。
@@ -106,9 +107,10 @@
 - [2026-12-02] PEKD1SWI01 批量收集策略（用户确认）：**第一轮完全照旧**（登录 1 次、last_read=5s/read_timeout=40s、空配置重连一次）；**仅第二轮重试轮**启用：登录失败 5 秒间隔最多 5 次、配置慢速 last_read=40s/read_timeout=90s、空配置不再二次登录（直接 empty_config）。登录 timeout 保持 120s——设备是 ~15s 明确拒绝，加长无用。
 - [2026-12-04] **拓扑导出用前端生成 `.drawio`**：直接用画布实时 `nodes/edges` 坐标、端口标签、VLAN chip 与配色，做到所见即所得；不内嵌 draw.io 编辑器，不新增后端端点。后端 `api/topology_visio.py` 与 `topologyApi.exportVisio` 已删除。
 - [2026-12-07] **彻底删除 claude-mem（用户要求）**：卸载插件后停止 MCP/worker 进程，删除 `~/.claude-mem`（275MB）、`~/.claude/plugins/cache/thedotmack`（785MB）、`~/.claude/plugins/marketplaces/thedotmack`（108MB）、`~/.claude/plugins/data/claude-mem-*`、`~/.claude/projects/C--Users-jingl--claude-mem-observer-sessions*`；移除 `thedotmack` 市场登记，并清理历史备份中的旧引用。同期检查 MCP：context7 / playwright / gitnexus 正常；github MCP 仍 401（`api.githubcopilot.com/mcp` 的 Authorization token 无效，显式 header 禁用 OAuth 回退）。
-- [2026-12-07] **38 台采集提速（稳妥版，用户选定）**：前端批量并发由硬编码 3 接入 `collection.max_parallel`（默认 6，钳制 1–8，`GET /api/collect/settings`）；前端已 Ping 后传 `skip_ping=True` 跳过后端重复 Ping；首轮熔断按 `waveSize` 泛化（网络/认证判定至少 3 台样本；后续连续失败扫描从首轮之后开始）、重试轮并发帽 4；Aruba AOS-CX 小命令 `last_read` 5→2s（配置命令保持 5/40/90）；新增命令级/单台耗时日志；`frontend/dist` 已重建入库。9 个提交 `c3c6b23..7e2ef2c`；后端 674、前端 68 测试通过；真机 R0/R1/R2 阶梯待跑；用户已确认 6 并发明显快于原 3 并发（2026-12-07），建议再跑 2–3 轮稳定后考虑 8。
+- [2026-12-07] **38 台采集提速（稳妥版，用户选定）**：前端批量并发由硬编码 3 接入 `collection.max_parallel`（默认 6，钳制 1–8，`GET /api/collect/settings`）；前端已 Ping 后传 `skip_ping=True` 跳过后端重复 Ping；首轮熔断按 `waveSize` 泛化（网络/认证判定至少 3 台样本；后续连续失败扫描从首轮之后开始）、重试轮并发帽 4；Aruba AOS-CX 小命令 `last_read` 5→2s（配置命令保持 5/40/90）；新增命令级/单台耗时日志；`frontend/dist` 已重建入库。真机首轮：38 台约 **10 分钟**（2 台失败进第二轮），比原 3 并发节省约 **20 分钟**；建议再跑 2–3 轮稳定后考虑 8。
 - [2026-12-07] **页面并发选择（方案 B，用户选定）**：设备清单页并发下拉 3/4/5/6（默认 6），选择后 `PUT /api/collect/settings` 持久化到 `settings.yaml`；`ruamel.yaml` 往返保留注释 + 原子替换；后端钳制 1–8，UI 只暴露 3–6；前端每批开始前再读一次配置，兼容外部修改。
-- [2026-12-07] **批量采集进度改为数据流布局（用户选定 D，已按反馈重做）**：设备清单页批量面板改为“大环总进度 + 当前并发槽位小环（1–8，页面 3–6）”；完成一台时绿环从槽位弹跳/滚入大环并在中心炸开（粒子+扩散环），大环发光；槽位有可见轨道（0% 也可见）、100px 宽显示完整设备名、每槽 120ms 错峰轮询；总进度沿用步骤加权 `overallPct`；`prefers-reduced-motion` 关闭动画；无后端改动。
+- [2026-12-07] **批量采集进度/动画（用户选定 D，持续打磨）**：批量采集改为每台设备一条 SSE 流（`POST /api/collect/{device}/stream`，进度+最终结果同连接），解决 6 并发时浏览器 6 连接被长 POST 占满、进度轮询被挤掉的问题；大环 + 槽位小环（1–8，页面 3–6），0% 也有可见轨道、100px 宽显示完整设备名；完成一台时绿环 1.6s 弹跳/滚入大环，彩色礼花（18 粒子 + 双层扩散环）炸开，大环在爆炸结束后才跳到新进度；`prefers-reduced-motion` 关闭动画。
+- [2026-12-07] **第二轮重试串行 bug**：`retryNext` 一启动就 `shift` 队列，原循环条件 `i < retryConcurrency(maxConcurrent, retryQueue.length)` 会随队列缩短而提前结束，2 台只启动 1 个 worker；改为循环前先算 `retryWorkerCount`。
 
 ## Key Learnings
 
@@ -162,7 +164,8 @@
 ### 前端与编排
 - 选择联动（bug-300）：凡按当前选中项加载的面板，必须让加载 effect 依赖它（或整块条件渲染）——查看器审计模式曾缺这条依赖，切设备后**静默显示旧设备的配置**（config/指纹/周次全旧）。修的约定：**面板永不显示别的设备的数据**（信封自带 device 字段做归属守卫，不一致就重跑）。
 - 批量收集进度用**步骤级加权** `sum(progress)/total`（React 18 批处理会让 N=2 卡死）；SSE 在 Vite 代理不可靠 → **800ms 轮询**；`setBatchStatus` 要 spread 保留字段；`_set_progress` 传当前 pct。
-- [2026-12-07] 批量进度数据流：`BatchCollectionPanel` 新增 `concurrency` prop；`SlotRing` 每 800ms 轮询 `/api/collect/progress/{name}` 并回报父级 `statuses`；总环用 `overallPct`；槽位按 `activeNames` 填充，空位显示 `待分配`；完成一台触发绿环弹跳/滚入总环 + 中心爆炸；槽位 100px 宽、0% 也有轨道、每槽 120ms 错峰轮询。
+- [2026-12-07] 批量进度：`BatchCollectionPanel` 新增 `concurrency` prop；每台设备用 `collectStream` 的 SSE 进度更新 `statuses`（不再单独轮询）；总环用步骤加权 `overallPct`，飞行/爆炸期间用 `displayedPct` 憋住、爆炸后跳到最新；槽位按 `activeNames` 填充，空位显示 `待分配`；完成触发绿环弹跳 + 彩色礼花。
+- [2026-12-07] 浏览器 per-origin HTTP/1.1 连接上限 6：6 条长 POST 会挤掉进度 GET；批量进度必须与收集共用连接（SSE 流）或把并发降到 5。
 - `for` 循环别用 `queue.length`（预计算）；`Promise.all` 必须有 `finally`。
 - Blob 下载延迟 1s revoke（先 appendChild）；CSV 三件套 = BOM + CRLF/RFC4180 + Blob 时机。
 - SPA 缓存：index.html no-cache + bundle 名比对提示；`/assets/` 404 **不回落** index.html。
