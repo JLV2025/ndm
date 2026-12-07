@@ -97,6 +97,26 @@ describe('decideInitialWave', () => {
       outcome(3, 'd', false),
     ], 6)).toBeNull()
   })
+
+  it('waveSize=2：2 台都 Ping 不通 → 样本不足，不熔断', () => {
+    expect(decideInitialWave([
+      outcome(0, 'a', false),
+      outcome(1, 'b', false),
+    ], 2)).toBeNull()
+  })
+
+  it('waveSize=2：2 台都登录失败 → 样本不足，不熔断', () => {
+    expect(decideInitialWave([
+      outcome(0, 'a', true, true),
+      outcome(1, 'b', true, true),
+    ], 2)).toBeNull()
+  })
+
+  it('waveSize=2：磁盘不足仍然优先熔断', () => {
+    const a = outcome(0, 'a', true)
+    a.errorCode = 'disk_full'
+    expect(decideInitialWave([a, outcome(1, 'b', true)], 2)).toBe('disk')
+  })
 })
 
 describe('shouldArmPingBreaker', () => {
@@ -141,6 +161,34 @@ describe('hasThreeConsecutivePingFailures', () => {
       outcome(0, 'a', false),
       outcome(1, 'b', false),
     ])).toBe(false)
+  })
+
+  it('startPosition 排除首轮失败：首轮 3 台失败、后续都成功 → false', () => {
+    expect(hasThreeConsecutivePingFailures([
+      outcome(0, 'a', false),
+      outcome(1, 'b', false),
+      outcome(2, 'c', false),
+      outcome(3, 'd', true),
+      outcome(4, 'e', true),
+      outcome(5, 'f', true),
+      outcome(6, 'g', true),
+      outcome(7, 'h', true),
+      outcome(8, 'i', true),
+    ], 6)).toBe(false)
+  })
+
+  it('startPosition 之后连续 3 台失败 → true', () => {
+    expect(hasThreeConsecutivePingFailures([
+      outcome(0, 'a', false),
+      outcome(1, 'b', false),
+      outcome(2, 'c', false),
+      outcome(3, 'd', true),
+      outcome(4, 'e', true),
+      outcome(5, 'f', true),
+      outcome(6, 'g', false),
+      outcome(7, 'h', false),
+      outcome(8, 'i', false),
+    ], 6)).toBe(true)
   })
 })
 

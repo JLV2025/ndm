@@ -2,8 +2,8 @@
  * 批量采集的熔断/重试判定（纯函数，便于单测）。
  *
  * 规则：
- * - 队列前 3 台同时 Ping + 登录；3 台都 Ping 不通 → 网络问题；
- *   3 台都 Ping 通但都登录失败 → 疑似密码过期。
+ * - 首轮 waveSize 台同时 Ping + 登录；网络/认证判定至少 3 台样本
+ *   （避免 max_parallel=1/2 时单台失败就误停整批）。
  * - 后续任意连续 3 个队列位置都 Ping 不通 → 网络问题。
  * - 登录失败设备在主批次结束后统一重试一轮。
  */
@@ -33,6 +33,8 @@ export function decideInitialWave(results: CollectOutcome[], waveSize = 3): Init
   const wave = results.slice(0, waveSize)
   // 磁盘满时所有设备都会立刻返回 disk_full —— 优先停止整批
   if (wave.some((r) => r.errorCode === 'disk_full')) return 'disk'
+  // 网络/认证判定至少 3 台样本；1–2 台全失败不足以证明是全局问题
+  if (wave.length < 3) return null
   if (wave.every((r) => !r.pingOk)) return 'network'
   if (wave.every((r) => r.pingOk && r.authFailed)) return 'auth'
   return null
@@ -43,14 +45,25 @@ export function retryConcurrency(maxConcurrent: number, queueLength: number): nu
   return Math.max(0, Math.min(maxConcurrent, 4, queueLength))
 }
 
-/** 队首前 3 台都 Ping 通 → 第一道熔断保险取消（返回 false）。 */
+/** 首轮 waveSize 台都 Ping 通 → 第一道熔断保险取消（返回 false）。 */
 export function shouldArmPingBreaker(firstResults: CollectOutcome[]): boolean {
   return !firstResults.every((r) => r.pingOk)
 }
 
-/** 任意连续 3 个队列位置都 Ping 不通 → 网络问题。 */
-export function hasThreeConsecutivePingFailures(results: CollectOutcome[]): boolean {
-  const byPosition = new Map(results.map((r) => [r.position, r.pingOk]))
+/**
+ * 任意连续 3 个队列位置都 Ping 不通 → 网络问题。
+ * ``startPosition`` 之前的结果不参与（首轮由 decideInitialWave 判定，
+ * 避免“首轮 3 台失败、后 3 台正常”在后续 worker 完成时被立刻误停）。
+ */
+export function hasThreeConsecutivePingFailures(
+  results: CollectOutcome[],
+  startPosition = 0,
+): boolean {
+  const byPosition = new Map(
+    results
+      .filter((r) => r.position >= startPosition)
+      .map((r) => [r.position, r.pingOk]),
+  )
   const positions = [...byPosition.keys()].sort((a, b) => a - b)
   for (let i = 0; i + 2 < positions.length; i++) {
     const start = positions[i]

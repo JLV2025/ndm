@@ -337,7 +337,7 @@ const DeviceList: React.FC = () => {
         return
       }
 
-      // 队首前 3 台都 Ping 通 → 第一道熔断保险取消；后续 Ping 失败只标记，不再熔断
+      // 首轮 waveSize 台都 Ping 通 → 第一道熔断保险取消；后续 Ping 失败只标记，不再熔断
       const pingBreakerArmed = shouldArmPingBreaker(firstResults)
 
       // 后续设备：保持 maxConcurrent 并发；保险未取消时按队列位置累计 Ping 连续失败
@@ -354,7 +354,7 @@ const DeviceList: React.FC = () => {
           setBatchStopReason('disk')
           return
         }
-        if (pingBreakerArmed && hasThreeConsecutivePingFailures(allResults)) {
+        if (pingBreakerArmed && hasThreeConsecutivePingFailures(allResults, waveSize)) {
           stopped = true
           setBatchStopReason('network')
           return
