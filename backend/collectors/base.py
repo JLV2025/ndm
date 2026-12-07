@@ -178,7 +178,7 @@ class DeviceConnection:
                 # 会话级关闭分页，后续所有命令无需重复发送
                 dt = self.actual_device_type
                 if dt == "aruba_aoscx":
-                    self.send_command("no page", read_timeout=20)
+                    self.send_command("no page", read_timeout=20, last_read=2.0)
                 elif dt.startswith("cisco"):
                     self.send_command("terminal length 0", read_timeout=20)
                 return True
@@ -307,7 +307,7 @@ class DeviceConnection:
         if dt == "aruba_aoscx":
             # 保留 show interface brief —— 它带 Native VLAN 与「模式」(access/trunk)，前端 3 处在用，
             # 而 show interface physical 没有这两列。brief 混入的 lag 逻辑口在解析器里过滤。
-            return self.send_command("show interface brief", read_timeout=20)
+            return self.send_command("show interface brief", read_timeout=20, last_read=2.0)
         return self.send_command("show interface status", read_timeout=20)
 
     def collect_interface_counters(self) -> str:
@@ -335,7 +335,8 @@ class DeviceConnection:
         return self.send_command("show interfaces description", read_timeout=20)
 
     def collect_show_version(self) -> str:
-        return self.send_command("show version", read_timeout=20)
+        # Aruba timing 模式用小静默阈值；Cisco 走提示符匹配，忽略 last_read
+        return self.send_command("show version", read_timeout=20, last_read=2.0)
 
     def collect_show_interface_utilization(self) -> str:
         """收集端口利用率
@@ -370,7 +371,7 @@ class DeviceConnection:
 
     def collect_lacp_aggregates(self) -> str:
         """收集 LACP 聚合组信息（Aruba CX）"""
-        return self.send_command("show lacp aggregates", read_timeout=30)
+        return self.send_command("show lacp aggregates", read_timeout=30, last_read=2.0)
 
     def collect_etherchannel_summary(self) -> str:
         """收集 EtherChannel 汇总信息（Cisco IOS）"""
@@ -378,7 +379,7 @@ class DeviceConnection:
 
     def collect_system_info(self) -> str:
         """收集系统信息（Aruba CX 用于获取序列号和型号）"""
-        return self.send_command("show system", read_timeout=20)
+        return self.send_command("show system", read_timeout=20, last_read=2.0)
 
     def collect_boot_history(self) -> str:
         """收集设备启动历史（Aruba CX 用于获取运行时间）
@@ -388,12 +389,12 @@ class DeviceConnection:
         """
         dt = self._device_type()
         if dt == "aruba_aoscx":
-            return self.send_command("show boot-history", read_timeout=20)
+            return self.send_command("show boot-history", read_timeout=20, last_read=2.0)
         return ""
 
     def collect_vsf_info(self) -> str:
         """收集 VSF 堆叠信息（Aruba CX VSF 成员序列号）"""
-        return self.send_command("show vsf detail", read_timeout=20)
+        return self.send_command("show vsf detail", read_timeout=20, last_read=2.0)
 
     def collect_switch_detail(self) -> str:
         """收集 Cisco 堆叠信息

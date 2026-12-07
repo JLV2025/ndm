@@ -283,3 +283,54 @@ def test_connect_records_login_seconds(monkeypatch):
     assert getattr(conn, "last_connect_seconds", None) is not None
     assert conn.last_connect_seconds >= 0
     assert getattr(conn, "command_count", 0) >= 1   # terminal length 0 也算一条
+
+
+class _FakeNetmikoAruba(_FakeNetmikoPrompt):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.timing_calls = []
+
+    def send_command_timing(self, command_string, read_timeout=None, last_read=None, **kwargs):
+        self.timing_calls.append((command_string, read_timeout, last_read))
+        return ""
+
+
+def test_aruba_fast_commands_use_short_last_read():
+    """Aruba 小输出命令的 last_read 从默认 5s 收紧到 2s。"""
+    conn = DeviceConnection({
+        "name": "SW1", "ip": "10.0.0.1", "type": "aruba_aoscx",
+        "platform": "aruba_aoscx", "port": 22, "timeout": 5,
+    })
+    conn.actual_device_type = "aruba_aoscx"
+    channel = _FakeTimingChannel()
+    conn.connection = channel
+
+    conn.collect_show_version()
+    conn.collect_system_info()
+    conn.collect_vsf_info()
+    conn.collect_boot_history()
+    conn.collect_lacp_aggregates()
+    conn.collect_interface_status()
+
+    assert channel.calls == [
+        ("show version", 20, 2.0),
+        ("show system", 20, 2.0),
+        ("show vsf detail", 20, 2.0),
+        ("show boot-history", 20, 2.0),
+        ("show lacp aggregates", 30, 2.0),
+        ("show interface brief", 20, 2.0),
+    ]
+
+
+def test_aruba_no_page_uses_short_last_read(monkeypatch):
+    """Aruba 登录后的 no page 也用 2s 静默阈值。"""
+    channel = _FakeNetmikoAruba()
+    monkeypatch.setattr(base_mod, "ConnectHandler", lambda **kwargs: channel)
+
+    conn = DeviceConnection({
+        "name": "SW1", "ip": "10.0.0.1", "type": "aruba_aoscx",
+        "platform": "aruba_aoscx", "port": 22, "timeout": 5,
+    })
+
+    assert conn.connect("user", "pw") is True
+    assert channel.timing_calls == [("no page", 20, 2.0)]
