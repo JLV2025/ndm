@@ -11,7 +11,6 @@ import threading
 import time
 from typing import Dict, List
 from datetime import datetime
-from concurrent.futures import ThreadPoolExecutor, as_completed
 
 def _get_device_connection():
     """延迟导入 DeviceConnection 以支持 mocking"""

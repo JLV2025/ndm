@@ -76,7 +76,7 @@ def _create_connection() -> sqlite3.Connection:
         raise RuntimeError("数据库未初始化，请先调用 init_db()")
     conn = sqlite3.connect(_db_path)
     conn.execute("PRAGMA journal_mode=WAL")
-    # 采集 3 并发时 WAL 只允许单写；等锁而不是立刻抛 database is locked
+    # 采集并发时 WAL 只允许单写；等锁而不是立刻抛 database is locked
     conn.execute("PRAGMA busy_timeout=30000")
     conn.execute("PRAGMA foreign_keys=ON")
     conn.row_factory = sqlite3.Row
