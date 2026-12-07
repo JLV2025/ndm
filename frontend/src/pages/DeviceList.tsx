@@ -278,9 +278,14 @@ const DeviceList: React.FC = () => {
       // SSH 收集
       setBatchStatus(prev => ({ ...prev, [deviceName]: { ...prev[deviceName], status: 'collecting' } }))
       try {
+        // 首轮前端已 Ping 成功 → 让后端跳过重复 Ping；
+        // 第二轮前端跳过了 Ping（skipPing=true）→ 后端仍需 Ping 兜底。
         const data = await collectorApi.collect(
           deviceName, session.username, session.password,
-          retryRound ? { retryRound: true, loginRetries: 5 } : undefined,
+          {
+            ...(retryRound ? { retryRound: true, loginRetries: 5 } : {}),
+            skipPing: !skipPing,
+          },
         )
         const collected = data.result as CollectResult
         const itemStatus = collected?.status === 'partial' ? 'partial' : 'success'

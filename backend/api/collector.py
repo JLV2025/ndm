@@ -128,6 +128,7 @@ async def collect_config(
     password: str = Form(...),
     retry_round: bool = Form(False),
     login_retries: int = Form(1),
+    skip_ping: bool = Form(False),
 ) -> Dict:
     """收集设备配置 — SSH 登录交换机获取 running-config 等数据
 
@@ -170,6 +171,7 @@ async def collect_config(
         result = await asyncio.to_thread(
             collect_device, device_obj, username, password, settings,
             retry_round=retry_round, login_retries=login_retries,
+            skip_ping=skip_ping,
         )
         logger.info(
             "[采集API] device=%s retry_round=%s wall=%.2fs status=%s",

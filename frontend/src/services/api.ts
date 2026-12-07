@@ -67,7 +67,7 @@ export const collectorApi = {
     deviceName: string,
     username: string,
     password: string,
-    options?: { retryRound?: boolean; loginRetries?: number },
+    options?: { retryRound?: boolean; loginRetries?: number; skipPing?: boolean },
   ) => {
     const formData = new FormData()
     formData.append('username', username)
@@ -75,6 +75,9 @@ export const collectorApi = {
     if (options?.retryRound) {
       formData.append('retry_round', 'true')
       formData.append('login_retries', String(options.loginRetries ?? 5))
+    }
+    if (options?.skipPing) {
+      formData.append('skip_ping', 'true')
     }
     const res = await fetch(apiUrl(`/collect/${deviceName}`), {
       method: 'POST',

@@ -719,6 +719,7 @@ def collect_device(
     settings: Dict,
     retry_round: bool = False,
     login_retries: int = 1,
+    skip_ping: bool = False,
 ) -> Dict:
     """Collect device configuration data
 
@@ -784,45 +785,47 @@ def collect_device(
             print(f"[收集进度] {label}: {cmd_done}/{total_cmds} ({pct:.0f}%)")
 
     # Step 1: Ping 可达性检测（含 TCP/22 回退）
+    # 前端批量采集已 Ping 成功时传 skip_ping=True，避免每台设备重复 Ping。
     _set_progress(device_name, "ping", progress=0, cmd_done=0, total_cmds=total_cmds)
-    import subprocess as _sp
-    import platform as _pf
-    import socket as _sock
-    sys_name = _pf.system().lower()
-    ping_cmd = ["ping", "-n", "1", "-w", "2000", device_ip] if sys_name == "windows" \
-        else ["ping", "-c", "1", "-W", "2", device_ip]
-    try:
-        ping_result = _sp.run(ping_cmd, capture_output=True, text=True, timeout=5)
-    except _sp.TimeoutExpired:
-        _set_progress(device_name, "failed", f"Ping 超时（{device_ip}）", cmd_done=0, total_cmds=total_cmds)
-        return {"name": device_name, "ip": device_ip, "status": "failed",
-                "error": f"Ping 超时（{device_ip}）", "error_code": "unreachable"}
-    except Exception as e:
-        _set_progress(device_name, "failed", f"Ping 异常: {e}", cmd_done=0, total_cmds=total_cmds)
-        return {"name": device_name, "ip": device_ip, "status": "failed",
-                "error": str(e), "error_code": "unreachable"}
-
-    if ping_result.returncode != 0:
-        # ICMP 被拦截时，尝试 TCP 22 端口回退
+    if not skip_ping:
+        import subprocess as _sp
+        import platform as _pf
+        import socket as _sock
+        sys_name = _pf.system().lower()
+        ping_cmd = ["ping", "-n", "1", "-w", "2000", device_ip] if sys_name == "windows" \
+            else ["ping", "-c", "1", "-W", "2", device_ip]
         try:
-            sock = _sock.socket(_sock.AF_INET, _sock.SOCK_STREAM)
-            sock.settimeout(3)
-            tcp_result = sock.connect_ex((device_ip, 22))
-            sock.close()
-            if tcp_result != 0:
+            ping_result = _sp.run(ping_cmd, capture_output=True, text=True, timeout=5)
+        except _sp.TimeoutExpired:
+            _set_progress(device_name, "failed", f"Ping 超时（{device_ip}）", cmd_done=0, total_cmds=total_cmds)
+            return {"name": device_name, "ip": device_ip, "status": "failed",
+                    "error": f"Ping 超时（{device_ip}）", "error_code": "unreachable"}
+        except Exception as e:
+            _set_progress(device_name, "failed", f"Ping 异常: {e}", cmd_done=0, total_cmds=total_cmds)
+            return {"name": device_name, "ip": device_ip, "status": "failed",
+                    "error": str(e), "error_code": "unreachable"}
+
+        if ping_result.returncode != 0:
+            # ICMP 被拦截时，尝试 TCP 22 端口回退
+            try:
+                sock = _sock.socket(_sock.AF_INET, _sock.SOCK_STREAM)
+                sock.settimeout(3)
+                tcp_result = sock.connect_ex((device_ip, 22))
+                sock.close()
+                if tcp_result != 0:
+                    _set_progress(device_name, "failed", f"设备不可达（Ping {device_ip} 失败）", cmd_done=0, total_cmds=total_cmds)
+                    return {
+                        "name": device_name, "ip": device_ip,
+                        "status": "failed", "error": f"设备不可达（Ping {device_ip} 失败）",
+                        "error_code": "unreachable",
+                    }
+            except (_sock.timeout, ConnectionRefusedError, OSError):
                 _set_progress(device_name, "failed", f"设备不可达（Ping {device_ip} 失败）", cmd_done=0, total_cmds=total_cmds)
                 return {
                     "name": device_name, "ip": device_ip,
                     "status": "failed", "error": f"设备不可达（Ping {device_ip} 失败）",
                     "error_code": "unreachable",
                 }
-        except (_sock.timeout, ConnectionRefusedError, OSError):
-            _set_progress(device_name, "failed", f"设备不可达（Ping {device_ip} 失败）", cmd_done=0, total_cmds=total_cmds)
-            return {
-                "name": device_name, "ip": device_ip,
-                "status": "failed", "error": f"设备不可达（Ping {device_ip} 失败）",
-                "error_code": "unreachable",
-            }
     _advance("ping")
 
     # 保持 ping 步骤的进度，不重置为 0

@@ -279,3 +279,43 @@ def test_retry_round_uses_slow_config_and_no_second_login(collect_env):
     assert FakeConn.created == 1
     assert FakeConn.configs[0]["login_retries"] == 5
     assert FakeConn.configs[0]["slow_config"] is True
+
+
+def test_skip_ping_true_skips_backend_ping(collect_env, monkeypatch):
+    """前端刚 Ping 成功时，后端不再重复 Ping。"""
+    calls = []
+
+    def fake_run(*args, **kwargs):
+        calls.append(args)
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    FakeConn.scripts = [(GOOD_ARUBA_CONFIG, "")]
+    FakeConn.created = 0
+    FakeConn.configs = []
+
+    res = cs.collect_device(
+        collect_env.device, "u", "p", collect_env.settings, skip_ping=True,
+    )
+
+    assert res["status"] == "success"
+    assert calls == []
+
+
+def test_default_collect_still_pings(collect_env, monkeypatch):
+    """默认行为不变：未传 skip_ping 时仍做后端 Ping 预检。"""
+    calls = []
+
+    def fake_run(*args, **kwargs):
+        calls.append(args)
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    FakeConn.scripts = [(GOOD_ARUBA_CONFIG, "")]
+    FakeConn.created = 0
+    FakeConn.configs = []
+
+    res = cs.collect_device(collect_env.device, "u", "p", collect_env.settings)
+
+    assert res["status"] == "success"
+    assert len(calls) == 1
