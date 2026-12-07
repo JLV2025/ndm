@@ -105,6 +105,8 @@
 
 - [2026-12-02] PEKD1SWI01 批量收集策略（用户确认）：**第一轮完全照旧**（登录 1 次、last_read=5s/read_timeout=40s、空配置重连一次）；**仅第二轮重试轮**启用：登录失败 5 秒间隔最多 5 次、配置慢速 last_read=40s/read_timeout=90s、空配置不再二次登录（直接 empty_config）。登录 timeout 保持 120s——设备是 ~15s 明确拒绝，加长无用。
 - [2026-12-04] **拓扑导出用前端生成 `.drawio`**：直接用画布实时 `nodes/edges` 坐标、端口标签、VLAN chip 与配色，做到所见即所得；不内嵌 draw.io 编辑器，不新增后端端点。后端 `api/topology_visio.py` 与 `topologyApi.exportVisio` 已删除。
+- [2026-12-07] **卸载 claude-mem 插件（用户要求）**：执行 `claude plugin uninstall claude-mem@thedotmack --keep-data`；残留 `~/.claude-mem` 与 `~/.claude/plugins/data/claude-mem-*` 暂保留，等用户确认是否彻底删除。同日检查 MCP：context7 / playwright / gitnexus 正常；github MCP 仍 401（`api.githubcopilot.com/mcp` 的 Authorization token 无效，显式 header 禁用 OAuth 回退）。
+- [2026-12-07] **38 台采集提速（稳妥版，用户选定）**：前端批量并发由硬编码 3 接入 `collection.max_parallel`（默认 6，钳制 1–8，`GET /api/collect/settings`）；前端已 Ping 后传 `skip_ping=True` 跳过后端重复 Ping；首轮熔断按 `waveSize` 泛化（网络/认证判定至少 3 台样本；后续连续失败扫描从首轮之后开始）、重试轮并发帽 4；Aruba AOS-CX 小命令 `last_read` 5→2s（配置命令保持 5/40/90）；新增命令级/单台耗时日志；`frontend/dist` 已重建入库。9 个提交 `c3c6b23..7e2ef2c`；后端 674、前端 68 测试通过；真机 R0/R1/R2 阶梯待跑。
 
 ## Key Learnings
 
@@ -140,6 +142,7 @@
 
 - **Aruba `send_command_timing` 的 `last_read=5s` 是空闲阈值**（2026-12-02，PEKD1SWI01）：设备回显命令后静默 >5s，Netmiko 就返回命令回显（32 字节 `PEKD1SWI01# show running-config
 `），`read_timeout=40` 形同虚设；晚到的输出残留在通道里，会被误判为 bug-302 的“会话失步”，并触发断线重连。慢设备上 running/startup-config 要单独放大 `last_read`（20-30s）与 `read_timeout`，不要全局调大（timing 模式每条命令都会等满）。
+- [2026-12-07] 提速后的采集参数与埋点：批量并发走 `collection.max_parallel`（1–8，默认 6）；`GET /api/collect/settings` 只返回该值；`collect_device(skip_ping=True)` 跳过重复 Ping；Aruba 小命令 `last_read=2s`，配置命令仍 5s/40s；日志格式 `[命令] device=... cmd=... mode=... 耗时=...s 输出=N字节`（不记录输出内容）。
 
 ### 审计与规则
 - 现网缺口（2026-09，36 台）：Cisco `user v3` 0/18、`MGMT_ACL` 0/18、明文团体字 4 台、HTTP 未关 ~11/18；Aruba syslog/ACL/cli-session 各 0/18、dhcpv4-snooping trust 2/18。

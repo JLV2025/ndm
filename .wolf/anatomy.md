@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-04T07:34:49.520Z
-> Files: 129 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-07T07:40:01.175Z
+> Files: 134 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../temp/ndm-design-review/
 
@@ -47,8 +47,13 @@
 ## .gitnexus/
 
 
+## .superpowers/sdd/38-30-curried-treehouse/
+
+- `progress.md` — SDD ledger — plan: C:\Users\jingl\.claude\plans\38-30-curried-treehouse.md (~526 tok)
+
 ## C:/Users/jingl/.claude/plans/
 
+- `38-30-curried-treehouse.md` — 38 台设备批量采集提速（稳妥版：6 并发 + Aruba 小命令调优） (~2122 tok)
 - `visio-visio-visio-draw-io-visio-draw-io-snuggly-cosmos.md` — 网络拓扑图导出：用 .drawio 替换 Visio (~2473 tok)
 
 ## C:/Users/jingl/AppData/Local/Temp/ndm-startbat-test/
@@ -80,14 +85,14 @@
 
 - `__init__.py` — API 路由模块 (~101 tok)
 - `audit.py` — 配置审计 API 路由。 (~7685 tok)
-- `collector.py` — 配置收集 API 路由 (~1953 tok)
+- `collector.py` — 配置收集 API 路由 (~2185 tok)
 - `lifecycle.py` — 设备生命周期 API —— EoL 与保修期的登记、批量导入、刷新与概况。 (~1945 tok)
 - `logs.py` — 日志分析 API 路由 (~2678 tok)
 - `retention.py` — 数据清理 API —— 用户选保留周数、预览、确认后执行。 (~1649 tok)
 
 ## backend/collectors/
 
-- `base.py` — DeviceConnection: connect, send_command, collect_config, collect_logs (~4816 tok)
+- `base.py` — DeviceConnection: connect, send_command, collect_config (~5197 tok)
 
 ## backend/models/
 
@@ -100,7 +105,7 @@
 
 - `audit_briefing.py` — AI 专家简报 —— 让 AI 把**确定性审计结论**讲成人话。 (~3869 tok)
 - `audit_scheduler.py` — 采集后自动审计（去抖）。 (~634 tok)
-- `collector_service.py` — 配置收集服务 (~24234 tok)
+- `collector_service.py` — 配置收集服务 (~24368 tok)
 - `eox_client.py` — Cisco EoX 客户端 —— 按型号批量查生命周期（停止销售 / 停止支持）。 (~1613 tok)
 - `lifecycle_status.py` — 生命周期三色判定 —— 唯一实现（spec 第十三节） (~645 tok)
 
@@ -115,10 +120,11 @@
 
 - `test_audit_api.py` — 审计 API 端点测试 —— 临时库直接调端点函数（HTTP 层之下）。 (~5132 tok)
 - `test_audit_briefing.py` — AI 专家简报测试 —— prompt 构建（纯函数）+ 调用链 + 数据装配。 (~4013 tok)
+- `test_collect_settings.py` — 采集并发配置端点测试。 (~430 tok)
 - `test_collection_status.py` — 采集落库失败的状态映射测试。 (~438 tok)
-- `test_collector_service.py` — collector_service 型号/序列号/成员ID提取测试 — 重点：Aruba CX VSF 堆叠 (~2958 tok)
+- `test_collector_service.py` — collector_service 型号/序列号/成员ID提取测试 — 重点：Aruba CX VSF 堆叠 (~3270 tok)
 - `test_compliance_engine.py` — 配置审计引擎测试 —— 解析、判定器、站点作用域、行号契约。 (~7268 tok)
-- `test_connection_error_code.py` — 连接失败分类测试。 (~1917 tok)
+- `test_connection_error_code.py` — 连接失败分类测试。 (~2922 tok)
 - `test_database_connection.py` — 数据库连接层 PRAGMA 配置测试。 (~124 tok)
 - `test_database_migration.py` — 数据库迁移测试（重点 v10 计数器列 / v11 生成树快照表） (~4863 tok)
 - `test_disk_guard.py` — 采集前磁盘防呆测试。 (~528 tok)
@@ -139,7 +145,8 @@
 
 ## config/
 
-- `settings.example.yaml` — NDM 全局配置模板 (~312 tok)
+- `settings.example.yaml` — NDM 全局配置模板 (~333 tok)
+- `settings.yaml` (~236 tok)
 
 ## config/audit/
 
@@ -211,12 +218,12 @@
 
 - `Alerts.tsx` — 字段中文标签映射 (~4676 tok)
 - `BatchExec.tsx` — 执行队列的一项 (~7116 tok)
-- `batchPolicy.ts` — 批量采集的熔断/重试判定（纯函数，便于单测）。 (~699 tok)
+- `batchPolicy.ts` — 批量采集的熔断/重试判定（纯函数，便于单测）。 (~930 tok)
 - `ComplianceAudit.tsx` — 与仪表盘一致的图表配色（深色主题） (~8816 tok)
 - `ComplianceStandard.tsx` — 档位 → 配色，与查看器审计模式保持一致（刻意不用红色系：这是建议强度不是违规等级） (~7913 tok)
 - `Dashboard.tsx` — 区间流量 Top10 —— 周锚定计数器差值算出的区间平均速率，不是瞬时速率 (~11956 tok)
 - `DeviceDetail.tsx` — DeviceDetail (~6893 tok)
-- `DeviceList.tsx` — 单个设备的完整收集流程（Ping → Collect）。position < 0 / skipPing 表示第二轮重试。 (~7258 tok)
+- `DeviceList.tsx` — 单个设备的完整收集流程（Ping → Collect）。position < 0 / skipPing 表示第二轮重试。 (~7399 tok)
 - `Lifecycle.tsx` — 生命周期页 —— 全部物理设备（堆叠成员逐台 + 单机）一行一台。 (~4946 tok)
 - `LLMSettings.tsx` — LLM 配置页：日志分析与专家简报共用，Provider 列表顺序即回退顺序 (~1911 tok)
 - `LogAnalyzer.tsx` — 严重级别 → 颜色 (数字→hex) (~6929 tok)
@@ -229,7 +236,7 @@
 
 ## frontend/src/services/
 
-- `api.ts` — 前端 API 封装（设备/采集/数据/拓扑/告警/报告/审计/生命周期等） (~4078 tok)
+- `api.ts` — 规则库概览（含已停用规则——标准页要能重新启用） (~4196 tok)
 - `auth.ts` — Exports sessionManager (~596 tok)
 
 ## frontend/src/shared/
@@ -251,7 +258,8 @@
 ## frontend/src/test/
 
 - `alertTypes.test.tsx` — 与 i18n/index.tsx 的 t(key, fallback) 行为一致 (~328 tok)
-- `batchPolicy.test.tsx` — outcome (~868 tok)
+- `batchPolicy.test.tsx` — outcome (~1739 tok)
+- `collectorApi.test.tsx` — okResponse (~447 tok)
 - `configHistoryDialog.test.tsx` — Recharts 依赖浏览器尺寸测量；这里只验证可访问性结构 (~462 tok)
 - `dateFormat.test.tsx` (~170 tok)
 - `drawioExport.test.tsx` — 解析生成的 XML，并返回全部 mxCell (~4609 tok)
