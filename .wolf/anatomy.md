@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-08T00:54:02.138Z
-> Files: 139 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-08T03:21:41.572Z
+> Files: 161 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../temp/ndm-design-review/
 
@@ -53,7 +53,7 @@
 
 ## C:/Users/jingl/.claude/plans/
 
-- `38-30-curried-treehouse.md` — 38 台设备批量采集提速（稳妥版：6 并发 + Aruba 小命令调优） (~2122 tok)
+- `38-30-curried-treehouse.md` — 单设备 AI 修复工作台（实施计划） (~2795 tok)
 - `visio-visio-visio-draw-io-visio-draw-io-snuggly-cosmos.md` — 网络拓扑图导出：用 .drawio 替换 Visio (~2473 tok)
 
 ## C:/Users/jingl/.claude/plugins/
@@ -74,7 +74,7 @@
 
 ## backend/
 
-- `main.py` — API: 3 endpoints (~1494 tok)
+- `main.py` — API: 3 endpoints (~1683 tok)
 - `requirements.txt` — Python dependencies (~75 tok)
 
 ## backend/analyzers/
@@ -83,6 +83,7 @@
 ## backend/analyzers/compliance/
 
 - `checks.py` — 内置判定器 —— 规则通过 `check` 名 + `params` 引用这里面的函数。 (~7360 tok)
+- `engine.py` — 配置审计 —— 判定引擎（对外入口）。 (~2705 tok)
 - `runner.py` — 全网审计执行器 —— API 端点与「采集后自动跑」共用同一实现。 (~1474 tok)
 
 ## backend/api/
@@ -93,10 +94,11 @@
 - `lifecycle.py` — 设备生命周期 API —— EoL 与保修期的登记、批量导入、刷新与概况。 (~1945 tok)
 - `logs.py` — 日志分析 API 路由 (~2678 tok)
 - `retention.py` — 数据清理 API —— 用户选保留周数、预览、确认后执行。 (~1649 tok)
+- `session.py` — 修复工作台会话 API —— 登录、实时配置、命令执行、心跳与关闭。 (~3421 tok)
 
 ## backend/collectors/
 
-- `base.py` — DeviceConnection: connect, send_command, collect_config (~5197 tok)
+- `base.py` — DeviceConnection: connect, send_command, collect_config (~5278 tok)
 
 ## backend/models/
 
@@ -109,9 +111,12 @@
 
 - `audit_briefing.py` — AI 专家简报 —— 让 AI 把**确定性审计结论**讲成人话。 (~3869 tok)
 - `audit_scheduler.py` — 采集后自动审计（去抖）。 (~634 tok)
+- `batch_exec.py` — 批量命令执行 —— 危险命令预检 + 单台执行器。 (~2266 tok)
 - `collector_service.py` — 配置收集服务 (~24368 tok)
+- `device_session.py` — 设备持久会话 —— 登录一次，保持一条 SSH 连接供修复工作台逐条执行命令。 (~6232 tok)
 - `eox_client.py` — Cisco EoX 客户端 —— 按型号批量查生命周期（停止销售 / 停止支持）。 (~1613 tok)
 - `lifecycle_status.py` — 生命周期三色判定 —— 唯一实现（spec 第十三节） (~645 tok)
+- `remediation_ai.py` — 本地模型修复建议 —— 按设备平台给出命令与简洁说明。 (~5251 tok)
 
 ## backend/storage/
 
@@ -124,14 +129,16 @@
 
 - `test_audit_api.py` — 审计 API 端点测试 —— 临时库直接调端点函数（HTTP 层之下）。 (~5132 tok)
 - `test_audit_briefing.py` — AI 专家简报测试 —— prompt 构建（纯函数）+ 调用链 + 数据装配。 (~4013 tok)
+- `test_batch_exec.py` — 批量命令执行测试 —— 黑名单三态 + 单台执行器（mock netmiko）。 (~3287 tok)
 - `test_collect_settings.py` — 采集并发配置端点测试。 (~802 tok)
 - `test_collect_stream.py` — 采集流式端点测试。 (~474 tok)
 - `test_collection_status.py` — 采集落库失败的状态映射测试。 (~438 tok)
 - `test_collector_service.py` — collector_service 型号/序列号/成员ID提取测试 — 重点：Aruba CX VSF 堆叠 (~3270 tok)
-- `test_compliance_engine.py` — 配置审计引擎测试 —— 解析、判定器、站点作用域、行号契约。 (~7268 tok)
-- `test_connection_error_code.py` — 连接失败分类测试。 (~2922 tok)
+- `test_compliance_engine.py` — 配置审计引擎测试 —— 解析、判定器、站点作用域、行号契约。 (~7420 tok)
+- `test_connection_error_code.py` — 连接失败分类测试。 (~3049 tok)
 - `test_database_connection.py` — 数据库连接层 PRAGMA 配置测试。 (~124 tok)
 - `test_database_migration.py` — 数据库迁移测试（重点 v10 计数器列 / v11 生成树快照表） (~4863 tok)
+- `test_device_session.py` — 设备会话服务测试 —— 持久 SSH 会话、TTL、串行锁与安全边界。 (~2503 tok)
 - `test_disk_guard.py` — 采集前磁盘防呆测试。 (~528 tok)
 - `test_eox_client.py` — Cisco EoX 客户端测试 —— mock HTTP（凭据到位前无法实盘验证，如实标注）。 (~1598 tok)
 - `test_lifecycle_api.py` — 生命周期 API 端点测试 —— 临时库直接调端点函数（HTTP 层之下）。 (~3915 tok)
@@ -140,19 +147,22 @@
 - `test_logging_setup.py` — 日志框架测试：关键错误必须写进可轮转的文件。 (~222 tok)
 - `test_logs_async.py` — 日志分析端点的异步行为测试。 (~763 tok)
 - `test_migration_v18.py` — v18/v19 迁移测试：设备身份模型（kind + 物理成员行）+ EoL「未发布」列 (~1364 tok)
+- `test_remediation_ai.py` — 本地模型修复建议服务测试 —— 片段、脱敏、本地过滤、JSON 校验与 fallback。 (~2670 tok)
 - `test_retention_api.py` — 数据清理 API 测试（临时库 + 临时 data_root，直接调端点函数）。 (~1250 tok)
 - `test_retention.py` — 按周保留测试（用户确认口径：日历周、取消月归档）。 (~3076 tok)
+- `test_session_api.py` — 修复工作台会话 API 测试（TestClient + 假 DeviceConnection）。 (~3025 tok)
 - `test_static_exposure.py` — 静态目录暴露回归测试。 (~344 tok)
 
 ## backend/utils/
 
 - `logging_setup.py` — 应用日志：把关键错误写到 ``data_root/logs/ndm.log``（可轮转）。 (~421 tok)
+- `platform_map.py` — 设备平台映射 —— 设备表 platform → 审计引擎平台名。 (~322 tok)
 - `settings_loader.py` — 配置加载器 (~677 tok)
 
 ## config/
 
-- `settings.example.yaml` — NDM 全局配置模板 (~333 tok)
-- `settings.yaml` (~236 tok)
+- `settings.example.yaml` — NDM 全局配置模板 (~473 tok)
+- `settings.yaml` (~278 tok)
 
 ## config/audit/
 
@@ -173,6 +183,7 @@
 
 ## docs/superpowers/specs/
 
+- `2026-12-08-multi-region-deployment-discussion.md` — 多管理员 / 多地区部署架构讨论（讨论记录） (~765 tok)
 
 ## frontend/
 
@@ -181,7 +192,7 @@
 
 ## frontend/src/
 
-- `App.tsx` — 侧栏分组展开态的 localStorage 键 (~4841 tok)
+- `App.tsx` — 侧栏分组展开态的 localStorage 键 (~4900 tok)
 - `main.tsx` — 字体自托管（打包进 dist，无需外网） (~3007 tok)
 
 ## frontend/src/components/
@@ -215,10 +226,18 @@
 - `PortTopologyCanvas.tsx` — 解析设备命名规范：PVGD1SWI02 → { site: "PVG", room: "D1", typeCode: "SWI", num: 2 } (~14520 tok)
 - `StpTopologyCanvas.tsx` — 边的运行时数据（buildLayout 注入；finalEdges 里刷新高亮/明细态） (~7123 tok)
 
+## frontend/src/components/workbench/
+
+- `CommandConsole.tsx` — 中间命令控制台：预检 → 执行（配置模式二次确认）→ 输出日志。 (~2519 tok)
+- `FindingPanel.tsx` — 高级功能（AI 建议）由父组件注入，避免面板耦合请求逻辑 (~1596 tok)
+- `LiveConfigPanel.tsx` — 左侧实时配置：行号、搜索、finding 标红、点击定位。 (~1446 tok)
+- `RemediationCard.tsx` — 单条 finding 的 AI 建议：按平台给出命令 + 简洁说明；只填入，不执行。 (~2350 tok)
+- `SessionBar.tsx` — 顶部会话栏：设备选择 + 登录表单；登录后显示会话状态与 TTL。 (~1250 tok)
+
 ## frontend/src/i18n/
 
-- `en.ts` — Declares en (~11745 tok)
-- `zh.ts` — Declares zh (~8711 tok)
+- `en.ts` — Declares en (~13187 tok)
+- `zh.ts` — Declares zh (~9798 tok)
 
 ## frontend/src/pages/
 
@@ -238,16 +257,20 @@
 - `PortTopology.tsx` — fadeIn (~2167 tok)
 - `Reports.tsx` — 两张表的默认排序：型号字母序 / 吞吐降序 (~4462 tok)
 - `Retention.tsx` — GB — renders table, modal (~3494 tok)
-- `Viewer.tsx` — 语义颜色常量 — 对应 MUI OLED Dark 主题 (~12994 tok)
+- `Viewer.tsx` — 语义颜色常量 — 对应 MUI OLED Dark 主题 (~12706 tok)
+- `Workbench.tsx` — 单设备 AI 修复工作台：登录 → 实时配置 → 审计发现 → 命令控制台。 (~3004 tok)
+- `workbenchPolicy.ts` — 修复工作台纯函数（便于 vitest 单测）。 (~423 tok)
 
 ## frontend/src/services/
 
-- `api.ts` — 规则库概览（含已停用规则——标准页要能重新启用） (~5247 tok)
+- `api.ts` — 规则库概览（含已停用规则——标准页要能重新启用） (~5788 tok)
 - `auth.ts` — Exports sessionManager (~596 tok)
 
 ## frontend/src/shared/
 
 - `alertTypes.ts` — 后端告警类型 → 前端筛选/展示的唯一清单（新增类型时只改这里 + i18n） (~170 tok)
+- `apiError.ts` — axios 错误 → 可读信息（detail 可能是字符串、数组或对象；工作台错误带 error_code）。 (~435 tok)
+- `auditFindings.ts` — 审计发现 → 配色与行号索引（Viewer 与修复工作台共用）。 (~473 tok)
 - `constants.ts` — 全局共享常量 — 设备颜色、图例、端点前缀 (~1816 tok)
 - `dateFormat.ts` — 公司统一美式日期：MM/DD/YYYY（时间 HH:mm:ss） (~409 tok)
 - `tableDensity.ts` — 常规数据表：数据行最小高度 43px（1920×1200 @100% 基准） (~105 tok)
@@ -278,10 +301,12 @@
 - `usDate.test.tsx` (~284 tok)
 - `usDateField.test.tsx` — onChange (~374 tok)
 - `viewportNotice.test.tsx` — setWidth (~402 tok)
+- `workbenchFlow.test.tsx` — SESSION (~2434 tok)
+- `workbenchPolicy.test.tsx` — command (~929 tok)
 
 ## frontend/src/types/
 
-- `index.ts` — 离线物理设备档案（device_members 表） (~3928 tok)
+- `index.ts` — 离线物理设备档案（device_members 表） (~4866 tok)
 
 ## tests/
 

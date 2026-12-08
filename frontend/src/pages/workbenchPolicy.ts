@@ -1,6 +1,16 @@
 /** 修复工作台纯函数（便于 vitest 单测）。 */
 import type { WorkbenchSuggestedCommand } from '../types'
 
+/** 审计引擎平台 → 展示标签（与后端 PLATFORM_LABEL 保持一致）。 */
+export const PLATFORM_LABELS: Record<string, string> = {
+  cx: 'Aruba AOS-CX',
+  cisco: 'Cisco IOS / IOS-XE',
+  unknown: '未知平台',
+}
+
+export const platformLabel = (platform?: string): string =>
+  PLATFORM_LABELS[platform || ''] || platform || PLATFORM_LABELS.unknown
+
 /** 秒 → mm:ss（不足 1 小时）或 h:mm:ss。 */
 export function formatRemaining(seconds: number): string {
   const total = Math.max(0, Math.floor(seconds || 0))

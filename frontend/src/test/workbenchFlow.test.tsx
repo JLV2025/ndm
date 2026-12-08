@@ -4,7 +4,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { I18nProvider } from '../i18n'
 import SessionBar from '../components/workbench/SessionBar'
 import CommandConsole from '../components/workbench/CommandConsole'
-import type { WorkbenchSession } from '../types'
+import RemediationCard from '../components/workbench/RemediationCard'
+import type { WorkbenchSession, WorkbenchSuggestion } from '../types'
 
 vi.mock('../services/api', () => ({
   deviceApi: { list: vi.fn(() => Promise.resolve({ data: [] })) },
@@ -152,5 +153,55 @@ describe('CommandConsole', () => {
         onConfigChanged={() => {}} onSessionDead={() => {}} />)
     await waitFor(() => expect(workbenchApi.check).toHaveBeenCalledWith('show clock', 'show'))
     expect(workbenchApi.execute).not.toHaveBeenCalled()
+  })
+})
+
+const SUGGESTION: WorkbenchSuggestion = {
+  source: 'ai', provider: 'Strata(test)', platform: 'cisco', summary: '配置 NTP 服务器',
+  evidence_lines: [13], confidence: 'high', caveats: [],
+  suggested_commands: [
+    {
+      command: 'ntp server 1.1.1.1', explanation: '指定 NTP 服务器', risk: 'low',
+      mode: 'config', check: { blocked: false, warnings: [], blocked_reason: '' },
+    },
+    {
+      command: 'reload', explanation: '重启设备', risk: 'high',
+      mode: 'config', check: { blocked: true, warnings: [], blocked_reason: '重启设备' },
+    },
+  ],
+}
+
+describe('RemediationCard', () => {
+  it('展示平台、命令与简洁说明，填入只回调不执行', () => {
+    const onFill = vi.fn()
+    renderWithI18n(
+      <RemediationCard state={{ suggestion: SUGGESTION }}
+        platform="cisco" onAnalyze={() => {}} onFill={onFill} onLocate={() => {}} />)
+    expect(screen.getAllByText('Cisco IOS / IOS-XE').length).toBe(2)   // 每条命令都带平台徽标
+    expect(screen.getByText('指定 NTP 服务器')).toBeInTheDocument()
+    expect(screen.getByText('ntp server 1.1.1.1')).toBeInTheDocument()
+    const fills = screen.getAllByRole('button', { name: '填入配置' })
+    expect(fills[1]).toBeDisabled()                 // reload 被拦截
+    fireEvent.click(fills[0])
+    expect(onFill).toHaveBeenCalledWith('ntp server 1.1.1.1', 'config')
+    expect(workbenchApi.execute).not.toHaveBeenCalled()
+  })
+
+  it('规则 fallback 明确标注未调用 AI', () => {
+    renderWithI18n(
+      <RemediationCard
+        state={{ fallback: { ...SUGGESTION, source: 'rule', summary: '规则模板' } }}
+        onAnalyze={() => {}} onFill={() => {}} onLocate={() => {}} />)
+    expect(screen.getByText('以下为规则模板（未调用 AI）')).toBeInTheDocument()
+    expect(screen.getByText('规则模板')).toBeInTheDocument()
+  })
+
+  it('未分析时提供 AI 分析入口', () => {
+    const onAnalyze = vi.fn()
+    renderWithI18n(
+      <RemediationCard onAnalyze={onAnalyze}
+        onFill={() => {}} onLocate={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'AI 分析' }))
+    expect(onAnalyze).toHaveBeenCalled()
   })
 })

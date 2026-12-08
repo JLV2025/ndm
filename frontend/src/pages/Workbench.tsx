@@ -7,14 +7,17 @@ import { useNavigate } from 'react-router-dom'
 import { deviceApi, workbenchApi } from '../services/api'
 import { sessionManager } from '../services/auth'
 import type {
-  Device, WorkbenchConfigResponse, WorkbenchSession,
+  Device, WorkbenchConfigResponse, WorkbenchFinding, WorkbenchSession,
+  WorkbenchSuggestion,
 } from '../types'
 import { useI18n } from '../i18n'
 import SessionBar from '../components/workbench/SessionBar'
 import LiveConfigPanel from '../components/workbench/LiveConfigPanel'
-import CommandConsole from '../components/workbench/CommandConsole'
+import CommandConsole, { type FillRequest } from '../components/workbench/CommandConsole'
 import FindingPanel from '../components/workbench/FindingPanel'
+import RemediationCard, { type AiState } from '../components/workbench/RemediationCard'
 import { parseApiError } from '../shared/apiError'
+import { isExempted } from '../shared/auditFindings'
 
 /** 单设备 AI 修复工作台：登录 → 实时配置 → 审计发现 → 命令控制台。 */
 const Workbench: React.FC = () => {
@@ -35,6 +38,9 @@ const Workbench: React.FC = () => {
 
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const [focusLine, setFocusLine] = useState<number | null>(null)
+  const [fillRequest, setFillRequest] = useState<FillRequest | null>(null)
+  const fillId = useRef(0)
+  const [aiStates, setAiStates] = useState<Record<string, AiState>>({})
 
   const [closeOpen, setCloseOpen] = useState(false)
   const [snack, setSnack] = useState('')
@@ -83,6 +89,7 @@ const Workbench: React.FC = () => {
       setConfigData(data)
       setSession(data.session)
       setMetaStamp(Date.now())
+      setAiStates({})          // 配置/规则指纹已变，旧建议不再可信
       setSelectedKey((prev) => (
         prev && data.findings.some((f) => f.key === prev) ? prev : null))
     } catch (e) {
@@ -140,6 +147,35 @@ const Workbench: React.FC = () => {
 
   const findings = useMemo(() => configData?.findings || [], [configData])
 
+  const analyzeFinding = useCallback(async (finding: WorkbenchFinding) => {
+    if (!session || !configData) return
+    const key = finding.key
+    setAiStates((prev) => ({ ...prev, [key]: { loading: true } }))
+    try {
+      const suggestion = await workbenchApi.remediation(session.session_id, {
+        finding_key: key,
+        config_hash: configData.config_hash,
+        ruleset_hash: configData.ruleset_hash,
+        exceptions_hash: configData.exceptions_hash,
+      })
+      setAiStates((prev) => ({ ...prev, [key]: { suggestion } }))
+    } catch (e) {
+      const info = parseApiError(e)
+      setAiStates((prev) => ({
+        ...prev,
+        [key]: {
+          error: info.message,
+          errorCode: info.code,
+          fallback: (info.fallback as WorkbenchSuggestion | undefined),
+        },
+      }))
+      if (info.code === 'config_changed') {
+        setSnack(info.message)
+        void refreshConfig()
+      }
+    }
+  }, [session, configData, refreshConfig])
+
   return (
     <Box sx={{ p: 2 }}>
       <Box sx={{ mb: 1 }}>
@@ -182,7 +218,7 @@ const Workbench: React.FC = () => {
             <CommandConsole
               sessionId={session?.session_id || null}
               privileged={Boolean(session?.privileged)}
-              fillRequest={null}
+              fillRequest={fillRequest}
               onConfigChanged={() => void refreshConfig()}
               onSessionDead={handleSessionDead}
             />
@@ -193,6 +229,25 @@ const Workbench: React.FC = () => {
               selectedKey={selectedKey}
               onSelect={setSelectedKey}
               onLocate={handleLocate}
+              renderExtra={(finding) => {
+                const exempt = isExempted(finding)
+                return (
+                  <RemediationCard
+                    state={aiStates[finding.key]}
+                    disabled={exempt || Boolean(configData?.analysis_error)}
+                    disabledReason={exempt
+                      ? t('workbench.aiBlocked')
+                      : configData?.analysis_error || ''}
+                    platform={configData?.engine_platform
+                      || String(configData?.device_info?.platform || '')}
+                    onAnalyze={() => void analyzeFinding(finding)}
+                    onFill={(text, mode) => setFillRequest({
+                      id: ++fillId.current, text, mode,
+                    })}
+                    onLocate={handleLocate}
+                  />
+                )
+              }}
             />
           </Grid>
         </Grid>
