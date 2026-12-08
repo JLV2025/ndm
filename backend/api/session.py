@@ -16,7 +16,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, SecretStr
 
 from analyzers.compliance import engine, loader, source
-from services import device_session
+from services import device_session, remediation_ai
 from services.batch_exec import check_commands, split_commands
 from services.device_session import WorkbenchError
 from storage.database import get_connection as _get_db
@@ -77,6 +77,13 @@ class ExecuteBody(BaseModel):
     text: str
     mode: str = "show"
     save: bool = False
+
+
+class RemediationBody(BaseModel):
+    finding_key: str
+    config_hash: str = ""
+    ruleset_hash: str = ""
+    exceptions_hash: str = ""
 
 
 # ---------------------------------------------------------------- 登录 / 会话
@@ -263,3 +270,72 @@ async def execute(body: ExecuteBody,
     else:
         res["session"] = None
     return res
+
+
+# ---------------------------------------------------------------- 修复建议
+
+@router.post("/api/session/remediation")
+async def remediation(body: RemediationBody,
+                      x_session_id: str | None = Header(default=None,
+                                                        alias="X-Session-Id")):
+    """按实时 finding + 证据片段生成平台相关命令（仅本地模型，绝不执行）。"""
+    sid = _sid(x_session_id)
+    rec = device_session.get_session(sid)
+    cached = device_session.get_cached_analysis(sid)
+    if not cached:
+        raise device_session.AnalysisRequired("请先刷新实时配置并完成审计分析")
+    if body.config_hash and body.config_hash != cached.get("config_hash"):
+        raise device_session.ConfigChanged("实时配置已变化，请刷新配置后重试")
+    if body.ruleset_hash and body.ruleset_hash != cached.get("ruleset_hash"):
+        raise device_session.RulesetChanged("审计规则库已变化，请刷新配置后重试")
+    if body.exceptions_hash and body.exceptions_hash != cached.get("exceptions_hash"):
+        raise device_session.ExceptionsChanged("例外登记已变化，请刷新配置后重试")
+
+    finding = next(
+        (f for f in (cached.get("findings") or [])
+         if f.get("key") == body.finding_key), None)
+    if finding is None:
+        raise device_session.InvalidFinding("未找到该审计发现，请刷新配置")
+    if (finding.get("exempt") or {}).get("status") in ("active", "expiring"):
+        raise device_session.FindingExempt("该发现已批准例外，无需生成修复建议")
+
+    device_info = cached.get("device_info") or {}
+    platform = device_info.get("platform") or map_device_platform(
+        rec.device_platform, rec.device_type)
+    device_session.touch(sid)
+
+    try:
+        suggestion = await asyncio.to_thread(
+            functools.partial(
+                remediation_ai.generate_suggestion,
+                device_name=rec.device_name,
+                platform=platform,
+                finding=finding,
+                config_text=cached.get("config_text") or "",
+                role=device_info.get("role", ""),
+            )
+        )
+    except remediation_ai.RemediationError as e:
+        # 本地模型不可用/坏 JSON：带规则模板兜底返回，前端明确标注 source=rule
+        return JSONResponse(
+            status_code=e.status_code,
+            content={
+                "detail": e.message,
+                "error_code": e.error_code,
+                "raw_excerpt": getattr(e, "raw_excerpt", ""),
+                "fallback": remediation_ai.rule_fallback(finding),
+            },
+        )
+
+    suggestion.update({
+        "config_hash": cached.get("config_hash", ""),
+        "ruleset_hash": cached.get("ruleset_hash", ""),
+        "exceptions_hash": cached.get("exceptions_hash", ""),
+        "finding_key": body.finding_key,
+        "finding": finding,
+    })
+    try:
+        suggestion["session"] = device_session.session_meta(sid)
+    except WorkbenchError:
+        suggestion["session"] = None
+    return suggestion

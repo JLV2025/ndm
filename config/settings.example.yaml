@@ -31,14 +31,25 @@ retention:
   # 采集前磁盘防呆：剩余空间低于 max(min_free_gb, min_free_percent%) 时拒绝采集
   min_free_gb: 5
   min_free_percent: 10
+workbench:
+  ai:
+    # 修复工作台的 AI 建议总开关；开启后也只调用本地模型（配置片段不外发）
+    enabled: true
 llm:
   timeout: 30
   providers:
+  # 修复工作台只使用「本地」provider：回环/私网 IP，或显式 local: true 的域名。
+  # 公网 IP 即使写了 local: true 也会被拒绝；本地不可用时直接报错，不回退云端。
+  - name: 本地模型
+    base_url: http://127.0.0.1:8080/v1
+    api_key: local  # 本地端点通常无鉴权，填占位值即可
+    model: qwen4-35b-a3b-ud-q4_k_xl
+    local: true
   - name: DeepSeek
     base_url: https://api.deepseek.com/v1
-    api_key: ""  # 通过环境变量 LLM_API_KEY_1 设置
+    api_key: ""  # 通过环境变量 LLM_API_KEY_2 设置
     model: deepseek-chat
   - name: Qwen
     base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
-    api_key: ""  # 通过环境变量 LLM_API_KEY_2 设置
+    api_key: ""  # 通过环境变量 LLM_API_KEY_3 设置
     model: qwen-turbo

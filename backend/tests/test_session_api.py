@@ -179,3 +179,116 @@ def test_心跳与幂等关闭():
     second = client.post("/api/session/close", headers={"X-Session-Id": sid}).json()
     assert first["closed"] is True and first["already_closed"] is False
     assert second["closed"] is False and second["already_closed"] is True
+
+
+# ---------------------------------------------------------------- 修复建议
+
+def _prepare_config(client, monkeypatch, finding=None):
+    """登录并刷新配置，返回 (sid, config 响应)。"""
+    FakeConn.outputs = {"show running-config": "hostname SW1\n" + "x" * 1200}
+    finding = finding or {
+        "rule_id": "r1", "lines": [1], "title": "t",
+        "current": "", "fix": "ntp server 1.1.1.1", "why": "",
+    }
+    monkeypatch.setattr(session_api, "_analyze_live", lambda rec, config: {
+        "findings": [finding],
+        "counts": {}, "port_roles": {}, "exempt_count": 0,
+        "device_info": {"platform": "cisco", "role": "access"},
+        "engine_platform": "cisco",
+        "ruleset_hash": "rs", "exceptions_hash": "ex",
+        "aux_from": "last_collection", "aux_warnings": [],
+        "stored_audit": None,
+    })
+    sid = _login(client)
+    res = client.get("/api/session/config", headers={"X-Session-Id": sid})
+    assert res.status_code == 200
+    return sid, res.json()
+
+
+def _remediation_body(cfg, **overrides):
+    body = {"finding_key": "r1#0", "config_hash": cfg["config_hash"],
+            "ruleset_hash": cfg["ruleset_hash"],
+            "exceptions_hash": cfg["exceptions_hash"]}
+    body.update(overrides)
+    return body
+
+
+def _fake_suggestion(**kwargs):
+    assert kwargs["device_name"] == "SW1"
+    assert kwargs["platform"] == "cisco"
+    return {
+        "source": "ai", "provider": "Strata(test)", "device": "SW1",
+        "platform": "cisco", "finding_rule_id": "r1",
+        "summary": "配置 NTP", "evidence_lines": [1],
+        "suggested_commands": [{
+            "command": "ntp server 1.1.1.1", "explanation": "指定 NTP 服务器",
+            "risk": "low", "mode": "config",
+            "check": {"blocked": False, "warnings": [], "blocked_reason": ""},
+        }],
+        "confidence": "high", "caveats": [],
+        "snippet": {"text": "L1: hostname SW1", "lines": [1],
+                    "truncated": False, "chars": 18},
+        "generated_at": "x", "duration_ms": 10,
+    }
+
+
+def test_修复建议_成功(monkeypatch):
+    client = _client()
+    sid, cfg = _prepare_config(client, monkeypatch)
+    monkeypatch.setattr(session_api.remediation_ai, "generate_suggestion",
+                        _fake_suggestion)
+    res = client.post("/api/session/remediation", headers={"X-Session-Id": sid},
+                      json=_remediation_body(cfg))
+    assert res.status_code == 200
+    body = res.json()
+    assert body["finding_key"] == "r1#0"
+    assert body["finding"]["rule_id"] == "r1"
+    assert body["suggested_commands"][0]["explanation"] == "指定 NTP 服务器"
+    assert body["config_hash"] == cfg["config_hash"]
+
+
+def test_修复建议_未分析返回409():
+    client = _client()
+    sid = _login(client)
+    res = client.post("/api/session/remediation", headers={"X-Session-Id": sid},
+                      json={"finding_key": "r1#0"})
+    assert res.status_code == 409
+    assert res.json()["error_code"] == "analysis_required"
+
+
+def test_修复建议_配置变化返回409(monkeypatch):
+    client = _client()
+    sid, cfg = _prepare_config(client, monkeypatch)
+    res = client.post("/api/session/remediation", headers={"X-Session-Id": sid},
+                      json=_remediation_body(cfg, config_hash="stale"))
+    assert res.status_code == 409
+    assert res.json()["error_code"] == "config_changed"
+
+
+def test_修复建议_本地不可用返回规则fallback(monkeypatch):
+    client = _client()
+    sid, cfg = _prepare_config(client, monkeypatch)
+
+    def unavailable(**kwargs):
+        raise session_api.remediation_ai.LocalLLMUnavailable("没有本地 provider")
+
+    monkeypatch.setattr(session_api.remediation_ai, "generate_suggestion", unavailable)
+    res = client.post("/api/session/remediation", headers={"X-Session-Id": sid},
+                      json=_remediation_body(cfg))
+    assert res.status_code == 503
+    body = res.json()
+    assert body["error_code"] == "local_llm_unavailable"
+    assert body["fallback"]["source"] == "rule"
+    assert body["fallback"]["suggested_commands"][0]["command"] == "ntp server 1.1.1.1"
+
+
+def test_修复建议_例外发现被拒绝(monkeypatch):
+    client = _client()
+    sid, cfg = _prepare_config(client, monkeypatch, finding={
+        "rule_id": "r1", "lines": [1], "title": "t", "fix": "",
+        "exempt": {"status": "active"},
+    })
+    res = client.post("/api/session/remediation", headers={"X-Session-Id": sid},
+                      json=_remediation_body(cfg))
+    assert res.status_code == 409
+    assert res.json()["error_code"] == "finding_exempt"

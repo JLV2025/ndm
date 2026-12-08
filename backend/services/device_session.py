@@ -100,6 +100,36 @@ class InvalidCommand(WorkbenchError):
     error_code = "invalid_command"
 
 
+class InvalidFinding(WorkbenchError):
+    status_code = 400
+    error_code = "invalid_finding"
+
+
+class AnalysisRequired(WorkbenchError):
+    status_code = 409
+    error_code = "analysis_required"
+
+
+class ConfigChanged(WorkbenchError):
+    status_code = 409
+    error_code = "config_changed"
+
+
+class RulesetChanged(WorkbenchError):
+    status_code = 409
+    error_code = "ruleset_changed"
+
+
+class ExceptionsChanged(WorkbenchError):
+    status_code = 409
+    error_code = "exceptions_changed"
+
+
+class FindingExempt(WorkbenchError):
+    status_code = 409
+    error_code = "finding_exempt"
+
+
 class ConfigTooLarge(WorkbenchError):
     status_code = 413
     error_code = "config_too_large"
