@@ -29,7 +29,7 @@ interface Burst {
 
 const SLOT_W = 100
 const SLOT_GAP = 12
-const SLOT_RING = 52
+const SLOT_RING = 65
 const FLIGHT_MS = 1600
 const FIREWORK_COLORS = ['#2DD26E', '#FDE047', '#38BDF8', '#F472B6', '#A78BFA', '#FB923C']
 
@@ -53,13 +53,13 @@ function SlotRing({ name, ip, progress, step }: {
           {/* MUI determinate 在 0% 时没有可见轨道 —— 自己补一个轨道，保证 0% 槽位也可见 */}
           <Box sx={{
             position: 'absolute', inset: 0, borderRadius: '50%',
-            border: '4px solid', borderColor: 'rgba(255,255,255,0.12)',
+            border: '5px solid', borderColor: 'rgba(255,255,255,0.12)',
           }} />
           <CircularProgress
             variant="determinate"
             value={progress}
             size={SLOT_RING}
-            thickness={5}
+            thickness={6}
             aria-label={`${name} ${Math.round(progress)}%`}
             sx={{
               color: 'primary.main',
@@ -145,10 +145,10 @@ function FlyingRing({ flight }: { flight: Flight }) {
         position: 'absolute',
         left: flight.startX,
         top: flight.startY,
-        width: 44,
-        height: 44,
+        width: SLOT_RING,
+        height: SLOT_RING,
         borderRadius: '50%',
-        border: '5px solid',
+        border: '6px solid',
         borderColor: flight.color,
         color: flight.color,
         boxShadow: '0 0 14px currentColor',

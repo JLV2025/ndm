@@ -404,46 +404,60 @@ const DeviceList: React.FC = () => {
     }
 
     try {
-      // 首轮：队列前 waveSize 台同时执行，用于判断网络/密码问题
+      // 5 个独立 worker：谁先完成就立刻从队列取下一台，不再等整批完成
       const waveSize = Math.min(maxConcurrent, deviceNames.length)
-      const firstResults = await Promise.all(
-        deviceNames.slice(0, waveSize).map((name, i) => worker(name, i)),
-      )
-      allResults.push(...firstResults)
-
-      const initialDecision = decideInitialWave(firstResults, waveSize)
-      if (initialDecision) {
-        setBatchStopReason(initialDecision)
-        return
-      }
-
-      // 首轮 waveSize 台都 Ping 通 → 第一道熔断保险取消；后续 Ping 失败只标记，不再熔断
-      const pingBreakerArmed = shouldArmPingBreaker(firstResults)
-
-      // 后续设备：保持 maxConcurrent 并发；保险未取消时按队列位置累计 Ping 连续失败
-      let nextPosition = waveSize
+      const firstWave: Array<CollectOutcome | undefined> = Array(waveSize).fill(undefined)
+      let firstWaveDone = 0
+      let initialDecided = false
+      let pingBreakerArmed = true
       let stopped = false
-      const runNext = async (): Promise<void> => {
-        if (stopped) return
-        const position = nextPosition++
-        if (position >= deviceNames.length) return
-        const outcome = await worker(deviceNames[position], position)
+      let nextPosition = 0
+
+      const onOutcome = (outcome: CollectOutcome) => {
         allResults.push(outcome)
+
+        // 首轮样本按队列位置收集，满了才做网络/密码/磁盘判定；
+        // 判定期间队列继续滚动，不会阻塞后续设备。
+        if (outcome.position >= 0 && outcome.position < waveSize && !firstWave[outcome.position]) {
+          firstWave[outcome.position] = outcome
+          firstWaveDone += 1
+        }
+
+        if (!initialDecided && firstWaveDone === waveSize) {
+          const wave = firstWave.filter((r): r is CollectOutcome => Boolean(r))
+          const decision = decideInitialWave(wave, waveSize)
+          initialDecided = true
+          if (decision) {
+            stopped = true
+            setBatchStopReason(decision)
+            return
+          }
+          pingBreakerArmed = shouldArmPingBreaker(wave)
+        }
+
         if (outcome.errorCode === 'disk_full') {
           stopped = true
           setBatchStopReason('disk')
           return
         }
-        if (pingBreakerArmed && hasThreeConsecutivePingFailures(allResults, waveSize)) {
+        if (initialDecided && pingBreakerArmed && hasThreeConsecutivePingFailures(allResults, waveSize)) {
           stopped = true
           setBatchStopReason('network')
-          return
         }
+      }
+
+      const runNext = async (): Promise<void> => {
+        if (stopped) return
+        const position = nextPosition++
+        if (position >= deviceNames.length) return
+        const outcome = await worker(deviceNames[position], position)
+        onOutcome(outcome)
+        if (stopped) return
         await runNext()
       }
 
       const workers: Promise<void>[] = []
-      const numWorkers = Math.min(maxConcurrent, deviceNames.length - waveSize)
+      const numWorkers = Math.min(maxConcurrent, deviceNames.length)
       for (let i = 0; i < numWorkers; i++) {
         workers.push(runNext())
       }
