@@ -1,6 +1,6 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-08T04:39:41.946Z
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-08T05:23:08.502Z
 > Files: 161 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../temp/ndm-design-review/
@@ -94,7 +94,7 @@
 - `lifecycle.py` — 设备生命周期 API —— EoL 与保修期的登记、批量导入、刷新与概况。 (~1945 tok)
 - `logs.py` — 日志分析 API 路由 (~2678 tok)
 - `retention.py` — 数据清理 API —— 用户选保留周数、预览、确认后执行。 (~1649 tok)
-- `session.py` — 修复工作台会话 API —— 登录、实时配置、命令执行、心跳与关闭。 (~3905 tok)
+- `session.py` — 修复工作台会话 API —— 登录、实时配置、命令执行、心跳与关闭。 (~3930 tok)
 
 ## backend/collectors/
 
@@ -113,7 +113,7 @@
 - `audit_scheduler.py` — 采集后自动审计（去抖）。 (~634 tok)
 - `batch_exec.py` — 批量命令执行 —— 危险命令预检 + 单台执行器。 (~2414 tok)
 - `collector_service.py` — 配置收集服务 (~24368 tok)
-- `device_session.py` — 设备持久会话 —— 登录一次，保持一条 SSH 连接供修复工作台逐条执行命令。 (~6625 tok)
+- `device_session.py` — 设备持久会话 —— 登录一次，保持一条 SSH 连接供修复工作台逐条执行命令。 (~6997 tok)
 - `eox_client.py` — Cisco EoX 客户端 —— 按型号批量查生命周期（停止销售 / 停止支持）。 (~1613 tok)
 - `lifecycle_status.py` — 生命周期三色判定 —— 唯一实现（spec 第十三节） (~645 tok)
 - `remediation_ai.py` — 本地模型修复建议 —— 按设备平台给出命令与简洁说明。 (~6881 tok)
@@ -138,7 +138,7 @@
 - `test_connection_error_code.py` — 连接失败分类测试。 (~3049 tok)
 - `test_database_connection.py` — 数据库连接层 PRAGMA 配置测试。 (~124 tok)
 - `test_database_migration.py` — 数据库迁移测试（重点 v10 计数器列 / v11 生成树快照表） (~4863 tok)
-- `test_device_session.py` — 设备会话服务测试 —— 持久 SSH 会话、TTL、串行锁与安全边界。 (~2796 tok)
+- `test_device_session.py` — 设备会话服务测试 —— 持久 SSH 会话、TTL、串行锁与安全边界。 (~3035 tok)
 - `test_disk_guard.py` — 采集前磁盘防呆测试。 (~528 tok)
 - `test_eox_client.py` — Cisco EoX 客户端测试 —— mock HTTP（凭据到位前无法实盘验证，如实标注）。 (~1598 tok)
 - `test_lifecycle_api.py` — 生命周期 API 端点测试 —— 临时库直接调端点函数（HTTP 层之下）。 (~3915 tok)
@@ -150,7 +150,7 @@
 - `test_remediation_ai.py` — 本地模型修复建议服务测试 —— 片段、脱敏、本地过滤、JSON 校验与 fallback。 (~3714 tok)
 - `test_retention_api.py` — 数据清理 API 测试（临时库 + 临时 data_root，直接调端点函数）。 (~1250 tok)
 - `test_retention.py` — 按周保留测试（用户确认口径：日历周、取消月归档）。 (~3076 tok)
-- `test_session_api.py` — 修复工作台会话 API 测试（TestClient + 假 DeviceConnection）。 (~3534 tok)
+- `test_session_api.py` — 修复工作台会话 API 测试（TestClient + 假 DeviceConnection）。 (~3669 tok)
 - `test_static_exposure.py` — 静态目录暴露回归测试。 (~344 tok)
 
 ## backend/utils/
@@ -232,12 +232,12 @@
 - `FindingPanel.tsx` — 高级功能（AI 建议）由父组件注入，避免面板耦合请求逻辑 (~2289 tok)
 - `LiveConfigPanel.tsx` — 左侧实时配置：行号、搜索、finding 标红、点击定位。 (~1456 tok)
 - `RemediationCard.tsx` — 单条 finding 的 AI 建议：按平台给出命令 + 简洁说明；只填入，不执行。 (~2350 tok)
-- `SessionBar.tsx` — 顶部会话栏：设备选择 + 登录表单；登录后显示会话状态与 TTL。 (~1250 tok)
+- `SessionBar.tsx` — 顶部会话栏：设备选择 + 登录表单；登录后显示会话状态与 TTL。 (~1448 tok)
 
 ## frontend/src/i18n/
 
-- `en.ts` — Declares en (~13397 tok)
-- `zh.ts` — Declares zh (~9936 tok)
+- `en.ts` — Declares en (~13453 tok)
+- `zh.ts` — Declares zh (~9968 tok)
 
 ## frontend/src/pages/
 
@@ -258,12 +258,12 @@
 - `Reports.tsx` — 两张表的默认排序：型号字母序 / 吞吐降序 (~4462 tok)
 - `Retention.tsx` — GB — renders table, modal (~3494 tok)
 - `Viewer.tsx` — 语义颜色常量 — 对应 MUI OLED Dark 主题 (~12706 tok)
-- `Workbench.tsx` — 单设备 AI 修复工作台：登录 → 实时配置 → 审计发现 → 命令控制台。 (~3124 tok)
+- `Workbench.tsx` — 单设备 AI 修复工作台：登录 → 实时配置 → 审计发现 → 命令控制台。 (~3311 tok)
 - `workbenchPolicy.ts` — 修复工作台纯函数（便于 vitest 单测）。 (~423 tok)
 
 ## frontend/src/services/
 
-- `api.ts` — 规则库概览（含已停用规则——标准页要能重新启用） (~5891 tok)
+- `api.ts` — 规则库概览（含已停用规则——标准页要能重新启用） (~5897 tok)
 - `auth.ts` — Exports sessionManager (~596 tok)
 
 ## frontend/src/shared/
@@ -301,7 +301,7 @@
 - `usDate.test.tsx` (~284 tok)
 - `usDateField.test.tsx` — onChange (~374 tok)
 - `viewportNotice.test.tsx` — setWidth (~402 tok)
-- `workbenchFlow.test.tsx` — SESSION (~3897 tok)
+- `workbenchFlow.test.tsx` — SESSION (~4063 tok)
 - `workbenchPolicy.test.tsx` — command (~929 tok)
 
 ## frontend/src/types/
