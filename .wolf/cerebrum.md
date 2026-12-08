@@ -114,6 +114,7 @@
 - [2026-12-08] **批量队列改滚动 worker（用户定案）**：去掉首轮 `Promise.all` 批次屏障；5 个 worker 各自从共享队列取下一台，完成即取下一台；首轮样本按位置异步收集，满 5 台再判定网络/密码/磁盘，判定期间队列继续滚动；小环 52→65px（+25%），飞行环同尺寸。
 - [2026-12-07] **第二轮重试串行 bug**：`retryNext` 一启动就 `shift` 队列，原循环条件 `i < retryConcurrency(maxConcurrent, retryQueue.length)` 会随队列缩短而提前结束，2 台只启动 1 个 worker；改为循环前先算 `retryWorkerCount`。
 - [2026-12-08] **多地区部署方向（讨论，未实施）**：采集必须就近（SSH 交互式，跨洲 RTT/丢包放大为超时重试），上传可集中；推荐"中心 Web/API/DB + 地区常驻采集代理"三层，代理主动拉任务、不直连 DB；管理员电脑只作浏览器。动态密码几小时过期 → **只能人工触发**，无凭据保管需求；密码仅内存转发、不落任务表/日志、用后即焚；定时采集改为"到期提醒 + 任务草稿 + 一次输入密码跨区分派"。前置条件：服务端全局并发队列 + 真正后端鉴权 + HTTPS。详见 `docs/superpowers/specs/2026-12-08-multi-region-deployment-discussion.md`。
+- [2026-12-08] **AI 修复工作台（实施）**：持久 SSH 会话（内存注册表、一设备一会话、空闲 10 分钟/总寿命 60 分钟、密码不落地）+ 实时 running-config 重跑 `engine.analyze`（行号同源）+ 本地模型只用证据片段（脱敏、≤80 行/8000 字符）+ 规则 `fix` 模板优先、AI 只适配占位符 + 结构化 JSON（每条命令带 explanation/risk/平台）+ 建议命令过 `check_commands` + **AI 绝不执行**；本地模型不可用时回退规则模板（source=rule，明确标注非 AI）。
 
 ## Key Learnings
 
@@ -184,7 +185,7 @@
 - MUI multiline 两个 textarea（Playwright 用 `textarea:not([readonly])`）。
 - **浏览器实测是必过关**（单测挡不住接线/真实数据形态问题）。
 - OpenWolf 钩子：auto buglog 已关（`config.json` → `openwolf.buglog.auto_log`）；anatomy/memory 不收项目外文件。
-- **本地 LLM（2026-10-19 用户确认）**：Strata @ `http://127.0.0.1:8080/v1`，模型 `qwen3.8-flash-next-iq3_s`；用户网络是「互联网 + VPN 内网」，开 VPN 时 DeepSeek 不可达 → provider 顺序必须 **Strata 第一、DeepSeek 第二**。`_load_providers`（log_analyzer.py:184）会跳过空 api_key，本地 provider 要填占位 key（`local`）；真实日志 prompt 实测约 30s，`llm.timeout` 已设 120。Strata 支持 `chat_template_kwargs.enable_thinking=false` / `reasoning_effort=none`，但 NDM 当前不发这些参数（如需消 reasoning 要加 extra_body 透传）。
+- **本地 LLM（2026-10-19 用户确认）**：Strata @ `http://127.0.0.1:8080/v1`，模型 `qwen3.8-flash-next-iq3_s`；用户网络是「互联网 + VPN 内网」，开 VPN 时 DeepSeek 不可达 → provider 顺序必须 **Strata 第一、DeepSeek 第二**。`_load_providers`（log_analyzer.py:184）会跳过空 api_key，本地 provider 要填占位 key（`local`）；真实日志 prompt 实测约 30s，`llm.timeout` 已设 120。Strata 支持 `chat_template_kwargs.enable_thinking=false` / `reasoning_effort=none`；修复工作台已支持 provider 级 `extra_body` 透传（2026-12-08），本地 provider 配 `enable_thinking: false` 后约 860 token 返回完整 JSON。**本地推理模型空正文坑**：未关思考时 reasoning 会吃光 max_tokens（900 时 finish_reason=length、content 为空）；默认 max_tokens 已提到 4000，并保留「length 时翻倍重试一次（上限 8000）」保险。
 - **本机部署（2026-10-20 用户确认）**：NDM 浏览器始终在本机 → `BIND_HOST=127.0.0.1`；`backend/api/auth.py` 是死代码（前端登录页只调 `sessionManager.setCredentials`，不调 `/api/auth/login`），已删除；`/data` 静态挂载已删（文件统一走 `/api/data/...`）。
 - **SQLite 连接唯一入口 `_create_connection`**（WAL + `busy_timeout=30000` + foreign_keys）；采集写库失败 → `_save_data` 返回 error → `collect_device` 返回 `status=partial` + `db_error`，前端批量芯片/结果对话框显示「部分成功」。
 - **start.bat 验证方式**：复制到临时目录、只改端口、PATH 前置假的 `python.bat`/`npm.bat`，可验证分支而不停用户正在运行的服务；副本用二进制读写保持 CRLF（2026-10-20）。

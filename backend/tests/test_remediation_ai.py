@@ -118,6 +118,68 @@ def test_json提取失败抛格式错误():
         rai._extract_json("not json at all")
 
 
+# ---------------------------------------------------------------- 本地调用细节
+
+class _Resp:
+    def __init__(self, payload):
+        self._payload = payload
+
+    def raise_for_status(self):
+        pass
+
+    def json(self):
+        return self._payload
+
+
+def _local_provider(**extra):
+    base = {"name": "local", "base_url": "http://127.0.0.1:8080/v1",
+            "api_key": "local", "model": "m"}
+    base.update(extra)
+    return base
+
+
+def test_空正文length时翻倍重试(monkeypatch):
+    """推理 token 吃光预算时，同一本地 provider 翻倍重试一次。"""
+    budgets = []
+
+    class Session:
+        trust_env = False
+
+        def post(self, url, headers=None, json=None, timeout=None, allow_redirects=None):
+            budgets.append(json["max_tokens"])
+            if len(budgets) == 1:
+                return _Resp({"choices": [{"message": {"content": ""},
+                                           "finish_reason": "length"}]})
+            return _Resp({"choices": [{"message": {"content": '{"ok": 1}'},
+                                       "finish_reason": "stop"}]})
+
+    monkeypatch.setattr(rai.requests, "Session", lambda: Session())
+    monkeypatch.setattr(rai, "local_providers", lambda providers=None: [_local_provider()])
+
+    text, provider = rai._call_local_llm("prompt", max_tokens=1000)
+    assert text == '{"ok": 1}' and budgets == [1000, 2000]
+    assert provider == "local(m)"
+
+
+def test_extra_body并入请求(monkeypatch):
+    seen = {}
+
+    class Session:
+        trust_env = False
+
+        def post(self, url, headers=None, json=None, timeout=None, allow_redirects=None):
+            seen.update(json)
+            return _Resp({"choices": [{"message": {"content": "ok"},
+                                       "finish_reason": "stop"}]})
+
+    monkeypatch.setattr(rai.requests, "Session", lambda: Session())
+    monkeypatch.setattr(rai, "local_providers", lambda providers=None: [
+        _local_provider(extra_body={"chat_template_kwargs": {"enable_thinking": False}})])
+
+    rai._call_local_llm("prompt")
+    assert seen["chat_template_kwargs"] == {"enable_thinking": False}
+
+
 # ---------------------------------------------------------------- 生成建议
 
 def _suggestion_json(**overrides):
