@@ -1,6 +1,6 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-08T05:56:43.679Z
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-08T06:14:59.725Z
 > Files: 161 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../temp/ndm-design-review/
@@ -258,7 +258,7 @@
 - `Reports.tsx` — 两张表的默认排序：型号字母序 / 吞吐降序 (~4462 tok)
 - `Retention.tsx` — GB — renders table, modal (~3494 tok)
 - `Viewer.tsx` — 语义颜色常量 — 对应 MUI OLED Dark 主题 (~12706 tok)
-- `Workbench.tsx` — 单设备 AI 修复工作台：登录 → 实时配置 → 审计发现 → 命令控制台。 (~3311 tok)
+- `Workbench.tsx` — 单设备 AI 修复工作台：登录 → 实时配置 → 审计发现 → 命令控制台。 (~3542 tok)
 - `workbenchPolicy.ts` — 修复工作台纯函数（便于 vitest 单测）。 (~423 tok)
 
 ## frontend/src/services/
