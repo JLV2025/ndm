@@ -1,6 +1,6 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-08T03:21:41.572Z
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-08T03:27:41.545Z
 > Files: 161 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../temp/ndm-design-review/
@@ -147,7 +147,7 @@
 - `test_logging_setup.py` — 日志框架测试：关键错误必须写进可轮转的文件。 (~222 tok)
 - `test_logs_async.py` — 日志分析端点的异步行为测试。 (~763 tok)
 - `test_migration_v18.py` — v18/v19 迁移测试：设备身份模型（kind + 物理成员行）+ EoL「未发布」列 (~1364 tok)
-- `test_remediation_ai.py` — 本地模型修复建议服务测试 —— 片段、脱敏、本地过滤、JSON 校验与 fallback。 (~2670 tok)
+- `test_remediation_ai.py` — 本地模型修复建议服务测试 —— 片段、脱敏、本地过滤、JSON 校验与 fallback。 (~3259 tok)
 - `test_retention_api.py` — 数据清理 API 测试（临时库 + 临时 data_root，直接调端点函数）。 (~1250 tok)
 - `test_retention.py` — 按周保留测试（用户确认口径：日历周、取消月归档）。 (~3076 tok)
 - `test_session_api.py` — 修复工作台会话 API 测试（TestClient + 假 DeviceConnection）。 (~3025 tok)
