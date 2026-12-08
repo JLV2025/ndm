@@ -29,6 +29,7 @@ class FakeConn:
     enable_raises = False
     fail_on = None
     outputs: dict = {}
+    config_output = "config applied"
 
     def __init__(self, config):
         self.config = config
@@ -64,7 +65,7 @@ class FakeConn:
 
     def send_config_set(self, cmds, read_timeout=None):
         self.calls.append(("config_set", list(cmds), read_timeout))
-        return "config applied"
+        return type(self).config_output
 
     def exit_config_mode(self):
         self.calls.append(("exit_config",))
@@ -86,6 +87,7 @@ def clean_registry(monkeypatch):
     FakeConn.enable_raises = False
     FakeConn.fail_on = None
     FakeConn.outputs = {}
+    FakeConn.config_output = "config applied"
     monkeypatch.setattr("collectors.base.DeviceConnection", FakeConn)
     yield
     ds._reset_for_tests()
@@ -182,7 +184,29 @@ def test_config模式下发并保存():
     assert res["config_changed"] is True and res["saved"] is True
     assert rec.config_dirty is False
     assert ("config_set", ["vlan 16", "name test"], 60.0) in rec.conn.calls
-    assert ("cmd", "write memory", 60.0, None) in rec.conn.calls
+    # Cisco 标准保存命令是 copy run start（write memory 是旧别名）
+    assert ("cmd", "copy running-config startup-config", 60.0, None) in rec.conn.calls
+
+
+def test_配置命令报错标记失败并跳过保存():
+    """设备返回 % Invalid input 时不能当成功，更不能继续保存。"""
+    rec = login()
+    FakeConn.config_output = "% Invalid input detected at '^' marker."
+    res = ds.execute_commands(
+        rec.session_id, commands=["ip tacacs source-interface Vlan 1"],
+        mode="config", save=True)
+    assert res["status"] == "failed" and res["error"]
+    assert res["saved"] is False and "跳过保存" in res["save_error"]
+    assert not any(c[0] == "cmd" and c[1] == "copy running-config startup-config"
+                   for c in rec.conn.calls)
+
+
+def test_查询命令报错标记失败():
+    rec = login()
+    FakeConn.outputs = {"show bad": "% Invalid input detected at '^' marker."}
+    res = ds.execute_commands(rec.session_id, commands=["show bad"],
+                              mode="show", save=False)
+    assert res["status"] == "failed" and "命令错误" in res["error"]
 
 
 def test_config模式拒绝工作台管理命令():

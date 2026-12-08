@@ -23,7 +23,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
-from services.batch_exec import check_commands, classify_command
+from services.batch_exec import check_commands, classify_command, save_command
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +35,13 @@ MAX_OUTPUT_CHARS = 512 * 1024
 DEFAULT_COMMAND_TIMEOUT = 60.0
 
 _ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
+
+# 设备 CLI 报错（Cisco `% Invalid input detected` / Aruba `Invalid input:` 等）。
+# 出现即视为本条命令失败：不静默当成 success，配置模式下也跳过保存。
+_CLI_ERROR_RE = re.compile(
+    r"(?im)^\s*(?:%\s*(?:invalid input|incomplete command|ambiguous command|"
+    r"unknown command|error)|invalid input\b|error:\s|% error)",
+)
 
 
 # ---------------------------------------------------------------- 错误类型
@@ -248,6 +255,19 @@ def _clean_output(text: str) -> tuple[str, bool]:
 
 def config_fingerprint(text: str) -> str:
     return hashlib.sha256((text or "").encode("utf-8", errors="ignore")).hexdigest()[:16]
+
+
+def _session_device_type(rec: SessionRecord) -> str:
+    """当前会话的实际设备类型（Netmiko 驱动名）；取不到时回退设备表 type。"""
+    getter = getattr(rec.conn, "_device_type", None)
+    if callable(getter):
+        try:
+            value = getter()
+            if value:
+                return value
+        except Exception:                              # noqa: BLE001
+            pass
+    return rec.device_type
 
 
 def _is_fatal_error(exc: Exception) -> bool:
@@ -488,12 +508,17 @@ def execute_commands(session_id: str, *, commands: list[str], mode: str,
     config_changed = False
     saved = False
     save_error = ""
+    status = "success"
+    error = ""
     try:
         if mode == "show":
             for cmd in commands:
                 out = rec.conn.send_command(cmd, read_timeout=command_timeout)
                 rec.command_count += 1
                 parts.append(f"{cmd}\n{(out or '').strip()}")
+            if _CLI_ERROR_RE.search("\n".join(parts)):
+                status = "failed"
+                error = "设备返回命令错误（见输出）"
         else:
             out = rec.conn.connection.send_config_set(commands, read_timeout=command_timeout)
             rec.command_count += len(commands)
@@ -501,18 +526,29 @@ def execute_commands(session_id: str, *, commands: list[str], mode: str,
             config_changed = True
             rec.config_dirty = True
             invalidate_analysis(session_id)
+            cli_error = bool(_CLI_ERROR_RE.search(out or ""))
+            if cli_error:
+                status = "failed"
+                error = "设备返回命令错误（见输出）"
             if save:
-                try:
-                    resp = rec.conn.send_command("write memory", read_timeout=command_timeout)
-                    parts.append(f"[save] write memory\n{resp}")
-                    saved = True
-                    rec.config_dirty = False
-                except Exception as e:                # noqa: BLE001
-                    save_error = f"{type(e).__name__}: {str(e)[:200]}"
-                    parts.append(f"⚠ [保存失败] write memory 未完成：{save_error}")
+                if cli_error:
+                    # 命令有错时保存没有意义（改的可能根本没生效），明确跳过
+                    save_error = "命令存在错误，已跳过保存"
+                    parts.append("⚠ [save] 命令存在错误，已跳过保存")
+                else:
+                    save_cmd = save_command(_session_device_type(rec))
+                    try:
+                        resp = rec.conn.send_command(save_cmd, read_timeout=command_timeout)
+                        parts.append(f"[save] {save_cmd}\n{resp}")
+                        saved = True
+                        rec.config_dirty = False
+                    except Exception as e:            # noqa: BLE001
+                        save_error = f"{type(e).__name__}: {str(e)[:200]}"
+                        parts.append(f"⚠ [保存失败] {save_cmd} 未完成：{save_error}")
         output, truncated = _clean_output("\n".join(parts))
         return {
-            "status": "success", "output": output, "error": "", "error_code": "",
+            "status": status, "output": output, "error": error,
+            "error_code": "command_failed" if status == "failed" else "",
             "mode": mode, "commands": commands,
             "blocked": verdict["blocked"], "warnings": verdict["warnings"],
             "config_changed": config_changed, "saved": saved, "save_error": save_error,

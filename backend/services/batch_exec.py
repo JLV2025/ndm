@@ -72,6 +72,18 @@ def split_commands(text: str) -> list[str]:
             if ln.strip() and not ln.strip().startswith(("!", "#"))]
 
 
+def save_command(device_type: str) -> str:
+    """保存配置的平台标准命令。
+
+    Cisco IOS/IOS-XE：`copy running-config startup-config`（标准）；
+    `write memory` 是旧别名，可用但不算标准。
+    Aruba AOS-CX：沿用现网验证过的 `write memory`。
+    """
+    if str(device_type or "").lower().startswith("cisco"):
+        return "copy running-config startup-config"
+    return "write memory"
+
+
 def classify_command(command: str) -> dict:
     """判断一条命令属于查询还是配置模式，并标出由工作台管理的命令。
 
@@ -178,12 +190,15 @@ def execute_on_device(device, username: str, password: str, commands: list[str],
                                      f"{type(e).__name__}: {str(e)[:150]}"}
             output_parts.append(conn.connection.send_config_set(commands, read_timeout=60) or "")
             if save:
+                save_cmd = save_command(getattr(conn, "actual_device_type", "")
+                                        or getattr(device, "type", ""))
                 try:
-                    resp = conn.send_command("write memory", read_timeout=60)
-                    output_parts.append(f"[save] write memory\n{resp}")
+                    resp = conn.send_command(save_cmd, read_timeout=60)
+                    output_parts.append(f"[save] {save_cmd}\n{resp}")
                 except Exception as e:
                     # 配置已下发、保存失败是**需要处理**的状态 —— 如实说清"已下发"
-                    output_parts.append(f"⚠ [保存失败] write memory 未完成：{type(e).__name__}: {str(e)[:200]}")
+                    output_parts.append(
+                        f"⚠ [保存失败] {save_cmd} 未完成：{type(e).__name__}: {str(e)[:200]}")
         else:
             for cmd in commands:
                 out = conn.send_command(cmd, read_timeout=60)

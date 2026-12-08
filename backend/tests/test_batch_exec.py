@@ -248,6 +248,22 @@ def test_config模式_提权失败给可读错误(monkeypatch):
     assert ("config_set", ["vlan 16"]) not in Fake.calls    # 没提权成功就不该下发
 
 
+DEV_CISCO = SimpleNamespace(name="BJQD1RTW01", ip="10.0.0.2", type="cisco_ios",
+                            platform="cisco_ios")
+
+
+def test_cisco保存配置用copy_run_start(monkeypatch):
+    """Cisco 标准保存命令是 copy running-config startup-config。"""
+    Fake = make_conn_cls()
+    monkeypatch.setattr("collectors.base.DeviceConnection", Fake)
+
+    res = batch_exec.execute_on_device(DEV_CISCO, "admin", "pw",
+                                       ["vlan 16"], mode="config", save=True)
+    assert res["status"] == "success"
+    assert ("cmd", "copy running-config startup-config") in Fake.calls
+    assert ("cmd", "write memory") not in Fake.calls
+
+
 def test_config模式_保存配置(monkeypatch):
     Fake = make_conn_cls()
     monkeypatch.setattr("collectors.base.DeviceConnection", Fake)
