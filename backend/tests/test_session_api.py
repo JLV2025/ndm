@@ -282,6 +282,49 @@ def test_修复建议_本地不可用返回规则fallback(monkeypatch):
     assert body["fallback"]["suggested_commands"][0]["command"] == "ntp server 1.1.1.1"
 
 
+def test_AI命令检查(monkeypatch):
+    client = _client()
+    sid = _login(client)
+
+    def fake_check(**kwargs):
+        assert kwargs["device_name"] == "SW1"
+        assert kwargs["platform"] == "cisco"
+        assert "Invalid input" in kwargs["output"]
+        return {
+            "source": "ai", "provider": "local", "device": "SW1",
+            "platform": "cisco", "mode": "config",
+            "summary": "命令有误",
+            "problems": [{"command": "ip tacacs source-interface Vlan 1",
+                          "problem": "平台不支持", "severity": "error"}],
+            "suggested_commands": [], "confidence": "high",
+            "caveats": [], "generated_at": "x", "duration_ms": 10,
+        }
+
+    monkeypatch.setattr(session_api.remediation_ai, "generate_command_check", fake_check)
+    res = client.post("/api/session/command-check", headers={"X-Session-Id": sid},
+                      json={"commands_text": "ip tacacs source-interface Vlan 1",
+                            "mode": "config",
+                            "output": "% Invalid input detected at '^' marker."})
+    assert res.status_code == 200
+    body = res.json()
+    assert body["problems"][0]["problem"] == "平台不支持"
+    assert body["session"]["device"] == "SW1"
+
+
+def test_AI命令检查_本地不可用(monkeypatch):
+    client = _client()
+    sid = _login(client)
+
+    def unavailable(**kwargs):
+        raise session_api.remediation_ai.LocalLLMUnavailable("没有本地 provider")
+
+    monkeypatch.setattr(session_api.remediation_ai, "generate_command_check", unavailable)
+    res = client.post("/api/session/command-check", headers={"X-Session-Id": sid},
+                      json={"commands_text": "show clock", "mode": "show"})
+    assert res.status_code == 503
+    assert res.json()["error_code"] == "local_llm_unavailable"
+
+
 def test_修复建议_例外发现被拒绝(monkeypatch):
     client = _client()
     sid, cfg = _prepare_config(client, monkeypatch, finding={

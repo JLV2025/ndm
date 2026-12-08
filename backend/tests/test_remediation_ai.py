@@ -297,6 +297,42 @@ def test_prompt不含整份配置且脱敏():
     assert "L13:" in prompt and "L14:" in prompt
 
 
+# ---------------------------------------------------------------- 命令/输出检查
+
+def test_命令检查prompt脱敏并标注平台():
+    prompt = rai.build_command_check_prompt(
+        device_name="SW1", platform="cisco", mode="config",
+        commands_text="username admin secret 0 SuperSecret123\nip tacacs source-interface Vlan 1",
+        output="% Invalid input detected at '^' marker.")
+    assert "SuperSecret123" not in prompt
+    assert "Cisco IOS / IOS-XE" in prompt
+    assert "Invalid input" in prompt
+
+
+def test_生成命令检查(monkeypatch):
+    raw = json.dumps({
+        "summary": "接口参数不合法",
+        "problems": [{"command": "ip tacacs source-interface Vlan 1",
+                      "problem": "该平台不支持此命令", "severity": "error"}],
+        "suggested_commands": [{"command": "ip tacacs source-interface Vlan 1",
+                                "explanation": "改用正确的 VRF 写法", "risk": "medium"}],
+        "confidence": "high",
+        "caveats": ["需确认 VRF 名称"],
+    }, ensure_ascii=False)
+    monkeypatch.setattr(rai, "_call_local_llm", lambda prompt, **kw: (raw, "local"))
+    monkeypatch.setattr(rai, "ai_enabled", lambda: True)
+
+    res = rai.generate_command_check(
+        device_name="SW1", platform="cisco", mode="config",
+        commands_text="ip tacacs source-interface Vlan 1",
+        output="% Invalid input detected at '^' marker.")
+    assert res["source"] == "ai" and res["summary"]
+    assert res["problems"][0]["severity"] == "error"
+    cmd = res["suggested_commands"][0]
+    assert cmd["explanation"] == "改用正确的 VRF 写法"
+    assert cmd["mode"] == "config" and cmd["check"]["blocked"] is False
+
+
 # ---------------------------------------------------------------- 规则 fallback
 
 def test_规则fallback去掉注释并提示占位符():

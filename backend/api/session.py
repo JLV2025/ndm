@@ -86,6 +86,13 @@ class RemediationBody(BaseModel):
     exceptions_hash: str = ""
 
 
+class CommandCheckBody(BaseModel):
+    commands_text: str
+    mode: str = "config"
+    output: str = ""
+    error_text: str = ""
+
+
 # ---------------------------------------------------------------- 登录 / 会话
 
 @router.post("/api/session/login")
@@ -339,3 +346,43 @@ async def remediation(body: RemediationBody,
     except WorkbenchError:
         suggestion["session"] = None
     return suggestion
+
+
+@router.post("/api/session/command-check")
+async def command_check(body: CommandCheckBody,
+                        x_session_id: str | None = Header(default=None,
+                                                          alias="X-Session-Id")):
+    """用本地模型检查管理员输入的命令 + 设备输出，指出问题并给修正建议。"""
+    sid = _sid(x_session_id)
+    rec = device_session.get_session(sid)
+    if body.mode not in ("show", "config"):
+        raise HTTPException(status_code=400, detail=f"未知模式：{body.mode}")
+    if not body.commands_text.strip():
+        raise HTTPException(status_code=400, detail="命令为空")
+
+    cached = device_session.get_cached_analysis(sid) or {}
+    platform = ((cached.get("device_info") or {}).get("platform")
+                or map_device_platform(rec.device_platform, rec.device_type))
+    device_session.touch(sid)
+    try:
+        result = await asyncio.to_thread(
+            functools.partial(
+                remediation_ai.generate_command_check,
+                device_name=rec.device_name,
+                platform=platform,
+                mode=body.mode,
+                commands_text=body.commands_text,
+                output=body.output,
+                error_text=body.error_text,
+            )
+        )
+    except remediation_ai.RemediationError as e:
+        return JSONResponse(
+            status_code=e.status_code,
+            content={"detail": e.message, "error_code": e.error_code},
+        )
+    try:
+        result["session"] = device_session.session_meta(sid)
+    except WorkbenchError:
+        result["session"] = None
+    return result

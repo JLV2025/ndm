@@ -501,6 +501,152 @@ def generate_suggestion(*, device_name: str, platform: str, finding: dict,
     }
 
 
+# ---------------------------------------------------------------- 命令/输出检查
+
+class _CommandProblem(BaseModel):
+    command: str = Field(default="", max_length=500)
+    problem: str = Field(min_length=1, max_length=500)
+    severity: Literal["error", "warning"] = "error"
+
+
+class _CommandCheck(BaseModel):
+    summary: str = Field(min_length=1, max_length=1000)
+    problems: list[_CommandProblem] = Field(default_factory=list)
+    suggested_commands: list[_SuggestedCommand] = Field(default_factory=list)
+    confidence: Literal["high", "medium", "low"] = "low"
+    caveats: list[str] = Field(default_factory=list)
+    model_config = ConfigDict(extra="ignore")
+
+
+def build_command_check_prompt(*, device_name: str, platform: str, mode: str,
+                               commands_text: str, output: str = "",
+                               error_text: str = "") -> str:
+    """检查管理员输入的命令 + 设备返回的输出；命令与输出放最后，超长先截输出。"""
+    label = PLATFORM_LABEL.get(platform, PLATFORM_LABEL["unknown"])
+    parts = [
+        "你是资深网络工程师，正在检查管理员在设备控制台里输入的命令和设备返回的输出。",
+        _SYSTEM_PROMPT,
+        "",
+        "## 设备上下文",
+        f"- 设备：{device_name}",
+        f"- 平台：{label}",
+        f"- 当前模式：{'配置' if mode == 'config' else '查询'}",
+        "",
+        "## 硬约束（必须遵守）",
+        "1. 只分析下面给出的命令与输出，不得臆造未出现的设备状态或配置。",
+        "2. 设备输出里的错误（如 % Invalid input / Invalid input）要指出是哪条命令、原因是什么。",
+        f"3. 修正后的命令必须是「{label}」可用语法，禁止混用其他厂商命令。",
+        "4. 每条建议命令附 1-2 句简洁说明（做什么、为什么）。",
+        "5. 不得建议 reload / erase / format / boot / write erase 等破坏性命令。",
+        "6. 信息不足时 problems / suggested_commands 可为空，并在 caveats 说明。",
+        "7. 只输出 JSON，不要 Markdown 代码块或额外解释。",
+        "",
+        "## JSON 结构",
+        '{"summary": "一句话结论", "problems": [{"command": "出问题的命令", '
+        '"problem": "问题说明", "severity": "error|warning"}], '
+        '"suggested_commands": [{"command": "修正/建议命令", '
+        '"explanation": "1-2 句说明", "risk": "low|medium|high"}], '
+        '"confidence": "high|medium|low", "caveats": ["需人工确认的点"]}',
+        "",
+        "## 管理员输入的命令（已脱敏）",
+        redact_secrets(commands_text or "")[:4000] or "（空）",
+        "",
+        "## 设备返回的错误信息（如有）",
+        redact_secrets(error_text or "")[:1000] or "（无）",
+        "",
+        "## 设备返回的输出（已脱敏）",
+        redact_secrets(output or "")[:6000] or "（尚未执行）",
+    ]
+    return "\n".join(parts)[:MAX_PROMPT_CHARS]
+
+
+def _parse_command_check(raw: str) -> dict:
+    data = _extract_json(raw)
+    if not isinstance(data, dict):
+        raise SuggestionFormatError("模型输出不是 JSON 对象")
+
+    problems: list[dict] = []
+    for item in data.get("problems") or []:
+        if not isinstance(item, dict):
+            continue
+        problem = str(item.get("problem") or "").strip()
+        if not problem:
+            continue
+        severity = str(item.get("severity") or "").strip().lower()
+        problems.append({
+            "command": str(item.get("command") or "").strip()[:500],
+            "problem": problem[:500],
+            "severity": "warning" if severity in ("warning", "warn", "警告") else "error",
+        })
+
+    commands, extra_caveats = _normalize_commands(data.get("suggested_commands"))
+    caveats = [str(c)[:300] for c in (data.get("caveats") or []) if str(c).strip()]
+    caveats.extend(extra_caveats)
+    payload = {
+        "summary": str(data.get("summary") or "").strip(),
+        "problems": problems,
+        "suggested_commands": commands,
+        "confidence": _CONFIDENCE_MAP.get(
+            str(data.get("confidence") or "").strip().lower(), "low"),
+        "caveats": caveats,
+    }
+    try:
+        parsed = _CommandCheck.model_validate(payload)
+    except Exception as e:                             # noqa: BLE001
+        raise SuggestionFormatError(f"检查结果结构校验失败：{str(e)[:200]}") from e
+
+    return {
+        "summary": parsed.summary,
+        "problems": [p.model_dump() for p in parsed.problems],
+        "suggested_commands": [
+            _inspect_command(c.model_dump()) for c in parsed.suggested_commands
+        ],
+        "confidence": parsed.confidence,
+        "caveats": parsed.caveats,
+    }
+
+
+def generate_command_check(*, device_name: str, platform: str, mode: str,
+                           commands_text: str, output: str = "",
+                           error_text: str = "", timeout: float = DEFAULT_TIMEOUT,
+                           max_tokens: int = DEFAULT_MAX_TOKENS) -> dict:
+    """让本地模型检查命令/输出，指出问题并给出修正命令。"""
+    if not ai_enabled():
+        raise AIDisabled("AI 检查已在设置中关闭（workbench.ai.enabled=false）")
+    if not (commands_text or "").strip():
+        raise SuggestionFormatError("命令为空")
+
+    prompt = build_command_check_prompt(
+        device_name=device_name, platform=platform, mode=mode,
+        commands_text=commands_text, output=output, error_text=error_text)
+    started = time.monotonic()
+    raw, provider = _call_local_llm(prompt, timeout=timeout, max_tokens=max_tokens)
+    try:
+        data = _parse_command_check(raw)
+    except SuggestionFormatError as first:
+        repair_prompt = (
+            prompt + "\n\n注意：上次输出无法解析或不符合要求（"
+            + str(first)[:200] + "）。请只输出符合上述结构的 JSON。")
+        raw2, provider = _call_local_llm(
+            repair_prompt, timeout=timeout, max_tokens=max_tokens)
+        try:
+            data = _parse_command_check(raw2)
+        except SuggestionFormatError as second:
+            second.raw_excerpt = (raw2 or "")[:500]
+            raise second from first
+
+    return {
+        "source": "ai",
+        "provider": provider,
+        "device": device_name,
+        "platform": platform,
+        "mode": mode,
+        **data,
+        "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "duration_ms": int((time.monotonic() - started) * 1000),
+    }
+
+
 def rule_fallback(finding: dict) -> dict:
     """本地模型不可用时的规则模板兜底（source=rule，绝不冒充 AI）。"""
     commands: list[dict] = []
