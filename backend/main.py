@@ -8,6 +8,8 @@ from fastapi.responses import JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from contextlib import asynccontextmanager
+import asyncio
 import mimetypes
 import os
 import sys
@@ -33,6 +35,9 @@ from api.audit import router as audit_router
 from api.lifecycle import router as lifecycle_router
 from api.batch import router as batch_router
 from api.retention import router as retention_router
+from api.session import router as session_router, workbench_exception_handler
+from services import device_session
+from services.device_session import WorkbenchError
 
 VERSION_FILE = os.path.join(BASE_DIR, "VERSION")
 
@@ -50,11 +55,24 @@ def _load_version() -> str:
         return "unknown"
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """工作台会话回收线程的启停；退出时断开全部设备会话。"""
+    device_session.start_reaper()
+    try:
+        yield
+    finally:
+        await asyncio.to_thread(device_session.close_all, "shutdown")
+        device_session.stop_reaper()
+
+
 app = FastAPI(
     title="网络交换机配置收集系统",
     description="通过 SSH 从 Cisco 和 Aruba 交换机收集配置文件",
-    version=_load_version()
+    version=_load_version(),
+    lifespan=lifespan,
 )
+app.add_exception_handler(WorkbenchError, workbench_exception_handler)
 
 # CORS 配置
 app.add_middleware(
@@ -93,6 +111,7 @@ app.include_router(audit_router, tags=["audit"])
 app.include_router(lifecycle_router, tags=["lifecycle"])
 app.include_router(batch_router, tags=["batch"])
 app.include_router(retention_router, tags=["retention"])
+app.include_router(session_router, tags=["workbench"])
 
 # ============ 健康检查 ============
 
