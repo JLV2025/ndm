@@ -107,9 +107,10 @@
 - [2026-12-02] PEKD1SWI01 批量收集策略（用户确认）：**第一轮完全照旧**（登录 1 次、last_read=5s/read_timeout=40s、空配置重连一次）；**仅第二轮重试轮**启用：登录失败 5 秒间隔最多 5 次、配置慢速 last_read=40s/read_timeout=90s、空配置不再二次登录（直接 empty_config）。登录 timeout 保持 120s——设备是 ~15s 明确拒绝，加长无用。
 - [2026-12-04] **拓扑导出用前端生成 `.drawio`**：直接用画布实时 `nodes/edges` 坐标、端口标签、VLAN chip 与配色，做到所见即所得；不内嵌 draw.io 编辑器，不新增后端端点。后端 `api/topology_visio.py` 与 `topologyApi.exportVisio` 已删除。
 - [2026-12-07] **彻底删除 claude-mem（用户要求）**：卸载插件后停止 MCP/worker 进程，删除 `~/.claude-mem`（275MB）、`~/.claude/plugins/cache/thedotmack`（785MB）、`~/.claude/plugins/marketplaces/thedotmack`（108MB）、`~/.claude/plugins/data/claude-mem-*`、`~/.claude/projects/C--Users-jingl--claude-mem-observer-sessions*`；移除 `thedotmack` 市场登记，并清理历史备份中的旧引用。同期检查 MCP：context7 / playwright / gitnexus 正常；github MCP 仍 401（`api.githubcopilot.com/mcp` 的 Authorization token 无效，显式 header 禁用 OAuth 回退）。
-- [2026-12-07] **38 台采集提速（稳妥版，用户选定）**：前端批量并发由硬编码 3 接入 `collection.max_parallel`（默认 6，钳制 1–8，`GET /api/collect/settings`）；前端已 Ping 后传 `skip_ping=True` 跳过后端重复 Ping；首轮熔断按 `waveSize` 泛化（网络/认证判定至少 3 台样本；后续连续失败扫描从首轮之后开始）、重试轮并发帽 4；Aruba AOS-CX 小命令 `last_read` 5→2s（配置命令保持 5/40/90）；新增命令级/单台耗时日志；`frontend/dist` 已重建入库。真机首轮：38 台约 **10 分钟**（2 台失败进第二轮），比原 3 并发节省约 **20 分钟**；建议再跑 2–3 轮稳定后考虑 8。
-- [2026-12-07] **页面并发选择（方案 B，用户选定）**：设备清单页并发下拉 3/4/5/6（默认 6），选择后 `PUT /api/collect/settings` 持久化到 `settings.yaml`；`ruamel.yaml` 往返保留注释 + 原子替换；后端钳制 1–8，UI 只暴露 3–6；前端每批开始前再读一次配置，兼容外部修改。
-- [2026-12-07] **批量采集进度/动画（用户选定 D，持续打磨）**：批量采集改为每台设备一条 SSE 流（`POST /api/collect/{device}/stream`，进度+最终结果同连接），解决 6 并发时浏览器 6 连接被长 POST 占满、进度轮询被挤掉的问题；大环 + 槽位小环（1–8，页面 3–6），0% 也有可见轨道、100px 宽显示完整设备名；完成一台时绿环 1.6s 弹跳/滚入大环，彩色礼花（18 粒子 + 双层扩散环）炸开，大环在爆炸结束后才跳到新进度；`prefers-reduced-motion` 关闭动画。
+- [2026-12-07] **38 台采集提速（稳妥版，用户选定）**：前端批量并发由硬编码 3 接入 `collection.max_parallel`（默认 5，钳制 1–5，`GET /api/collect/settings`）；前端已 Ping 后传 `skip_ping=True` 跳过后端重复 Ping；首轮熔断按 `waveSize` 泛化（网络/认证判定至少 3 台样本；后续连续失败扫描从首轮之后开始）、重试轮并发帽 4；Aruba AOS-CX 小命令 `last_read` 5→2s（配置命令保持 5/40/90）；新增命令级/单台耗时日志；`frontend/dist` 已重建入库。真机首轮：38 台约 **10 分钟**（2 台失败进第二轮），比原 3 并发节省约 **20 分钟**；5 是上限（浏览器 HTTP/1.1 同源 6 连接，留 1 条给普通 API），不再上 8。
+- [2026-12-07] **页面并发选择（方案 B，用户选定）**：设备清单页并发下拉 3/4/5（默认 5），选择后 `PUT /api/collect/settings` 持久化到 `settings.yaml`；`ruamel.yaml` 往返保留注释 + 原子替换；后端钳制 1–5，UI 只暴露 3–5；前端每批开始前再读一次配置，兼容外部修改。
+- [2026-12-07] **批量采集进度/动画（用户选定 D，持续打磨）**：批量采集改为每台设备一条 SSE 流（`POST /api/collect/{device}/stream`，进度+最终结果同连接），解决 6 并发时浏览器 6 连接被长 POST 占满、进度轮询被挤掉的问题；大环 + 槽位小环（1–5，页面 3–5），0% 也有可见轨道、100px 宽显示完整设备名；完成一台时绿环 1.6s 弹跳/滚入大环，彩色礼花（18 粒子 + 双层扩散环）炸开，大环在爆炸结束后才跳到新进度；`prefers-reduced-motion` 关闭动画。
+- [2026-12-08] **并发上限 5（用户定案）**：默认 5、页面 3–5、后端 1–5；5 条 SSE 留 1 条浏览器连接给普通 API；不再考虑 8。
 - [2026-12-07] **第二轮重试串行 bug**：`retryNext` 一启动就 `shift` 队列，原循环条件 `i < retryConcurrency(maxConcurrent, retryQueue.length)` 会随队列缩短而提前结束，2 台只启动 1 个 worker；改为循环前先算 `retryWorkerCount`。
 
 ## Key Learnings
@@ -146,7 +147,7 @@
 
 - **Aruba `send_command_timing` 的 `last_read=5s` 是空闲阈值**（2026-12-02，PEKD1SWI01）：设备回显命令后静默 >5s，Netmiko 就返回命令回显（32 字节 `PEKD1SWI01# show running-config
 `），`read_timeout=40` 形同虚设；晚到的输出残留在通道里，会被误判为 bug-302 的“会话失步”，并触发断线重连。慢设备上 running/startup-config 要单独放大 `last_read`（20-30s）与 `read_timeout`，不要全局调大（timing 模式每条命令都会等满）。
-- [2026-12-07] 提速后的采集参数与埋点：批量并发走 `collection.max_parallel`（1–8，默认 6）；`GET /api/collect/settings` 只返回该值；`collect_device(skip_ping=True)` 跳过重复 Ping；Aruba 小命令 `last_read=2s`，配置命令仍 5s/40s；日志格式 `[命令] device=... cmd=... mode=... 耗时=...s 输出=N字节`（不记录输出内容）。
+- [2026-12-07] 提速后的采集参数与埋点：批量并发走 `collection.max_parallel`（1–5，默认 5）；`GET /api/collect/settings` 只返回该值；`collect_device(skip_ping=True)` 跳过重复 Ping；Aruba 小命令 `last_read=2s`，配置命令仍 5s/40s；日志格式 `[命令] device=... cmd=... mode=... 耗时=...s 输出=N字节`（不记录输出内容）。
 
 ### 审计与规则
 - 现网缺口（2026-09，36 台）：Cisco `user v3` 0/18、`MGMT_ACL` 0/18、明文团体字 4 台、HTTP 未关 ~11/18；Aruba syslog/ACL/cli-session 各 0/18、dhcpv4-snooping trust 2/18。
@@ -165,7 +166,7 @@
 - 选择联动（bug-300）：凡按当前选中项加载的面板，必须让加载 effect 依赖它（或整块条件渲染）——查看器审计模式曾缺这条依赖，切设备后**静默显示旧设备的配置**（config/指纹/周次全旧）。修的约定：**面板永不显示别的设备的数据**（信封自带 device 字段做归属守卫，不一致就重跑）。
 - 批量收集进度用**步骤级加权** `sum(progress)/total`（React 18 批处理会让 N=2 卡死）；SSE 在 Vite 代理不可靠 → **800ms 轮询**；`setBatchStatus` 要 spread 保留字段；`_set_progress` 传当前 pct。
 - [2026-12-07] 批量进度：`BatchCollectionPanel` 新增 `concurrency` prop；每台设备用 `collectStream` 的 SSE 进度更新 `statuses`（不再单独轮询）；总环用步骤加权 `overallPct`，飞行/爆炸期间用 `displayedPct` 憋住、爆炸后跳到最新；槽位按 `activeNames` 填充，空位显示 `待分配`；完成触发绿环弹跳 + 彩色礼花。
-- [2026-12-07] 浏览器 per-origin HTTP/1.1 连接上限 6：6 条长 POST 会挤掉进度 GET；批量进度必须与收集共用连接（SSE 流）或把并发降到 5。
+- [2026-12-07] 浏览器 per-origin HTTP/1.1 连接上限 6：6 条长 POST 会挤掉进度 GET；批量进度必须与收集共用连接（SSE 流）；本机默认 5，留一条给普通 API。
 - `for` 循环别用 `queue.length`（预计算）；`Promise.all` 必须有 `finally`。
 - Blob 下载延迟 1s revoke（先 appendChild）；CSV 三件套 = BOM + CRLF/RFC4180 + Blob 时机。
 - SPA 缓存：index.html no-cache + bundle 名比对提示；`/assets/` 404 **不回落** index.html。
@@ -185,7 +186,7 @@
 - **SQLite 连接唯一入口 `_create_connection`**（WAL + `busy_timeout=30000` + foreign_keys）；采集写库失败 → `_save_data` 返回 error → `collect_device` 返回 `status=partial` + `db_error`，前端批量芯片/结果对话框显示「部分成功」。
 - **start.bat 验证方式**：复制到临时目录、只改端口、PATH 前置假的 `python.bat`/`npm.bat`，可验证分支而不停用户正在运行的服务；副本用二进制读写保持 CRLF（2026-10-20）。
 - **采集连接超时**：`collect_device` 硬编码 120s（`collector_service.py:780/857`），经 `DeviceConnection` 传给 Netmiko 的 `conn_timeout` / `auth_timeout` / `banner_timeout`；`settings.yaml` 的 `ssh_timeout`（20/20/20）**未被采集链路读取**。Ping 预检 2s + 子进程 5s + TCP22 回退 3s。
-- [2026-12-07] settings.yaml 写回：`get_writable_settings_path()`（`SETTINGS_CONFIG_PATH` > `config/settings.yaml`，不回退 example）+ ruamel 往返（保留注释）+ 临时文件 `os.replace`；`PUT /api/collect/settings` 只改 `collection.max_parallel`（1–8），页面下拉 3–6。
+- [2026-12-07] settings.yaml 写回：`get_writable_settings_path()`（`SETTINGS_CONFIG_PATH` > `config/settings.yaml`，不回退 example）+ ruamel 往返（保留注释）+ 临时文件 `os.replace`；`PUT /api/collect/settings` 只改 `collection.max_parallel`（1–5），页面下拉 3–5。
 - **ui-ux-pro-max 技能（2026-11-24 评估）**：本机已装 v2.5.0（`~/.claude/plugins/cache/...`）。适合做设计规则/配色/字体/图表选型/UX 审查（`--domain chart|ux|color|typography`）；`--stack` 有 react/nextjs/shadcn/tailwind，但**没有 MUI**，代码示例不能照抄（本项目 MUI v5，无 Tailwind/shadcn）。SKILL.md 里 "Stack: React Native" 只是上游模板示例，不是限制。
 - **OpenWolf daemon 依赖 pm2（2026-11-25）**：`openwolf init` 会用 pm2 托管后台守护进程（`wolf-daemon.js`：Express/WebSocket 端口 18790 + dashboard 18791 + file-watcher + cron）。本机未装 pm2 时只打印提示，**初始化和核心功能不受影响**（`.wolf` 协议、hooks、anatomy、designqc 均正常）；需要常驻 dashboard 或后台自动扫描再 `pnpm add -g pm2`（本机 pnpm 11.23.0 / npm 11.12.1 可用）。
 - **设计评审问题与修复状态（2026-11-24）**：①⑥ 移动端无导航 / 窄屏溢出——**不修**（设计基准 1920×1200，小屏不推荐）；② caption/信息性 `text.disabled` 对比度不足——**已修**（改 `#94A3B8` / `text.secondary`，InputLabel 同步；`palette.text.disabled` 本身保留给真正 disabled 控件）；③ 告警类型显示 `alerts.type_config_drift`——**已修**（`shared/alertTypes.ts` + 中英文文案 + 未知类型回退）；④ IconButton 无可访问名——**已修**（42 个全部补 `aria-label`）；⑤ `MatrixRain` 常驻 rAF、opacity 0.7 且无 reduced-motion——**未修**（可选）；⑦ 告警页 `maxWidth="lg"`(1200) 在 1920 下裁切——**已修**（改 `xl`）；⑧ 页面内容宽度不统一（Dashboard 全宽 / 部分 xl / 告警·报告 lg）——**已修**（2026-11-24 A 批 `5f2c086`：数据页统一 `xl`，表单页保留 `lg`）。P1 验证：构建通过；1920 验收脚本 10 路由全 PASS；前端单测 14 通过（2026-11-25 增至 18 通过 + `portTopology` 回归），`test_login.tsx` 仍因缺 `@testing-library/dom` 失败（既有问题）。截图在 `.wolf/designqc-captures/1920x1200/`。

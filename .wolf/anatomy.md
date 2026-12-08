@@ -1,6 +1,6 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-07T09:30:53.689Z
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-08T00:19:31.813Z
 > Files: 139 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../temp/ndm-design-review/
@@ -124,7 +124,7 @@
 
 - `test_audit_api.py` — 审计 API 端点测试 —— 临时库直接调端点函数（HTTP 层之下）。 (~5132 tok)
 - `test_audit_briefing.py` — AI 专家简报测试 —— prompt 构建（纯函数）+ 调用链 + 数据装配。 (~4013 tok)
-- `test_collect_settings.py` — 采集并发配置端点测试。 (~786 tok)
+- `test_collect_settings.py` — 采集并发配置端点测试。 (~802 tok)
 - `test_collect_stream.py` — 采集流式端点测试。 (~474 tok)
 - `test_collection_status.py` — 采集落库失败的状态映射测试。 (~438 tok)
 - `test_collector_service.py` — collector_service 型号/序列号/成员ID提取测试 — 重点：Aruba CX VSF 堆叠 (~3270 tok)
@@ -201,10 +201,10 @@
 
 ## frontend/src/components/devices/
 
-- `BatchCollectionPanel.tsx` — 当前并发槽位数（1–8，页面下拉 3–6）；槽位随该值变化 (~4812 tok)
+- `BatchCollectionPanel.tsx` — 当前并发槽位数（1–5，页面下拉 3–5）；槽位随该值变化 (~4812 tok)
 - `CollectResultDialog.tsx` — CollectResultDialog — renders modal (~1171 tok)
 - `DeviceCardGrid.tsx` — DeviceCardGrid (~1878 tok)
-- `DeviceTable.tsx` — DeviceTable — renders table (~2760 tok)
+- `DeviceTable.tsx` — DeviceTable — renders table (~2759 tok)
 - `FrontPanel.tsx` — 端口状态 → 颜色映射 (~5966 tok)
 - `ImportDialog.tsx` — ImportDialog — renders table, modal (~2784 tok)
 
@@ -265,7 +265,7 @@
 
 - `alertTypes.test.tsx` — 与 i18n/index.tsx 的 t(key, fallback) 行为一致 (~328 tok)
 - `batchCollectionFlow.test.tsx` — devices (~442 tok)
-- `batchPolicy.test.tsx` — outcome (~1739 tok)
+- `batchPolicy.test.tsx` — outcome (~1752 tok)
 - `collectorApi.test.tsx` — okResponse (~1134 tok)
 - `configHistoryDialog.test.tsx` — Recharts 依赖浏览器尺寸测量；这里只验证可访问性结构 (~462 tok)
 - `dateFormat.test.tsx` (~170 tok)
