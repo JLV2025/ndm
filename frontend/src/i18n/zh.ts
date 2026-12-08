@@ -898,6 +898,7 @@ const zh: Record<string, string> = {
   'workbench.enablePasswordHint': '留空则使用登录密码尝试提权',
   'workbench.login': '登录并连接',
   'workbench.loggingIn': '正在连接设备…',
+  'workbench.loginSlowHint': '设备登录可能较慢（ZGN/TACACS 约 25–30 秒），请勿关闭或刷新页面',
   'workbench.connected': '已连接',
   'workbench.disconnected': '未连接',
   'workbench.privileged': '特权模式',

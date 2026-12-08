@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import datetime
 import functools
+import logging
 
 from fastapi import APIRouter, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -24,6 +25,7 @@ from storage.device_dal import get_device_by_name, member_reject_message
 from utils.platform_map import map_device_platform
 
 router = APIRouter()
+logger = logging.getLogger("ndm.workbench")
 
 WORKBENCH_HTTP_ERRORS = {
     400: "invalid_request", 401: "session_required", 404: "not_found",
@@ -98,8 +100,15 @@ class CommandCheckBody(BaseModel):
 # ---------------------------------------------------------------- 登录 / 会话
 
 @router.post("/api/session/login")
-async def login(body: LoginBody):
-    """登录设备并建立持久会话；只建会话，不读配置。"""
+async def login(body: LoginBody, request: Request):
+    """登录设备并建立持久会话；只建会话，不读配置。
+
+    设备登录可能很慢（ZGN/TACACS 约 25–30 秒）；如果用户在请求返回前刷新/关闭
+    页面，服务端此时已建好会话但浏览器收不到结果。这里检测客户端断开并立即回收，
+    避免留下僵尸会话、逼出“强制接管”循环。
+    """
+    logger.info("[工作台] 登录请求 device=%s user=%s force=%s",
+                body.device_name, body.username, body.force)
     device = _device_or_404(body.device_name)
     rec = await asyncio.to_thread(
         functools.partial(
@@ -112,6 +121,15 @@ async def login(body: LoginBody):
             force=body.force,
         )
     )
+    if await request.is_disconnected():
+        await asyncio.to_thread(device_session.close_session, rec.session_id)
+        logger.info("[工作台] 登录客户端已断开，回收会话 device=%s session=%s",
+                    rec.device_name, rec.session_id[:8])
+        return JSONResponse(
+            status_code=499,
+            content={"detail": "客户端已断开，会话已回收",
+                     "error_code": "client_disconnected"},
+        )
     return {
         "session": device_session.session_meta(rec.session_id),
         "capabilities": {"ai": True, "config_mode": rec.privileged},
@@ -188,6 +206,7 @@ def _analyze_live(rec: device_session.SessionRecord, config: str) -> dict:
 async def get_config(x_session_id: str | None = Header(default=None, alias="X-Session-Id")):
     """读取实时 running-config 并重跑审计；行号与左侧展示严格同源。"""
     sid = _sid(x_session_id)
+    logger.info("[工作台] 读取配置请求 session=%s", sid[:8])
     device_session.get_session(sid)
     config = await asyncio.to_thread(device_session.read_running_config, sid)
     rec = device_session.get_session(sid)

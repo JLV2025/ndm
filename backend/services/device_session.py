@@ -450,6 +450,8 @@ def get_session(session_id: str | None) -> SessionRecord:
     with _registry_lock:
         rec = _sessions.get(session_id)
         if rec is None:
+            logger.info("[工作台] 会话查找失败 session=%s expired=%s",
+                        (session_id or "")[:8], session_id in _expired)
             if session_id in _expired:
                 raise SessionExpired("会话已过期或已关闭")
             raise SessionNotFound("会话不存在")

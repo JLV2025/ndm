@@ -70,6 +70,11 @@ const SessionBar: React.FC<SessionBarProps> = ({
             })}>
             {loginLoading ? t('workbench.loggingIn') : t('workbench.login')}
           </Button>
+          {loginLoading && (
+            <Typography variant="caption" color="text.secondary" sx={{ width: '100%' }}>
+              {t('workbench.loginSlowHint')}
+            </Typography>
+          )}
         </Box>
       ) : (
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>

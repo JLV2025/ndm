@@ -896,6 +896,7 @@ const en: Record<string, string> = {
   'workbench.enablePasswordHint': 'Leave blank to try the login password',
   'workbench.login': 'Log in & connect',
   'workbench.loggingIn': 'Connecting…',
+  'workbench.loginSlowHint': 'Device login can be slow (ZGN/TACACS takes ~25–30s). Do not close or refresh this page.',
   'workbench.connected': 'Connected',
   'workbench.disconnected': 'Disconnected',
   'workbench.privileged': 'Privileged',
