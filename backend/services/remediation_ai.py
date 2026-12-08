@@ -30,8 +30,9 @@ from utils.redact import redact_secrets
 MAX_PROMPT_CHARS = 12000
 DEFAULT_TIMEOUT = 45.0
 # 本地推理模型可能先输出 reasoning，预算太小会把正文挤成空（finish=length）。
-# 默认给足；配置了 extra_body 关闭思考链时实际消耗会小得多。
-DEFAULT_MAX_TOKENS = 3000
+# 默认给足；配置了 extra_body 关闭思考链时实际消耗会小得多（实测约 860 token）。
+DEFAULT_MAX_TOKENS = 4000
+MAX_RETRY_MAX_TOKENS = 8000
 
 _SYSTEM_PROMPT = (
     "你是一名资深网络工程师。你只根据给定的审计发现和配置片段给出修复建议。"
@@ -150,20 +151,29 @@ def _call_local_llm(prompt: str, *, timeout: float = DEFAULT_TIMEOUT,
             }
             # provider 级附加请求体（如本地推理模型的 enable_thinking: false）
             payload.update(p.get("extra_body") or {})
-            resp = http.post(
-                f"{str(p['base_url']).rstrip('/')}/chat/completions",
-                headers={"Authorization": f"Bearer {p.get('api_key', '')}",
-                         "Content-Type": "application/json"},
-                json=payload,
-                timeout=(5, timeout),
-                allow_redirects=False,          # 禁止重定向到公网
-            )
-            resp.raise_for_status()
-            text = (resp.json()["choices"][0]["message"]["content"] or "").strip()
-            if text:
-                return text, f"{p['name']}({p['model']})"
-            errors.append(f"{p['name']}: 空响应")
-            saw_other = True
+            url = f"{str(p['base_url']).rstrip('/')}/chat/completions"
+            headers = {"Authorization": f"Bearer {p.get('api_key', '')}",
+                       "Content-Type": "application/json"}
+            for _attempt in range(2):
+                resp = http.post(
+                    url, headers=headers, json=payload,
+                    timeout=(5, timeout),
+                    allow_redirects=False,      # 禁止重定向到公网
+                )
+                resp.raise_for_status()
+                choice = (resp.json().get("choices") or [{}])[0]
+                text = ((choice.get("message") or {}).get("content") or "").strip()
+                if text:
+                    return text, f"{p['name']}({p['model']})"
+                # 推理 token 吃光预算 → 翻倍重试一次（同一 provider，不换云端）
+                if (choice.get("finish_reason") == "length"
+                        and payload["max_tokens"] < MAX_RETRY_MAX_TOKENS):
+                    payload["max_tokens"] = min(
+                        payload["max_tokens"] * 2, MAX_RETRY_MAX_TOKENS)
+                    continue
+                errors.append(f"{p['name']}: 空响应")
+                saw_other = True
+                break
         except requests.Timeout:
             errors.append(f"{p['name']}: 超时")
             saw_timeout = True
