@@ -45,6 +45,11 @@ llm:
     api_key: local  # 本地端点通常无鉴权，填占位值即可
     model: qwen4-35b-a3b-ud-q4_k_xl
     local: true
+    # 推理模型建议关闭思考链：否则 reasoning 会吃光 max_tokens，正文可能为空。
+    # 字段原样并入请求体；不支持的端点会忽略未知字段。
+    extra_body:
+      chat_template_kwargs:
+        enable_thinking: false
   - name: DeepSeek
     base_url: https://api.deepseek.com/v1
     api_key: ""  # 通过环境变量 LLM_API_KEY_2 设置

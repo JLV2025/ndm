@@ -29,7 +29,9 @@ from utils.redact import redact_secrets
 
 MAX_PROMPT_CHARS = 12000
 DEFAULT_TIMEOUT = 45.0
-DEFAULT_MAX_TOKENS = 900
+# 本地推理模型可能先输出 reasoning，预算太小会把正文挤成空（finish=length）。
+# 默认给足；配置了 extra_body 关闭思考链时实际消耗会小得多。
+DEFAULT_MAX_TOKENS = 3000
 
 _SYSTEM_PROMPT = (
     "你是一名资深网络工程师。你只根据给定的审计发现和配置片段给出修复建议。"
@@ -137,19 +139,22 @@ def _call_local_llm(prompt: str, *, timeout: float = DEFAULT_TIMEOUT,
         try:
             http = requests.Session()
             http.trust_env = False              # 禁止环境代理把请求带出去
+            payload = {
+                "model": p["model"],
+                "messages": [
+                    {"role": "system", "content": _SYSTEM_PROMPT},
+                    {"role": "user", "content": prompt},
+                ],
+                "temperature": 0.2,
+                "max_tokens": max_tokens,
+            }
+            # provider 级附加请求体（如本地推理模型的 enable_thinking: false）
+            payload.update(p.get("extra_body") or {})
             resp = http.post(
                 f"{str(p['base_url']).rstrip('/')}/chat/completions",
                 headers={"Authorization": f"Bearer {p.get('api_key', '')}",
                          "Content-Type": "application/json"},
-                json={
-                    "model": p["model"],
-                    "messages": [
-                        {"role": "system", "content": _SYSTEM_PROMPT},
-                        {"role": "user", "content": prompt},
-                    ],
-                    "temperature": 0.2,
-                    "max_tokens": max_tokens,
-                },
+                json=payload,
                 timeout=(5, timeout),
                 allow_redirects=False,          # 禁止重定向到公网
             )
