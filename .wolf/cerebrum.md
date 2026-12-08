@@ -115,6 +115,7 @@
 - [2026-12-07] **第二轮重试串行 bug**：`retryNext` 一启动就 `shift` 队列，原循环条件 `i < retryConcurrency(maxConcurrent, retryQueue.length)` 会随队列缩短而提前结束，2 台只启动 1 个 worker；改为循环前先算 `retryWorkerCount`。
 - [2026-12-08] **多地区部署方向（讨论，未实施）**：采集必须就近（SSH 交互式，跨洲 RTT/丢包放大为超时重试），上传可集中；推荐"中心 Web/API/DB + 地区常驻采集代理"三层，代理主动拉任务、不直连 DB；管理员电脑只作浏览器。动态密码几小时过期 → **只能人工触发**，无凭据保管需求；密码仅内存转发、不落任务表/日志、用后即焚；定时采集改为"到期提醒 + 任务草稿 + 一次输入密码跨区分派"。前置条件：服务端全局并发队列 + 真正后端鉴权 + HTTPS。详见 `docs/superpowers/specs/2026-12-08-multi-region-deployment-discussion.md`。
 - [2026-12-08] **AI 修复工作台（实施）**：持久 SSH 会话（内存注册表、一设备一会话、空闲 10 分钟/总寿命 60 分钟、密码不落地）+ 实时 running-config 重跑 `engine.analyze`（行号同源）+ 本地模型只用证据片段（脱敏、≤80 行/8000 字符）+ 规则 `fix` 模板优先、AI 只适配占位符 + 结构化 JSON（每条命令带 explanation/risk/平台）+ 建议命令过 `check_commands` + **AI 绝不执行**；本地模型不可用时回退规则模板（source=rule，明确标注非 AI）。
+- [2026-12-08] **修复工作台改进（用户实测反馈）**：保存命令按平台（Cisco `copy running-config startup-config`，Aruba `write memory`）；设备输出含 `% Invalid input`/`Invalid input` 判为失败且跳过保存；预检只做危险命令/占位符/模式检查（不校验 CLI 语法，界面已明示）；发现面板改一页一条 + 顶部标签切换；命令控制台新增「AI 检查命令与输出」（本地模型，问题列表 + 修正命令 + 每条说明，填入不执行）。
 
 ## Key Learnings
 
@@ -189,6 +190,7 @@
 - **本机部署（2026-10-20 用户确认）**：NDM 浏览器始终在本机 → `BIND_HOST=127.0.0.1`；`backend/api/auth.py` 是死代码（前端登录页只调 `sessionManager.setCredentials`，不调 `/api/auth/login`），已删除；`/data` 静态挂载已删（文件统一走 `/api/data/...`）。
 - **SQLite 连接唯一入口 `_create_connection`**（WAL + `busy_timeout=30000` + foreign_keys）；采集写库失败 → `_save_data` 返回 error → `collect_device` 返回 `status=partial` + `db_error`，前端批量芯片/结果对话框显示「部分成功」。
 - **start.bat 验证方式**：复制到临时目录、只改端口、PATH 前置假的 `python.bat`/`npm.bat`，可验证分支而不停用户正在运行的服务；副本用二进制读写保持 CRLF（2026-10-20）。
+- [2026-12-08] Cisco IOS/IOS-XE 标准保存命令是 `copy running-config startup-config`（`write memory` 是旧别名）；AOS-CX 沿用 `write memory`。**预检无法做 CLI 语法校验**——设备没有 dry-run，语法错误只能执行后从输出识别（`% Invalid input` / `Invalid input:`）；工作台已按此标记失败并跳过保存。
 - **采集连接超时**：`collect_device` 硬编码 120s（`collector_service.py:780/857`），经 `DeviceConnection` 传给 Netmiko 的 `conn_timeout` / `auth_timeout` / `banner_timeout`；`settings.yaml` 的 `ssh_timeout`（20/20/20）**未被采集链路读取**。Ping 预检 2s + 子进程 5s + TCP22 回退 3s。
 - [2026-12-07] settings.yaml 写回：`get_writable_settings_path()`（`SETTINGS_CONFIG_PATH` > `config/settings.yaml`，不回退 example）+ ruamel 往返（保留注释）+ 临时文件 `os.replace`；`PUT /api/collect/settings` 只改 `collection.max_parallel`（1–5），页面下拉 3–5。
 - **ui-ux-pro-max 技能（2026-11-24 评估）**：本机已装 v2.5.0（`~/.claude/plugins/cache/...`）。适合做设计规则/配色/字体/图表选型/UX 审查（`--domain chart|ux|color|typography`）；`--stack` 有 react/nextjs/shadcn/tailwind，但**没有 MUI**，代码示例不能照抄（本项目 MUI v5，无 Tailwind/shadcn）。SKILL.md 里 "Stack: React Native" 只是上游模板示例，不是限制。
