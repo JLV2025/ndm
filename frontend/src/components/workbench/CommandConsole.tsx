@@ -1,13 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react'
 import {
-  Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent,
-  DialogTitle, FormControlLabel, Paper, TextField, ToggleButton, ToggleButtonGroup,
-  Typography,
+  Alert, Box, Button, Checkbox, Chip, CircularProgress, Dialog, DialogActions,
+  DialogContent, DialogTitle, FormControlLabel, Paper, TextField,
+  ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material'
+import { AutoAwesome } from '@mui/icons-material'
 import { useI18n } from '../../i18n'
 import { workbenchApi } from '../../services/api'
 import { parseApiError } from '../../shared/apiError'
-import type { WorkbenchCheckResponse } from '../../types'
+import type { WorkbenchCheckResponse, WorkbenchCommandCheck } from '../../types'
+import RemediationCard from './RemediationCard'
 
 export interface FillRequest {
   id: number
@@ -21,6 +23,7 @@ interface CommandConsoleProps {
   fillRequest: FillRequest | null
   onConfigChanged: () => void
   onSessionDead: () => void
+  height?: string
 }
 
 interface LogEntry {
@@ -31,13 +34,14 @@ interface LogEntry {
   output: string
   error: string
   saved: boolean
+  saveError: string
   configChanged: boolean
   durationMs: number
 }
 
 /** 中间命令控制台：预检 → 执行（配置模式二次确认）→ 输出日志。 */
 const CommandConsole: React.FC<CommandConsoleProps> = ({
-  sessionId, privileged, fillRequest, onConfigChanged, onSessionDead,
+  sessionId, privileged, fillRequest, onConfigChanged, onSessionDead, height,
 }) => {
   const { t } = useI18n()
   const [mode, setMode] = useState<'show' | 'config'>('show')
@@ -51,6 +55,11 @@ const CommandConsole: React.FC<CommandConsoleProps> = ({
   const [logs, setLogs] = useState<LogEntry[]>([])
   const logId = useRef(0)
   const logEndRef = useRef<HTMLDivElement>(null)
+  const executingRef = useRef(false)
+  const [aiOpen, setAiOpen] = useState(false)
+  const [aiLoading, setAiLoading] = useState(false)
+  const [aiResult, setAiResult] = useState<WorkbenchCommandCheck | null>(null)
+  const [aiError, setAiError] = useState('')
 
   useEffect(() => {
     logEndRef.current?.scrollIntoView?.({ block: 'end' })
@@ -79,7 +88,8 @@ const CommandConsole: React.FC<CommandConsoleProps> = ({
   }, [fillRequest?.id])
 
   const execute = async () => {
-    if (!sessionId) return
+    if (!sessionId || executingRef.current) return
+    executingRef.current = true
     setExecuting(true); setError('')
     try {
       const res = await workbenchApi.execute(sessionId, { text, mode, save })
@@ -91,6 +101,7 @@ const CommandConsole: React.FC<CommandConsoleProps> = ({
         output: res.output,
         error: res.error,
         saved: res.saved,
+        saveError: res.save_error,
         configChanged: res.config_changed,
         durationMs: res.duration_ms,
       }
@@ -103,9 +114,39 @@ const CommandConsole: React.FC<CommandConsoleProps> = ({
       setError(info.message)
       if (info.status === 410) onSessionDead()
     } finally {
+      executingRef.current = false
       setExecuting(false)
       setConfirmOpen(false)
     }
+  }
+
+  const clearAll = () => {
+    setText(''); setCheck(null); setLogs([]); setSave(false); setError('')
+  }
+
+  const checkWithAi = async () => {
+    if (!sessionId || !text.trim() || aiLoading) return
+    const last = logs[logs.length - 1]
+    setAiOpen(true); setAiLoading(true); setAiError(''); setAiResult(null)
+    try {
+      const res = await workbenchApi.commandCheck(sessionId, {
+        commands_text: text,
+        mode,
+        output: last?.output || '',
+        error_text: last?.error || '',
+      })
+      setAiResult(res)
+    } catch (e) {
+      setAiError(parseApiError(e).message)
+    } finally {
+      setAiLoading(false)
+    }
+  }
+
+  /** 把 AI 建议填入控制台并预检；绝不自动执行。 */
+  const fillFromAi = (cmd: string, cmdMode: 'show' | 'config') => {
+    setText(cmd); setMode(cmdMode); setCheck(null); setAiOpen(false)
+    void doCheck(cmd, cmdMode)
   }
 
   const blocked = Boolean(check?.blocked?.length || check?.mode_errors?.length)
@@ -114,7 +155,7 @@ const CommandConsole: React.FC<CommandConsoleProps> = ({
     status === 'success' ? 'success' : status === 'blocked' ? 'warning' : 'error'
 
   return (
-    <Paper sx={{ p: 1.5, height: '72vh', display: 'flex', flexDirection: 'column' }}>
+    <Paper sx={{ p: 1.5, height: height || '72vh', display: 'flex', flexDirection: 'column' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
         <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
           {t('workbench.consoleTitle')}
@@ -154,11 +195,19 @@ const CommandConsole: React.FC<CommandConsoleProps> = ({
           onClick={() => { if (mode === 'config') setConfirmOpen(true); else void execute() }}>
           {executing ? t('workbench.executing') : t('workbench.execute')}
         </Button>
-        {logs.length > 0 && (
+        <Button size="small" variant="outlined" startIcon={<AutoAwesome sx={{ fontSize: 14 }} />}
+          disabled={!text.trim() || !sessionId || aiLoading}
+          onClick={() => void checkWithAi()}>
+          {aiLoading ? t('workbench.aiChecking') : t('workbench.aiCheck')}
+        </Button>
+        {(logs.length > 0 || text.trim()) && (
           <Button size="small" color="inherit" sx={{ ml: 'auto' }}
-            onClick={() => setLogs([])}>{t('workbench.clearConsole')}</Button>
+            onClick={clearAll}>{t('workbench.clearConsole')}</Button>
         )}
       </Box>
+      <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5 }}>
+        {t('workbench.precheckHint')}
+      </Typography>
       {error && <Alert severity="error" sx={{ mt: 1 }}>{error}</Alert>}
       {check?.blocked?.map((b) => (
         <Alert key={`b-${b.cmd}`} severity="error" sx={{ mt: 1 }}>
@@ -196,6 +245,16 @@ const CommandConsole: React.FC<CommandConsoleProps> = ({
                           whiteSpace: 'pre-wrap', wordBreak: 'break-all', color: '#94A3B8' }}>
               {entry.output || entry.error}
             </pre>
+            {entry.error && entry.output && (
+              <Typography variant="caption" sx={{ display: 'block', color: 'error.main' }}>
+                {entry.error}
+              </Typography>
+            )}
+            {entry.saveError && (
+              <Typography variant="caption" sx={{ display: 'block', color: 'warning.main' }}>
+                {entry.saveError}
+              </Typography>
+            )}
           </Box>
         ))}
         <div ref={logEndRef} />
@@ -216,9 +275,78 @@ const CommandConsole: React.FC<CommandConsoleProps> = ({
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setConfirmOpen(false)}>{t('workbench.cancel')}</Button>
-          <Button color="warning" variant="contained" onClick={() => void execute()}>
+          <Button color="warning" variant="contained" disabled={executing}
+            onClick={() => void execute()}>
             {t('workbench.confirm')}
           </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={aiOpen} onClose={() => setAiOpen(false)} maxWidth="md" fullWidth>
+        <DialogTitle>{t('workbench.aiCheckTitle')}</DialogTitle>
+        <DialogContent>
+          <Typography variant="caption" color="text.secondary">
+            {t('workbench.aiCheckHint')}
+          </Typography>
+          {aiLoading && (
+            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', mt: 1 }}>
+              <CircularProgress size={16} />
+              <Typography variant="caption">{t('workbench.aiChecking')}</Typography>
+            </Box>
+          )}
+          {aiError && <Alert severity="error" sx={{ mt: 1 }}>{aiError}</Alert>}
+          {aiResult && (
+            <>
+              <Typography variant="subtitle2" sx={{ mt: 1, fontWeight: 700 }}>
+                {t('workbench.aiCheckProblems')}
+              </Typography>
+              {(aiResult.problems || []).length === 0 ? (
+                <Alert severity="success" sx={{ mt: 1 }}>
+                  {t('workbench.aiCheckNoProblems')}
+                </Alert>
+              ) : (aiResult.problems || []).map((p, i) => (
+                <Box key={`${p.command}-${i}`} sx={{
+                  mt: 1, p: 0.75, borderRadius: 1,
+                  bgcolor: 'rgba(2,6,23,0.55)', border: '1px solid', borderColor: 'divider',
+                }}>
+                  <Chip size="small" color={p.severity === 'error' ? 'error' : 'warning'}
+                    label={p.severity} sx={{ height: 18, fontSize: '0.58rem' }} />
+                  {p.command && (
+                    <pre style={{
+                      margin: '4px 0', fontFamily: '"Fira Code", monospace',
+                      fontSize: '0.68rem', whiteSpace: 'pre-wrap',
+                      wordBreak: 'break-all', color: '#5CE68C',
+                    }}>{p.command}</pre>
+                  )}
+                  <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>
+                    {p.problem}
+                  </Typography>
+                </Box>
+              ))}
+
+              <RemediationCard
+                state={{
+                  suggestion: {
+                    source: 'ai',
+                    provider: aiResult.provider,
+                    platform: aiResult.platform,
+                    summary: aiResult.summary,
+                    evidence_lines: [],
+                    suggested_commands: aiResult.suggested_commands || [],
+                    confidence: aiResult.confidence,
+                    caveats: aiResult.caveats || [],
+                  },
+                }}
+                platform={aiResult.platform}
+                onAnalyze={() => {}}
+                onFill={(cmd, cmdMode) => fillFromAi(cmd, cmdMode)}
+                onLocate={() => {}}
+              />
+            </>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setAiOpen(false)}>{t('workbench.aiCheckClose')}</Button>
         </DialogActions>
       </Dialog>
     </Paper>

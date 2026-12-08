@@ -199,8 +199,9 @@ const Workbench: React.FC = () => {
 
       {(session || configData) ? (
         <Grid container spacing={2}>
-          <Grid item xs={12} md={5}>
+          <Grid item xs={12} md={7}>
             <LiveConfigPanel
+              height="72vh"
               config={configData?.config || ''}
               findings={findings}
               loading={configLoading}
@@ -214,41 +215,47 @@ const Workbench: React.FC = () => {
               onLocateFinding={setSelectedKey}
             />
           </Grid>
-          <Grid item xs={12} md={3}>
-            <CommandConsole
-              sessionId={session?.session_id || null}
-              privileged={Boolean(session?.privileged)}
-              fillRequest={fillRequest}
-              onConfigChanged={() => void refreshConfig()}
-              onSessionDead={handleSessionDead}
-            />
-          </Grid>
-          <Grid item xs={12} md={4}>
-            <FindingPanel
-              findings={findings}
-              selectedKey={selectedKey}
-              onSelect={setSelectedKey}
-              onLocate={handleLocate}
-              renderExtra={(finding) => {
-                const exempt = isExempted(finding)
-                return (
-                  <RemediationCard
-                    state={aiStates[finding.key]}
-                    disabled={exempt || Boolean(configData?.analysis_error)}
-                    disabledReason={exempt
-                      ? t('workbench.aiBlocked')
-                      : configData?.analysis_error || ''}
-                    platform={configData?.engine_platform
-                      || String(configData?.device_info?.platform || '')}
-                    onAnalyze={() => void analyzeFinding(finding)}
-                    onFill={(text, mode) => setFillRequest({
-                      id: ++fillId.current, text, mode,
-                    })}
-                    onLocate={handleLocate}
-                  />
-                )
-              }}
-            />
+          <Grid item xs={12} md={5}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, height: '72vh' }}>
+              <Box sx={{ flex: 1, minHeight: 0 }}>
+                <FindingPanel
+                  height="100%"
+                  findings={findings}
+                  selectedKey={selectedKey}
+                  onSelect={setSelectedKey}
+                  onLocate={handleLocate}
+                  renderExtra={(finding) => {
+                    const exempt = isExempted(finding)
+                    return (
+                      <RemediationCard
+                        state={aiStates[finding.key]}
+                        disabled={exempt || Boolean(configData?.analysis_error)}
+                        disabledReason={exempt
+                          ? t('workbench.aiBlocked')
+                          : configData?.analysis_error || ''}
+                        platform={configData?.engine_platform
+                          || String(configData?.device_info?.platform || '')}
+                        onAnalyze={() => void analyzeFinding(finding)}
+                        onFill={(text, mode) => setFillRequest({
+                          id: ++fillId.current, text, mode,
+                        })}
+                        onLocate={handleLocate}
+                      />
+                    )
+                  }}
+                />
+              </Box>
+              <Box sx={{ flex: 1, minHeight: 0 }}>
+                <CommandConsole
+                  height="100%"
+                  sessionId={session?.session_id || null}
+                  privileged={Boolean(session?.privileged)}
+                  fillRequest={fillRequest}
+                  onConfigChanged={() => void refreshConfig()}
+                  onSessionDead={handleSessionDead}
+                />
+              </Box>
+            </Box>
           </Grid>
         </Grid>
       ) : (

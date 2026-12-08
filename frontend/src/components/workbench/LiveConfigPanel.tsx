@@ -18,12 +18,13 @@ interface LiveConfigPanelProps {
   storedAudit?: { week: string; collected_at: string; config_hash: string } | null
   focusLine: number | null
   onLocateFinding: (key: string) => void
+  height?: string
 }
 
 /** 左侧实时配置：行号、搜索、finding 标红、点击定位。 */
 const LiveConfigPanel: React.FC<LiveConfigPanelProps> = ({
   config, findings, loading, error, analysisError, auxWarnings,
-  configHash, fetchedAt, storedAudit, focusLine, onLocateFinding,
+  configHash, fetchedAt, storedAudit, focusLine, onLocateFinding, height,
 }) => {
   const { t } = useI18n()
   const lines = useMemo(() => (config || '').split('\n'), [config])
@@ -42,7 +43,7 @@ const LiveConfigPanel: React.FC<LiveConfigPanelProps> = ({
   }, [focusLine])
 
   return (
-    <Paper sx={{ p: 1.5, height: '72vh', display: 'flex', flexDirection: 'column' }}>
+    <Paper sx={{ p: 1.5, height: height || '72vh', display: 'flex', flexDirection: 'column' }}>
       <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', mb: 1 }}>
         <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
           {t('workbench.configTitle')}

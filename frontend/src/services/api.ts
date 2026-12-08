@@ -494,6 +494,16 @@ export const workbenchApi = {
   close: (id: string): Promise<{ closed: boolean; session_id: string; already_closed: boolean }> =>
     apiJson.post('/session/close', null, withSession(id)).then(res => res.data),
 
+  /** AI 检查输入命令与设备输出（仅本地模型） */
+  commandCheck: (id: string, payload: {
+    commands_text: string
+    mode: 'show' | 'config'
+    output?: string
+    error_text?: string
+  }): Promise<import('../types').WorkbenchCommandCheck> =>
+    apiJson.post('/session/command-check', payload,
+      { ...withSession(id), timeout: 90000 }).then(res => res.data),
+
   /** 本地模型可能较慢（默认 45s 超时），前端给 90s */
   remediation: (id: string, payload: {
     finding_key: string

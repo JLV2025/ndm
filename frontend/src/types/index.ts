@@ -670,6 +670,29 @@ export interface WorkbenchSnippet {
   chars: number
 }
 
+export interface WorkbenchCommandProblem {
+  command: string
+  problem: string
+  severity: 'error' | 'warning'
+}
+
+/** AI 检查命令与设备输出的结果 */
+export interface WorkbenchCommandCheck {
+  source: 'ai'
+  provider?: string
+  device?: string
+  platform?: string
+  mode: 'show' | 'config'
+  summary: string
+  problems: WorkbenchCommandProblem[]
+  suggested_commands: WorkbenchSuggestedCommand[]
+  confidence: 'high' | 'medium' | 'low'
+  caveats: string[]
+  generated_at?: string
+  duration_ms?: number
+  session?: WorkbenchSession | null
+}
+
 export interface WorkbenchSuggestion {
   source: 'ai' | 'rule'
   provider?: string

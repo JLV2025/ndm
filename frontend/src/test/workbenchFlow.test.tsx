@@ -1,11 +1,14 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { I18nProvider } from '../i18n'
 import SessionBar from '../components/workbench/SessionBar'
 import CommandConsole from '../components/workbench/CommandConsole'
 import RemediationCard from '../components/workbench/RemediationCard'
-import type { WorkbenchSession, WorkbenchSuggestion } from '../types'
+import FindingPanel from '../components/workbench/FindingPanel'
+import type {
+  WorkbenchFinding, WorkbenchSession, WorkbenchSuggestion,
+} from '../types'
 
 vi.mock('../services/api', () => ({
   deviceApi: { list: vi.fn(() => Promise.resolve({ data: [] })) },
@@ -18,6 +21,7 @@ vi.mock('../services/api', () => ({
     close: vi.fn(),
     status: vi.fn(),
     remediation: vi.fn(),
+    commandCheck: vi.fn(),
   },
 }))
 
@@ -143,6 +147,83 @@ describe('CommandConsole', () => {
       's1', { text: 'ntp server 1.1.1.1', mode: 'config', save: false }))
   })
 
+  it('执行中确认按钮不可重复点击', async () => {
+    vi.mocked(workbenchApi.check).mockResolvedValue({
+      commands: ['ntp server 1.1.1.1'], blocked: [], warnings: [], mode_errors: [],
+    })
+    let resolveExec: (value: any) => void = () => {}
+    vi.mocked(workbenchApi.execute).mockReturnValue(
+      new Promise((resolve) => { resolveExec = resolve }) as any)
+
+    renderWithI18n(
+      <CommandConsole sessionId="s1" privileged fillRequest={null}
+        onConfigChanged={() => {}} onSessionDead={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: '配置' }))
+    fireEvent.change(screen.getByPlaceholderText('输入命令，一行一条…'),
+      { target: { value: 'ntp server 1.1.1.1' } })
+    fireEvent.click(screen.getByRole('button', { name: '预检' }))
+    await waitFor(() => expect(
+      screen.getByRole('button', { name: '执行' })).not.toBeDisabled())
+    fireEvent.click(screen.getByRole('button', { name: '执行' }))
+    fireEvent.click(screen.getByRole('button', { name: '确认' }))
+    await waitFor(() => expect(workbenchApi.execute).toHaveBeenCalledTimes(1))
+    expect(screen.getByRole('button', { name: '确认' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: '确认' }))
+    expect(workbenchApi.execute).toHaveBeenCalledTimes(1)
+
+    resolveExec({
+      status: 'success', output: 'ok', error: '', error_code: '',
+      mode: 'config', commands: ['ntp server 1.1.1.1'], blocked: [], warnings: [],
+      config_changed: true, saved: false, save_error: '',
+      output_truncated: false, session_alive: true, duration_ms: 10,
+      session: SESSION,
+    })
+    await waitFor(() => expect(
+      screen.getByRole('button', { name: '执行' })).not.toBeDisabled())
+  })
+
+  it('AI 检查命令与输出，展示问题并支持填入（不执行）', async () => {
+    vi.mocked(workbenchApi.commandCheck).mockResolvedValue({
+      source: 'ai', provider: 'local(test)', platform: 'cisco', mode: 'config',
+      summary: '命令在该平台不合法',
+      problems: [{ command: 'ip tacacs source-interface Vlan 1',
+                   problem: '该平台不支持此命令', severity: 'error' }],
+      suggested_commands: [{
+        command: 'ip tacacs source-interface Vlan 1',
+        explanation: '改用该平台支持的写法', risk: 'medium', mode: 'config',
+        check: { blocked: false, warnings: [], blocked_reason: '' },
+      }],
+      confidence: 'high', caveats: [], generated_at: 'x', duration_ms: 10,
+    })
+    vi.mocked(workbenchApi.check).mockResolvedValue({
+      commands: ['ip tacacs source-interface Vlan 1'],
+      blocked: [], warnings: [], mode_errors: [],
+    })
+    renderWithI18n(
+      <CommandConsole sessionId="s1" privileged fillRequest={null}
+        onConfigChanged={() => {}} onSessionDead={() => {}} />)
+    fireEvent.change(screen.getByPlaceholderText('输入命令，一行一条…'),
+      { target: { value: 'ip tacacs source-interface Vlan 1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'AI 检查命令与输出' }))
+    await waitFor(() => expect(workbenchApi.commandCheck).toHaveBeenCalledWith(
+      's1', expect.objectContaining({ commands_text: 'ip tacacs source-interface Vlan 1' })))
+    expect(screen.getByText('该平台不支持此命令')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '填入配置' }))
+    expect(screen.getByPlaceholderText('输入命令，一行一条…'))
+      .toHaveValue('ip tacacs source-interface Vlan 1')
+    expect(workbenchApi.execute).not.toHaveBeenCalled()
+  })
+
+  it('清空按钮同时清空输入与输出', () => {
+    renderWithI18n(
+      <CommandConsole sessionId="s1" privileged fillRequest={null}
+        onConfigChanged={() => {}} onSessionDead={() => {}} />)
+    const input = screen.getByPlaceholderText('输入命令，一行一条…')
+    fireEvent.change(input, { target: { value: 'show clock' } })
+    fireEvent.click(screen.getByRole('button', { name: '清空' }))
+    expect(input).toHaveValue('')
+  })
+
   it('AI 填入触发预检但不执行', async () => {
     vi.mocked(workbenchApi.check).mockResolvedValue({
       commands: ['show clock'], blocked: [], warnings: [], mode_errors: [],
@@ -170,6 +251,41 @@ const SUGGESTION: WorkbenchSuggestion = {
     },
   ],
 }
+
+function makeFinding(key: string, ruleId: string, title: string, level: string): WorkbenchFinding {
+  return {
+    key, rule_id: ruleId, title, level, source: '公司总部', severity: 'should',
+    controls: [], platform: '全部', evidence: [], lines: [1], locatable: true,
+    current: '', fix: '', why: '', note: '',
+  }
+}
+
+function FindingHost({ findings }: { findings: WorkbenchFinding[] }) {
+  const [key, setKey] = useState<string | null>(null)
+  return (
+    <FindingPanel findings={findings} selectedKey={key}
+      onSelect={setKey} onLocate={() => {}} />
+  )
+}
+
+describe('FindingPanel 分页卡片', () => {
+  it('一页一条，点击标签切换；上/下一条可用', () => {
+    const findings = [
+      makeFinding('r1#0', 'r1', '问题一', '强烈建议'),
+      makeFinding('r2#0', 'r2', '问题二', '改进建议'),
+    ]
+    renderWithI18n(<FindingHost findings={findings} />)
+    expect(screen.getAllByText('问题一').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getByText('1 / 2')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('问题二'))
+    expect(screen.getByText('2 / 2')).toBeInTheDocument()
+    expect(screen.getAllByText('问题二').length).toBeGreaterThanOrEqual(1)
+
+    fireEvent.click(screen.getByRole('button', { name: '上一条' }))
+    expect(screen.getByText('1 / 2')).toBeInTheDocument()
+  })
+})
 
 describe('RemediationCard', () => {
   it('展示平台、命令与简洁说明，填入只回调不执行', () => {
