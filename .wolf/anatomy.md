@@ -1,6 +1,6 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-08T00:19:31.813Z
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-08T00:54:02.138Z
 > Files: 139 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../temp/ndm-design-review/
@@ -201,7 +201,7 @@
 
 ## frontend/src/components/devices/
 
-- `BatchCollectionPanel.tsx` — 当前并发槽位数（1–5，页面下拉 3–5）；槽位随该值变化 (~4812 tok)
+- `BatchCollectionPanel.tsx` — 当前并发槽位数（1–5，页面下拉 3–5）；槽位随该值变化 (~4816 tok)
 - `CollectResultDialog.tsx` — CollectResultDialog — renders modal (~1171 tok)
 - `DeviceCardGrid.tsx` — DeviceCardGrid (~1878 tok)
 - `DeviceTable.tsx` — DeviceTable — renders table (~2759 tok)
@@ -229,7 +229,7 @@
 - `ComplianceStandard.tsx` — 档位 → 配色，与查看器审计模式保持一致（刻意不用红色系：这是建议强度不是违规等级） (~7913 tok)
 - `Dashboard.tsx` — 区间流量 Top10 —— 周锚定计数器差值算出的区间平均速率，不是瞬时速率 (~11956 tok)
 - `DeviceDetail.tsx` — DeviceDetail (~6893 tok)
-- `DeviceList.tsx` — 单个设备的完整收集流程（Ping → Collect）。position < 0 / skipPing 表示第二轮重试。 (~8160 tok)
+- `DeviceList.tsx` — 单个设备的完整收集流程（Ping → Collect）。position < 0 / skipPing 表示第二轮重试。 (~8290 tok)
 - `Lifecycle.tsx` — 生命周期页 —— 全部物理设备（堆叠成员逐台 + 单机）一行一台。 (~4946 tok)
 - `LLMSettings.tsx` — LLM 配置页：日志分析与专家简报共用，Provider 列表顺序即回退顺序 (~1911 tok)
 - `LogAnalyzer.tsx` — 严重级别 → 颜色 (数字→hex) (~6929 tok)

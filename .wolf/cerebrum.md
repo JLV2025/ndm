@@ -111,6 +111,7 @@
 - [2026-12-07] **页面并发选择（方案 B，用户选定）**：设备清单页并发下拉 3/4/5（默认 5），选择后 `PUT /api/collect/settings` 持久化到 `settings.yaml`；`ruamel.yaml` 往返保留注释 + 原子替换；后端钳制 1–5，UI 只暴露 3–5；前端每批开始前再读一次配置，兼容外部修改。
 - [2026-12-07] **批量采集进度/动画（用户选定 D，持续打磨）**：批量采集改为每台设备一条 SSE 流（`POST /api/collect/{device}/stream`，进度+最终结果同连接），解决 6 并发时浏览器 6 连接被长 POST 占满、进度轮询被挤掉的问题；大环 + 槽位小环（1–5，页面 3–5），0% 也有可见轨道、100px 宽显示完整设备名；完成一台时绿环 1.6s 弹跳/滚入大环，彩色礼花（18 粒子 + 双层扩散环）炸开，大环在爆炸结束后才跳到新进度；`prefers-reduced-motion` 关闭动画。
 - [2026-12-08] **并发上限 5（用户定案）**：默认 5、页面 3–5、后端 1–5；5 条 SSE 留 1 条浏览器连接给普通 API；不再考虑 8。
+- [2026-12-08] **批量队列改滚动 worker（用户定案）**：去掉首轮 `Promise.all` 批次屏障；5 个 worker 各自从共享队列取下一台，完成即取下一台；首轮样本按位置异步收集，满 5 台再判定网络/密码/磁盘，判定期间队列继续滚动；小环 52→65px（+25%），飞行环同尺寸。
 - [2026-12-07] **第二轮重试串行 bug**：`retryNext` 一启动就 `shift` 队列，原循环条件 `i < retryConcurrency(maxConcurrent, retryQueue.length)` 会随队列缩短而提前结束，2 台只启动 1 个 worker；改为循环前先算 `retryWorkerCount`。
 
 ## Key Learnings
@@ -166,6 +167,7 @@
 - 选择联动（bug-300）：凡按当前选中项加载的面板，必须让加载 effect 依赖它（或整块条件渲染）——查看器审计模式曾缺这条依赖，切设备后**静默显示旧设备的配置**（config/指纹/周次全旧）。修的约定：**面板永不显示别的设备的数据**（信封自带 device 字段做归属守卫，不一致就重跑）。
 - 批量收集进度用**步骤级加权** `sum(progress)/total`（React 18 批处理会让 N=2 卡死）；SSE 在 Vite 代理不可靠 → **800ms 轮询**；`setBatchStatus` 要 spread 保留字段；`_set_progress` 传当前 pct。
 - [2026-12-07] 批量进度：`BatchCollectionPanel` 新增 `concurrency` prop；每台设备用 `collectStream` 的 SSE 进度更新 `statuses`（不再单独轮询）；总环用步骤加权 `overallPct`，飞行/爆炸期间用 `displayedPct` 憋住、爆炸后跳到最新；槽位按 `activeNames` 填充，空位显示 `待分配`；完成触发绿环弹跳 + 彩色礼花。
+- [2026-12-08] 批量采集去掉“首轮 5 台全部完成才继续”的屏障：5 个 worker 滚动取队列，完成即取下一台；首轮样本只用于异步熔断判定，不阻塞队列。
 - [2026-12-07] 浏览器 per-origin HTTP/1.1 连接上限 6：6 条长 POST 会挤掉进度 GET；批量进度必须与收集共用连接（SSE 流）；本机默认 5，留一条给普通 API。
 - `for` 循环别用 `queue.length`（预计算）；`Promise.all` 必须有 `finally`。
 - Blob 下载延迟 1s revoke（先 appendChild）；CSV 三件套 = BOM + CRLF/RFC4180 + Blob 时机。
