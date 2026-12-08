@@ -46,6 +46,7 @@ const Workbench: React.FC = () => {
   const [closeOpen, setCloseOpen] = useState(false)
   const [snack, setSnack] = useState('')
   const expiryChecked = useRef(false)
+  const configRequestRef = useRef(false)
 
   /** 会话已失效（404/410）：清空状态并回到登录表单，避免拿着死会话卡住。 */
   const handleSessionDead = useCallback(() => {
@@ -87,7 +88,10 @@ const Workbench: React.FC = () => {
 
   const refreshConfig = useCallback(async (sid?: string) => {
     const sessionId = sid || session?.session_id
-    if (!sessionId) return
+    if (!sessionId || configRequestRef.current) return
+    configRequestRef.current = true
+    // eslint-disable-next-line no-console
+    console.info('[workbench] config request', sessionId.slice(0, 8))
     setConfigLoading(true); setConfigError('')
     try {
       const data = await workbenchApi.config(sessionId)
@@ -106,6 +110,7 @@ const Workbench: React.FC = () => {
         setConfigError(info.message)
       }
     } finally {
+      configRequestRef.current = false
       setConfigLoading(false)
     }
   }, [session?.session_id, handleSessionDead])
@@ -117,10 +122,17 @@ const Workbench: React.FC = () => {
     setLoginLoading(true); setLoginError(''); setLoginErrorCode('')
     try {
       const res = await workbenchApi.login({ device_name: deviceName, ...payload })
+      const sid = res.session?.session_id
+      // eslint-disable-next-line no-console
+      console.info('[workbench] login ok', sid ? sid.slice(0, 8) : '(missing session_id)')
+      if (!sid) {
+        setLoginError('登录成功但响应缺少会话标识，请刷新页面后重试')
+        return
+      }
       setSession(res.session)
       setMetaStamp(Date.now())
       expiryChecked.current = false
-      await refreshConfig(res.session.session_id)
+      await refreshConfig(sid)
     } catch (e) {
       const info = parseApiError(e)
       setLoginError(info.message)
@@ -151,6 +163,13 @@ const Workbench: React.FC = () => {
     setSession(null); setConfigData(null); setSelectedKey(null)
     setSnack(t('workbench.disconnected'))
   }, [session, t])
+
+  // 兜底：只要有会话但还没有配置结果/加载/错误，就补发一次配置请求。
+  // 防止登录处理里的请求因页面状态竞态没有发出，页面停在空白。
+  useEffect(() => {
+    if (!session?.session_id || configData || configLoading || configError) return
+    void refreshConfig(session.session_id)
+  }, [session?.session_id, configData, configLoading, configError, refreshConfig])
 
   const handleLocate = useCallback((lines: number[]) => {
     if (lines?.length) setFocusLine(lines[0])
