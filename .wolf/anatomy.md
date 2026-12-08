@@ -1,6 +1,6 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-08T05:23:08.502Z
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-08T05:56:43.679Z
 > Files: 161 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../temp/ndm-design-review/
@@ -94,7 +94,7 @@
 - `lifecycle.py` — 设备生命周期 API —— EoL 与保修期的登记、批量导入、刷新与概况。 (~1945 tok)
 - `logs.py` — 日志分析 API 路由 (~2678 tok)
 - `retention.py` — 数据清理 API —— 用户选保留周数、预览、确认后执行。 (~1649 tok)
-- `session.py` — 修复工作台会话 API —— 登录、实时配置、命令执行、心跳与关闭。 (~3930 tok)
+- `session.py` — 修复工作台会话 API —— 登录、实时配置、命令执行、心跳与关闭。 (~4154 tok)
 
 ## backend/collectors/
 
@@ -113,7 +113,7 @@
 - `audit_scheduler.py` — 采集后自动审计（去抖）。 (~634 tok)
 - `batch_exec.py` — 批量命令执行 —— 危险命令预检 + 单台执行器。 (~2414 tok)
 - `collector_service.py` — 配置收集服务 (~24368 tok)
-- `device_session.py` — 设备持久会话 —— 登录一次，保持一条 SSH 连接供修复工作台逐条执行命令。 (~6997 tok)
+- `device_session.py` — 设备持久会话 —— 登录一次，保持一条 SSH 连接供修复工作台逐条执行命令。 (~7036 tok)
 - `eox_client.py` — Cisco EoX 客户端 —— 按型号批量查生命周期（停止销售 / 停止支持）。 (~1613 tok)
 - `lifecycle_status.py` — 生命周期三色判定 —— 唯一实现（spec 第十三节） (~645 tok)
 - `remediation_ai.py` — 本地模型修复建议 —— 按设备平台给出命令与简洁说明。 (~6881 tok)
@@ -232,12 +232,12 @@
 - `FindingPanel.tsx` — 高级功能（AI 建议）由父组件注入，避免面板耦合请求逻辑 (~2289 tok)
 - `LiveConfigPanel.tsx` — 左侧实时配置：行号、搜索、finding 标红、点击定位。 (~1456 tok)
 - `RemediationCard.tsx` — 单条 finding 的 AI 建议：按平台给出命令 + 简洁说明；只填入，不执行。 (~2350 tok)
-- `SessionBar.tsx` — 顶部会话栏：设备选择 + 登录表单；登录后显示会话状态与 TTL。 (~1448 tok)
+- `SessionBar.tsx` — 顶部会话栏：设备选择 + 登录表单；登录后显示会话状态与 TTL。 (~1505 tok)
 
 ## frontend/src/i18n/
 
-- `en.ts` — Declares en (~13453 tok)
-- `zh.ts` — Declares zh (~9968 tok)
+- `en.ts` — Declares en (~13488 tok)
+- `zh.ts` — Declares zh (~9989 tok)
 
 ## frontend/src/pages/
 
