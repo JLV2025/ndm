@@ -556,3 +556,138 @@ export interface BatchHistoryDetail {
   batch: BatchRun
   results: BatchResultRow[]
 }
+
+// ---------------------------------------------------------------- 修复工作台
+
+/** 持久设备会话（服务端内存中的一条 SSH 连接） */
+export interface WorkbenchSession {
+  session_id: string
+  device: string
+  device_ip: string
+  device_type: string
+  device_platform: string
+  location: string
+  username: string
+  privileged: boolean
+  enable_error: string
+  idle_timeout_seconds: number
+  max_lifetime_seconds: number
+  idle_expires_in_seconds: number
+  hard_expires_in_seconds: number
+  created_at: string
+  last_active_at: string
+  command_count: number
+  config_dirty: boolean
+  has_analysis: boolean
+}
+
+export interface WorkbenchCapabilities {
+  ai: boolean
+  config_mode: boolean
+}
+
+export interface WorkbenchLoginResponse {
+  session: WorkbenchSession
+  capabilities: WorkbenchCapabilities
+}
+
+export interface WorkbenchFinding extends AuditFinding {
+  /** `${rule_id}#${index}` —— AI 建议请求的稳定标识 */
+  key: string
+}
+
+/** 实时配置 + 对实时文本重跑审计的结果 */
+export interface WorkbenchConfigResponse {
+  session: WorkbenchSession
+  device: string
+  platform: string
+  engine_platform: string
+  config: string
+  config_hash: string
+  config_lines: number
+  config_bytes: number
+  fetched_at: string
+  findings: WorkbenchFinding[]
+  counts: Record<string, number>
+  port_roles: Record<string, unknown>
+  exempt_count: number
+  device_info: Record<string, any>
+  ruleset_hash: string
+  exceptions_hash: string
+  analysis_source: 'live'
+  aux_from: 'last_collection' | 'none'
+  aux_warnings: string[]
+  stored_audit: { week: string; collected_at: string; config_hash: string } | null
+  analysis_error: string
+}
+
+export interface WorkbenchCheckError {
+  cmd: string
+  reason: string
+}
+
+export interface WorkbenchCommandResult {
+  status: 'success' | 'failed' | 'blocked'
+  output: string
+  error: string
+  error_code: string
+  mode: 'show' | 'config'
+  commands: string[]
+  blocked: WorkbenchCheckError[]
+  warnings: WorkbenchCheckError[]
+  config_changed: boolean
+  saved: boolean
+  save_error: string
+  output_truncated: boolean
+  session_alive: boolean
+  duration_ms: number
+  session: WorkbenchSession | null
+}
+
+export interface WorkbenchCheckResponse {
+  commands: string[]
+  blocked: WorkbenchCheckError[]
+  warnings: WorkbenchCheckError[]
+  mode_errors: WorkbenchCheckError[]
+}
+
+export interface WorkbenchSuggestedCommand {
+  command: string
+  explanation: string
+  risk: 'low' | 'medium' | 'high'
+  mode: 'show' | 'config'
+  check: {
+    blocked: boolean
+    warnings: WorkbenchCheckError[]
+    blocked_reason: string
+  }
+}
+
+export interface WorkbenchSnippet {
+  text: string
+  lines: number[]
+  truncated: boolean
+  chars: number
+}
+
+export interface WorkbenchSuggestion {
+  source: 'ai' | 'rule'
+  provider?: string
+  device?: string
+  platform?: string
+  finding_rule_id?: string
+  summary: string
+  evidence_lines: number[]
+  suggested_commands: WorkbenchSuggestedCommand[]
+  confidence: 'high' | 'medium' | 'low'
+  caveats: string[]
+  snippet?: WorkbenchSnippet
+  generated_at?: string
+  duration_ms?: number
+  config_hash?: string
+  ruleset_hash?: string
+  exceptions_hash?: string
+  finding_key?: string
+  finding?: WorkbenchFinding
+  session?: WorkbenchSession | null
+}

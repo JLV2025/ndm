@@ -21,6 +21,7 @@ import AuditExceptionDialog from '../components/AuditExceptionDialog'
 import BriefingDialog from '../components/BriefingDialog'
 import { useI18n } from '../i18n'
 import { formatDate, formatDateTime } from '../shared/dateFormat'
+import { EXEMPT_COLOR, findingColor, isExempted, levelColor } from '../shared/auditFindings'
 
 /** 语义颜色常量 — 对应 MUI OLED Dark 主题 */
 const DIFF_COLORS = {
@@ -29,25 +30,6 @@ const DIFF_COLORS = {
   same: { text: '#94A3B8' },
   info: { text: '#F8FAFC' },
 } as const
-
-/** 审计：档位 → 配色。**刻意不用红色系**——这是"建议强度"不是"违规等级"，
- *  用红会让人读成合规清单，与"本页为建议，非强制"的定位冲突。 */
-const LEVEL_COLORS: Record<string, { bg: string; text: string; border: string }> = {
-  '强烈建议': { bg: 'rgba(245,158,11,0.14)', text: '#FBBF24', border: '#F59E0B' },
-  '风险提示': { bg: 'rgba(168,85,247,0.14)', text: '#C084FC', border: '#A855F7' },
-  '改进建议': { bg: 'rgba(59,130,246,0.12)', text: '#60A5FA', border: '#3B82F6' },
-  '可选优化': { bg: 'rgba(148,163,184,0.12)', text: '#94A3B8', border: '#64748B' },
-  '需人工判断': { bg: 'rgba(45,212,110,0.10)', text: '#5CE68C', border: '#2DD46E' },
-}
-const levelColor = (lv: string) => LEVEL_COLORS[lv] || LEVEL_COLORS['改进建议']
-
-/** 审计：命中「已批准例外」的条目 → 中性灰（它已不属待办，但仍要可见可追溯）。
- *  已过期的例外**不用这个色**：它已回到普通统计，只加一个橙色戳记提醒复核。 */
-const EXEMPT_COLOR = { bg: 'rgba(148,163,184,0.10)', text: '#94A3B8', border: '#64748B' }
-const isExempted = (f: { exempt?: { status: string } }) =>
-  f.exempt?.status === 'active' || f.exempt?.status === 'expiring'
-const findingColor = (f: { level: string; exempt?: { status: string } }) =>
-  isExempted(f) ? EXEMPT_COLOR : levelColor(f.level)
 
 function computeLCS(oldLines: string[], newLines: string[]): { type: 'same' | 'added' | 'removed'; text: string }[] {
   const m = oldLines.length

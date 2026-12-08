@@ -461,4 +461,48 @@ export const lifecycleApi = {
     apiJson.get('/lifecycle/overview').then(res => res.data),
 }
 
+// 修复工作台：会话凭证走 X-Session-Id 请求头（不进 URL）
+const withSession = (sessionId: string) => ({
+  headers: { 'X-Session-Id': sessionId },
+})
+
+export const workbenchApi = {
+  login: (payload: {
+    device_name: string
+    username: string
+    password: string
+    enable_password?: string
+  }): Promise<import('../types').WorkbenchLoginResponse> =>
+    apiJson.post('/session/login', payload).then(res => res.data),
+
+  status: (id: string): Promise<{ session: import('../types').WorkbenchSession }> =>
+    apiJson.get('/session/status', withSession(id)).then(res => res.data),
+
+  config: (id: string): Promise<import('../types').WorkbenchConfigResponse> =>
+    apiJson.get('/session/config', withSession(id)).then(res => res.data),
+
+  check: (text: string, mode: 'show' | 'config'): Promise<import('../types').WorkbenchCheckResponse> =>
+    apiJson.post('/session/check', { text, mode }).then(res => res.data),
+
+  execute: (id: string, payload: { text: string; mode: 'show' | 'config'; save: boolean }):
+    Promise<import('../types').WorkbenchCommandResult> =>
+    apiJson.post('/session/execute', payload, withSession(id)).then(res => res.data),
+
+  heartbeat: (id: string): Promise<{ session: import('../types').WorkbenchSession }> =>
+    apiJson.post('/session/heartbeat', null, withSession(id)).then(res => res.data),
+
+  close: (id: string): Promise<{ closed: boolean; session_id: string; already_closed: boolean }> =>
+    apiJson.post('/session/close', null, withSession(id)).then(res => res.data),
+
+  /** 本地模型可能较慢（默认 45s 超时），前端给 90s */
+  remediation: (id: string, payload: {
+    finding_key: string
+    config_hash: string
+    ruleset_hash: string
+    exceptions_hash: string
+  }): Promise<import('../types').WorkbenchSuggestion> =>
+    apiJson.post('/session/remediation', payload,
+      { ...withSession(id), timeout: 90000 }).then(res => res.data),
+}
+
 export default apiJson
