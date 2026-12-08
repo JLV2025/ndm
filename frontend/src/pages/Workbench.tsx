@@ -1,0 +1,234 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle,
+  Grid, Snackbar, Typography,
+} from '@mui/material'
+import { useNavigate } from 'react-router-dom'
+import { deviceApi, workbenchApi } from '../services/api'
+import { sessionManager } from '../services/auth'
+import type {
+  Device, WorkbenchConfigResponse, WorkbenchSession,
+} from '../types'
+import { useI18n } from '../i18n'
+import SessionBar from '../components/workbench/SessionBar'
+import LiveConfigPanel from '../components/workbench/LiveConfigPanel'
+import CommandConsole from '../components/workbench/CommandConsole'
+import FindingPanel from '../components/workbench/FindingPanel'
+import { parseApiError } from '../shared/apiError'
+
+/** 单设备 AI 修复工作台：登录 → 实时配置 → 审计发现 → 命令控制台。 */
+const Workbench: React.FC = () => {
+  const { t } = useI18n()
+  const navigate = useNavigate()
+
+  const [devices, setDevices] = useState<Device[]>([])
+  const [deviceName, setDeviceName] = useState('')
+  const [session, setSession] = useState<WorkbenchSession | null>(null)
+  const [metaStamp, setMetaStamp] = useState(Date.now())
+  const [, setTick] = useState(0)
+  const [loginLoading, setLoginLoading] = useState(false)
+  const [loginError, setLoginError] = useState('')
+
+  const [configData, setConfigData] = useState<WorkbenchConfigResponse | null>(null)
+  const [configLoading, setConfigLoading] = useState(false)
+  const [configError, setConfigError] = useState('')
+
+  const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  const [focusLine, setFocusLine] = useState<number | null>(null)
+
+  const [closeOpen, setCloseOpen] = useState(false)
+  const [snack, setSnack] = useState('')
+  const expiryChecked = useRef(false)
+
+  useEffect(() => {
+    const saved = sessionManager.getSession()
+    if (!saved) { navigate('/login'); return }
+    deviceApi.list()
+      .then((res) => setDevices(res.data || []))
+      .catch(() => setSnack(t('workbench.refreshConfigFailed')))
+  }, [navigate, t])
+
+  // TTL 本地倒计时（服务端为权威，heartbeat/刷新后重置）
+  useEffect(() => {
+    const timer = window.setInterval(() => setTick((v) => v + 1), 1000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  const elapsed = Math.floor((Date.now() - metaStamp) / 1000)
+  const idleRemaining = session
+    ? Math.max(0, session.idle_expires_in_seconds - elapsed) : 0
+  const hardRemaining = session
+    ? Math.max(0, session.hard_expires_in_seconds - elapsed) : 0
+
+  useEffect(() => {
+    if (!session || idleRemaining > 0) {
+      if (idleRemaining > 0) expiryChecked.current = false
+      return
+    }
+    if (expiryChecked.current) return
+    expiryChecked.current = true
+    workbenchApi.status(session.session_id)
+      .then((res) => { setSession(res.session); setMetaStamp(Date.now()) })
+      .catch(() => {
+        setSession(null); setConfigData(null); setSnack(t('workbench.sessionExpired'))
+      })
+  }, [idleRemaining, session, t])
+
+  const refreshConfig = useCallback(async (sid?: string) => {
+    const sessionId = sid || session?.session_id
+    if (!sessionId) return
+    setConfigLoading(true); setConfigError('')
+    try {
+      const data = await workbenchApi.config(sessionId)
+      setConfigData(data)
+      setSession(data.session)
+      setMetaStamp(Date.now())
+      setSelectedKey((prev) => (
+        prev && data.findings.some((f) => f.key === prev) ? prev : null))
+    } catch (e) {
+      setConfigError(parseApiError(e).message)
+    } finally {
+      setConfigLoading(false)
+    }
+  }, [session?.session_id])
+
+  const handleLogin = useCallback(async (payload: {
+    username: string; password: string; enable_password?: string
+  }) => {
+    if (!deviceName) return
+    setLoginLoading(true); setLoginError('')
+    try {
+      const res = await workbenchApi.login({ device_name: deviceName, ...payload })
+      setSession(res.session)
+      setMetaStamp(Date.now())
+      expiryChecked.current = false
+      await refreshConfig(res.session.session_id)
+    } catch (e) {
+      setLoginError(parseApiError(e).message)
+    } finally {
+      setLoginLoading(false)
+    }
+  }, [deviceName, refreshConfig])
+
+  const handleHeartbeat = useCallback(async () => {
+    if (!session) return
+    try {
+      const res = await workbenchApi.heartbeat(session.session_id)
+      setSession(res.session); setMetaStamp(Date.now())
+    } catch (e) {
+      setSnack(parseApiError(e).message)
+    }
+  }, [session])
+
+  const handleClose = useCallback(async () => {
+    if (!session) return
+    setCloseOpen(false)
+    try {
+      await workbenchApi.close(session.session_id)
+    } catch { /* 幂等：已关闭也视为成功 */ }
+    setSession(null); setConfigData(null); setSelectedKey(null)
+    setSnack(t('workbench.disconnected'))
+  }, [session, t])
+
+  const handleSessionDead = useCallback(() => {
+    setSession(null); setConfigData(null); setSnack(t('workbench.sessionExpired'))
+  }, [t])
+
+  const handleLocate = useCallback((lines: number[]) => {
+    if (lines?.length) setFocusLine(lines[0])
+  }, [])
+
+  const findings = useMemo(() => configData?.findings || [], [configData])
+
+  return (
+    <Box sx={{ p: 2 }}>
+      <Box sx={{ mb: 1 }}>
+        <Typography variant="h6" sx={{ fontWeight: 700 }}>{t('workbench.title')}</Typography>
+        <Typography variant="caption" color="text.secondary">{t('workbench.subtitle')}</Typography>
+      </Box>
+
+      <SessionBar
+        devices={devices}
+        deviceName={deviceName}
+        onDeviceChange={setDeviceName}
+        session={session}
+        idleRemaining={idleRemaining}
+        hardRemaining={hardRemaining}
+        loginLoading={loginLoading}
+        loginError={loginError}
+        onLogin={handleLogin}
+        onHeartbeat={handleHeartbeat}
+        onClose={() => setCloseOpen(true)}
+      />
+
+      {(session || configData) ? (
+        <Grid container spacing={2}>
+          <Grid item xs={12} md={5}>
+            <LiveConfigPanel
+              config={configData?.config || ''}
+              findings={findings}
+              loading={configLoading}
+              error={configError}
+              analysisError={configData?.analysis_error}
+              auxWarnings={configData?.aux_warnings}
+              configHash={configData?.config_hash}
+              fetchedAt={configData?.fetched_at}
+              storedAudit={configData?.stored_audit}
+              focusLine={focusLine}
+              onLocateFinding={setSelectedKey}
+            />
+          </Grid>
+          <Grid item xs={12} md={3}>
+            <CommandConsole
+              sessionId={session?.session_id || null}
+              privileged={Boolean(session?.privileged)}
+              fillRequest={null}
+              onConfigChanged={() => void refreshConfig()}
+              onSessionDead={handleSessionDead}
+            />
+          </Grid>
+          <Grid item xs={12} md={4}>
+            <FindingPanel
+              findings={findings}
+              selectedKey={selectedKey}
+              onSelect={setSelectedKey}
+              onLocate={handleLocate}
+            />
+          </Grid>
+        </Grid>
+      ) : (
+        <Alert severity="info">{t('workbench.loginTitle')}</Alert>
+      )}
+
+      {session && (
+        <Box sx={{ mt: 1 }}>
+          <Button size="small" variant="outlined" onClick={() => void refreshConfig()}>
+            {t('workbench.refreshConfig')}
+          </Button>
+        </Box>
+      )}
+
+      <Dialog open={closeOpen} onClose={() => setCloseOpen(false)}>
+        <DialogTitle>
+          {t('workbench.closeConfirm').replace('{device}', session?.device || '')}
+        </DialogTitle>
+        <DialogContent>
+          {session?.config_dirty && (
+            <Alert severity="warning">{t('workbench.closeDirtyWarning')}</Alert>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setCloseOpen(false)}>{t('workbench.cancel')}</Button>
+          <Button color="warning" variant="contained" onClick={() => void handleClose()}>
+            {t('workbench.confirm')}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Snackbar open={Boolean(snack)} autoHideDuration={4000}
+        message={snack} onClose={() => setSnack('')} />
+    </Box>
+  )
+}
+
+export default Workbench

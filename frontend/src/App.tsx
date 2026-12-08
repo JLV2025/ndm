@@ -31,6 +31,7 @@ import {
   BugReport as BugIcon,
   FactCheck as AuditIcon,
   Bolt as BoltIcon,
+  Build as BuildIcon,
   VerifiedUser as LifecycleIcon,
   DeleteSweep,
   Settings as SettingsIcon,
@@ -51,6 +52,7 @@ import LogAnalyzer from './pages/LogAnalyzer'
 import ComplianceStandard from './pages/ComplianceStandard'
 import ComplianceAudit from './pages/ComplianceAudit'
 import BatchExec from './pages/BatchExec'
+import Workbench from './pages/Workbench'
 import Lifecycle from './pages/Lifecycle'
 import Retention from './pages/Retention'
 import LLMSettings from './pages/LLMSettings'
@@ -131,6 +133,7 @@ function Layout() {
     { key: 'assets', label: t('nav.group.assets'), items: [
       { label: t('nav.lifecycle'), icon: <LifecycleIcon />, path: '/lifecycle' },
       { label: t('nav.batchExec'), icon: <BoltIcon />, path: '/batch-exec' },
+      { label: t('nav.workbench'), icon: <BuildIcon />, path: '/workbench' },
       { label: t('nav.retention'), icon: <DeleteSweep />, path: '/retention' },
     ] },
   ]
@@ -473,6 +476,7 @@ const App: React.FC = () => {
           <Route path="compliance-audit" element={<ComplianceAudit />} />
           <Route path="lifecycle" element={<Lifecycle />} />
           <Route path="batch-exec" element={<BatchExec />} />
+          <Route path="workbench" element={<Workbench />} />
           <Route path="retention" element={<Retention />} />
         </Route>
       </Routes>
