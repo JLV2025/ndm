@@ -239,7 +239,7 @@ const zh: Record<string, string> = {
   'devices.total': '总计: {count}',
   'devices.batchCollectCount': '批量收集 ({count})',
   'devices.batchConcurrency': '并发',
-  'devices.batchConcurrencyHint': '批量采集并发数（3–6）；越高越快，但设备/TACACS 压力越大',
+  'devices.batchConcurrencyHint': '批量采集并发数（3–5）；越高越快，但设备/TACACS 压力越大',
   'devices.batchConcurrencySaveFailed': '保存并发配置失败',
   'devices.collectTooltip': '收集配置',
   'devices.viewDetailsTooltip': '查看详情',

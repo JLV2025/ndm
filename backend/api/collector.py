@@ -21,8 +21,8 @@ from storage.device_dal import get_device_by_name, member_reject_message
 router = APIRouter()
 logger = logging.getLogger("ndm.collector_api")
 
-_DEFAULT_MAX_PARALLEL = 6
-_MAX_PARALLEL_LIMIT = 8
+_DEFAULT_MAX_PARALLEL = 5
+_MAX_PARALLEL_LIMIT = 5
 
 
 class CollectSettingsUpdate(BaseModel):

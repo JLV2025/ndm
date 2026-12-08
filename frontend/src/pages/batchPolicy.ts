@@ -20,11 +20,11 @@ export interface CollectOutcome {
 
 export type InitialDecision = 'network' | 'auth' | 'disk' | null
 
-/** 把后端 max_parallel 规范到 1–8；非数字回退 fallback（默认 3）。 */
-export function normalizeConcurrency(value: unknown, fallback = 3): number {
+/** 把后端 max_parallel 规范到 1–5；非数字回退 fallback（默认 5）。 */
+export function normalizeConcurrency(value: unknown, fallback = 5): number {
   const n = typeof value === 'number' ? value : Number(value)
   if (!Number.isFinite(n)) return fallback
-  return Math.max(1, Math.min(8, Math.trunc(n)))
+  return Math.max(1, Math.min(5, Math.trunc(n)))
 }
 
 /** 首轮 waveSize 台（按队列顺序）的判定；默认 3 保持既有语义。 */

@@ -207,8 +207,8 @@ describe('retryConcurrency', () => {
 })
 
 describe('normalizeConcurrency', () => {
-  it('保留 1–8 之间的整数', () => {
-    expect(normalizeConcurrency(6)).toBe(6)
+  it('保留 1–5 之间的整数', () => {
+    expect(normalizeConcurrency(5)).toBe(5)
   })
 
   it('低于 1 → 1', () => {
@@ -216,13 +216,14 @@ describe('normalizeConcurrency', () => {
     expect(normalizeConcurrency(-3)).toBe(1)
   })
 
-  it('高于 8 → 8', () => {
-    expect(normalizeConcurrency(99)).toBe(8)
+  it('高于 5 → 5', () => {
+    expect(normalizeConcurrency(6)).toBe(5)
+    expect(normalizeConcurrency(99)).toBe(5)
   })
 
-  it('非数字 → 回退 3', () => {
-    expect(normalizeConcurrency(undefined)).toBe(3)
-    expect(normalizeConcurrency('abc')).toBe(3)
+  it('非数字 → 回退 5', () => {
+    expect(normalizeConcurrency(undefined)).toBe(5)
+    expect(normalizeConcurrency('abc')).toBe(5)
   })
 
   it('小数向下取整', () => {

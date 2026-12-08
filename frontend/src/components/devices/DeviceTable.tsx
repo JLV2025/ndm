@@ -56,7 +56,7 @@ const DeviceTable: React.FC<DeviceTableProps> = React.memo(({
                 disabled={batchRunning || batchConcurrencySaving}
                 sx={{ minWidth: 96, '& .MuiInputBase-root': { fontSize: '0.8rem' } }}
               >
-                {Array.from(new Set([3, 4, 5, 6, batchConcurrency]))
+                {Array.from(new Set([3, 4, 5, batchConcurrency]))
                   .sort((a, b) => a - b)
                   .map((n) => (
                     <MenuItem key={n} value={n} sx={{ fontSize: '0.8rem' }}>{n}</MenuItem>

@@ -7,7 +7,7 @@ interface BatchCollectionPanelProps {
   running: boolean
   statuses: Record<string, BatchItemStatus>
   devices: Device[]
-  /** 当前并发槽位数（1–8，页面下拉 3–6）；槽位随该值变化 */
+  /** 当前并发槽位数（1–5，页面下拉 3–5）；槽位随该值变化 */
   concurrency: number
 }
 
@@ -336,7 +336,7 @@ const BatchCollectionPanel: React.FC<BatchCollectionPanelProps> = React.memo(
       setDisplayedDone(pendingRef.current.done)
     }, [flight, burst, overallPct, doneCount])
 
-    const slotCount = Math.max(1, Math.min(8, concurrency || 1))
+    const slotCount = Math.max(1, Math.min(5, concurrency || 1))
     const slots = Array.from({ length: slotCount }, (_, i) => {
       const name = activeNames[i]
       if (!name) return <EmptySlot key={`empty-${i}`} label={t('collect.slotIdle')} />

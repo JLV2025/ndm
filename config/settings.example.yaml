@@ -9,8 +9,8 @@ data_root: ./data
 # 数据保留为分层规则，见 backend/storage/file_manager.py（WEEKLY_KEEP / CONFIG_KEEP / LOGS_KEEP）
 log_buffer_size: 65536
 collection:
-  # 前端批量采集并发（1–8）；推荐 6，弱设备/慢网络用 3–4
-  max_parallel: 6
+  # 前端批量采集并发（1–5）；推荐 5，弱设备/慢网络用 3–4
+  max_parallel: 5
 # 注意：采集链路未读取 ssh_timeout（登录超时硬编码 120s）
 ssh_timeout:
   connect: 20

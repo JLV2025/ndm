@@ -239,7 +239,7 @@ const en: Record<string, string> = {
   'devices.total': 'Total: {count}',
   'devices.batchCollectCount': 'Batch Collect ({count})',
   'devices.batchConcurrency': 'Concurrency',
-  'devices.batchConcurrencyHint': 'Batch collection concurrency (3–6); higher is faster but increases device/TACACS load',
+  'devices.batchConcurrencyHint': 'Batch collection concurrency (3–5); higher is faster but increases device/TACACS load',
   'devices.batchConcurrencySaveFailed': 'Failed to save concurrency setting',
   'devices.collectTooltip': 'Collect Configuration',
   'devices.viewDetailsTooltip': 'View Details',

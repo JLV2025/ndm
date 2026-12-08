@@ -77,13 +77,13 @@ const DeviceList: React.FC = () => {
   const [offlineLoading, setOfflineLoading] = useState(false)
   // 待删除的离线档案；非 null 即弹确认框
   const [offlineToDelete, setOfflineToDelete] = useState<OfflineDevice | null>(null)
-  const [batchConcurrency, setBatchConcurrency] = useState(6)
+  const [batchConcurrency, setBatchConcurrency] = useState(5)
   const [batchConcurrencySaving, setBatchConcurrencySaving] = useState(false)
 
   useEffect(() => {
     collectorApi.getSettings()
       .then((settings) => setBatchConcurrency(normalizeConcurrency(settings.max_parallel)))
-      .catch((err) => console.warn('读取采集并发配置失败，使用默认 6', err))
+      .catch((err) => console.warn('读取采集并发配置失败，使用默认 5', err))
   }, [])
 
   useEffect(() => {
