@@ -472,6 +472,7 @@ export const workbenchApi = {
     username: string
     password: string
     enable_password?: string
+    force?: boolean
   }): Promise<import('../types').WorkbenchLoginResponse> =>
     apiJson.post('/session/login', payload).then(res => res.data),
 

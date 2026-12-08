@@ -101,6 +101,20 @@ def test_缺少会话头返回401():
     assert res.json()["error_code"] == "session_required"
 
 
+def test_强制接管旧会话():
+    client = _client()
+    old_sid = _login(client)
+    res = client.post("/api/session/login", json={
+        "device_name": "SW1", "username": "admin", "password": "pw",
+        "force": True})
+    assert res.status_code == 200
+    new_sid = res.json()["session"]["session_id"]
+    assert new_sid != old_sid
+    # 旧会话已关闭 → 410
+    assert client.get("/api/session/status",
+                      headers={"X-Session-Id": old_sid}).status_code == 410
+
+
 def test_设备不存在返回404(monkeypatch):
     monkeypatch.setattr(session_api, "get_device_by_name", lambda name: None)
     res = _client().post("/api/session/login", json={

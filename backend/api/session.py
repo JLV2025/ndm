@@ -66,6 +66,8 @@ class LoginBody(BaseModel):
     username: str
     password: SecretStr
     enable_password: SecretStr | None = None
+    # 强制接管该设备的空闲会话（页面关闭后残留的僵尸会话）
+    force: bool = False
 
 
 class CheckBody(BaseModel):
@@ -107,6 +109,7 @@ async def login(body: LoginBody):
             password=body.password.get_secret_value(),
             enable_password=(body.enable_password.get_secret_value()
                              if body.enable_password else None),
+            force=body.force,
         )
     )
     return {

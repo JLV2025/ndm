@@ -66,6 +66,20 @@ describe('SessionBar', () => {
     })
   })
 
+  it('device_busy 时提供强制接管', () => {
+    const onLogin = vi.fn()
+    renderWithI18n(
+      <SessionBar devices={[]} deviceName="SW1" onDeviceChange={() => {}}
+        session={null} idleRemaining={0} hardRemaining={0}
+        loginLoading={false} loginError="设备已有活动会话"
+        loginErrorCode="device_busy" onLogin={onLogin}
+        onHeartbeat={() => {}} onClose={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: '强制接管旧会话' }))
+    expect(onLogin).toHaveBeenCalledWith(expect.objectContaining({
+      username: 'admin', password: 'pw', force: true,
+    }))
+  })
+
   it('登录后展示设备与 TTL', () => {
     renderWithI18n(
       <SessionBar devices={[]} deviceName="SW1" onDeviceChange={() => {}}

@@ -912,6 +912,8 @@ const zh: Record<string, string> = {
   'workbench.closeDirtyWarning': '设备上可能有未保存的配置变更，关闭会话不会回滚。',
   'workbench.sessionExpired': '会话已过期，请重新登录',
   'workbench.deviceBusy': '该设备已有活动会话',
+  'workbench.forceTakeover': '强制接管旧会话',
+  'workbench.forceTakeoverHint': '旧会话可能来自已关闭的页面；接管会断开旧连接（正在执行命令时不可接管）',
   'workbench.deviceAuthFailed': '设备登录失败：用户名或密码错误',
   'workbench.refreshConfig': '刷新配置',
   'workbench.refreshConfigFailed': '读取实时配置失败',

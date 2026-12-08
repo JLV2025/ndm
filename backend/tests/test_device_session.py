@@ -137,6 +137,37 @@ def test_同设备第二会话被拒绝_关闭后可重登():
     assert rec2.session_id != rec.session_id
 
 
+def test_强制接管空闲会话():
+    """页面关闭留下的僵尸会话：force=True 断开旧连接后重新登录。"""
+    old = login()
+    new = login(force=True)
+    assert new.session_id != old.session_id
+    assert ("disconnect",) in old.conn.calls
+    with pytest.raises(ds.SessionExpired):
+        ds.get_session(old.session_id)
+
+
+def test_强制接管不能打断执行中的命令():
+    rec = login()
+    assert rec.lock.acquire(timeout=0)
+    try:
+        with pytest.raises(ds.DeviceBusy):
+            login(force=True)
+    finally:
+        rec.lock.release()
+
+
+def test_断线会话主动断开连接():
+    """读配置失败后必须断开 SSH，否则设备 VTY 会话会泄漏。"""
+    rec = login()
+    FakeConn.fail_on = "show running-config"
+    with pytest.raises(ds.DeviceIOError):
+        ds.read_running_config(rec.session_id)
+    assert ("disconnect",) in rec.conn.calls
+    with pytest.raises(ds.SessionExpired):
+        ds.get_session(rec.session_id)
+
+
 def test_enable密码提权失败仍可查询():
     FakeConn.enable_ok = False
     FakeConn.enable_raises = True

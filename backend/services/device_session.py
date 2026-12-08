@@ -25,7 +25,7 @@ from typing import Any
 
 from services.batch_exec import check_commands, classify_command, save_command
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("ndm.workbench")
 
 IDLE_TIMEOUT = 600          # 空闲 10 分钟回收
 MAX_LIFETIME = 3600         # 单会话总寿命 60 分钟
@@ -283,6 +283,10 @@ def _mark_broken(rec: SessionRecord, reason: str) -> None:
     rec.broken_reason = reason
     with _registry_lock:
         _remove_locked(rec)
+    # 断线/超时的连接必须主动断开：否则设备侧 VTY 会话会一直占着，
+    # 反复失败会把交换机可用 VTY 行耗光（2026-12-08 实测踩坑）。
+    _disconnect_quiet(rec)
+    logger.warning("[工作台] 会话断开 device=%s reason=%s", rec.device_name, reason)
 
 
 def _meta(rec: SessionRecord) -> dict:
@@ -312,8 +316,13 @@ def _meta(rec: SessionRecord) -> dict:
 # ---------------------------------------------------------------- 登录 / 查询
 
 def create_session(*, device: dict, username: str, password: str,
-                   enable_password: str | None = None) -> SessionRecord:
-    """登录设备并注册持久会话。密码只在本调用栈内使用，绝不写入会话记录。"""
+                   enable_password: str | None = None,
+                   force: bool = False) -> SessionRecord:
+    """登录设备并注册持久会话。密码只在本调用栈内使用，绝不写入会话记录。
+
+    force=True：关闭该设备已有的空闲会话后重新登录（页面关闭留下的僵尸会话）。
+    若旧会话正在执行命令，仍拒绝接管。
+    """
     name = (device.get("name") or "").strip()
     if not name:
         raise InvalidRequest("设备名为空")
@@ -321,6 +330,19 @@ def create_session(*, device: dict, username: str, password: str,
         raise InvalidRequest("用户名和密码不能为空")
 
     sweep_expired()
+
+    with _registry_lock:
+        existing_id = _device_owners.get(name)
+    if existing_id:
+        if not force:
+            raise DeviceBusy(f"设备已有活动会话：{name}")
+        try:
+            closed = close_session(existing_id, reason="takeover")
+        except SessionBusy as e:
+            raise DeviceBusy(f"设备已有会话正在执行命令，暂不能接管：{name}") from e
+        if closed:
+            logger.info("[工作台] 强制接管 device=%s old_session=%s",
+                        name, existing_id[:8])
 
     with _registry_lock:
         if name in _device_owners:
@@ -397,6 +419,8 @@ def create_session(*, device: dict, username: str, password: str,
                 raise SessionLimit(f"会话数已达上限（{MAX_SESSIONS}）")
             _sessions[session_id] = rec
             _device_owners[name] = session_id
+        logger.info("[工作台] 会话建立 device=%s user=%s privileged=%s session=%s",
+                    name, username, privileged, session_id[:8])
         return rec
     except WorkbenchError:
         if conn is not None:
@@ -422,6 +446,7 @@ def get_session(session_id: str | None) -> SessionRecord:
     """取会话并做懒过期检查；不存在 → 404，已关闭/过期 → 410。"""
     if not session_id:
         raise SessionRequired("缺少会话凭证")
+    broken = False
     with _registry_lock:
         rec = _sessions.get(session_id)
         if rec is None:
@@ -430,7 +455,10 @@ def get_session(session_id: str | None) -> SessionRecord:
             raise SessionNotFound("会话不存在")
         if rec.broken:
             _remove_locked(rec)
-            raise SessionExpired(rec.broken_reason or "设备连接已断开")
+            broken = True
+    if broken:
+        _disconnect_quiet(rec)
+        raise SessionExpired(rec.broken_reason or "设备连接已断开")
     if _expired_now(rec, _now()):
         try:
             close_session(session_id)
@@ -557,6 +585,8 @@ def execute_commands(session_id: str, *, commands: list[str], mode: str,
         }
     except Exception as e:                            # noqa: BLE001
         if _is_fatal_error(e):
+            logger.warning("[工作台] 执行命令断开 device=%s mode=%s error=%s: %s",
+                           rec.device_name, mode, type(e).__name__, str(e)[:200])
             _mark_broken(rec, f"{type(e).__name__}: {str(e)[:200]}")
             raise DeviceIOError(f"设备连接已断开：{type(e).__name__}: {str(e)[:200]}")
         # CLI 拒绝（如配置语法错误）：保持会话，尽量退出配置模式
@@ -599,6 +629,8 @@ def read_running_config(session_id: str, *, timeout: float = 60.0,
     except WorkbenchError:
         raise
     except Exception as e:                            # noqa: BLE001
+        logger.warning("[工作台] 读取实时配置失败 device=%s error=%s: %s",
+                       rec.device_name, type(e).__name__, str(e)[:200])
         _mark_broken(rec, f"{type(e).__name__}: {str(e)[:200]}")
         raise DeviceIOError(f"读取配置失败：{type(e).__name__}: {str(e)[:200]}")
     finally:

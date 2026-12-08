@@ -31,6 +31,7 @@ const Workbench: React.FC = () => {
   const [, setTick] = useState(0)
   const [loginLoading, setLoginLoading] = useState(false)
   const [loginError, setLoginError] = useState('')
+  const [loginErrorCode, setLoginErrorCode] = useState('')
 
   const [configData, setConfigData] = useState<WorkbenchConfigResponse | null>(null)
   const [configLoading, setConfigLoading] = useState(false)
@@ -45,6 +46,12 @@ const Workbench: React.FC = () => {
   const [closeOpen, setCloseOpen] = useState(false)
   const [snack, setSnack] = useState('')
   const expiryChecked = useRef(false)
+
+  /** 会话已失效（404/410）：清空状态并回到登录表单，避免拿着死会话卡住。 */
+  const handleSessionDead = useCallback(() => {
+    setSession(null); setConfigData(null); setSelectedKey(null)
+    setAiStates({}); setSnack(t('workbench.sessionExpired'))
+  }, [t])
 
   useEffect(() => {
     const saved = sessionManager.getSession()
@@ -75,10 +82,8 @@ const Workbench: React.FC = () => {
     expiryChecked.current = true
     workbenchApi.status(session.session_id)
       .then((res) => { setSession(res.session); setMetaStamp(Date.now()) })
-      .catch(() => {
-        setSession(null); setConfigData(null); setSnack(t('workbench.sessionExpired'))
-      })
-  }, [idleRemaining, session, t])
+      .catch(() => handleSessionDead())
+  }, [idleRemaining, session, handleSessionDead])
 
   const refreshConfig = useCallback(async (sid?: string) => {
     const sessionId = sid || session?.session_id
@@ -93,17 +98,23 @@ const Workbench: React.FC = () => {
       setSelectedKey((prev) => (
         prev && data.findings.some((f) => f.key === prev) ? prev : null))
     } catch (e) {
-      setConfigError(parseApiError(e).message)
+      const info = parseApiError(e)
+      // 会话不存在/已过期：直接回到登录表单，不能让页面卡在死会话上
+      if (info.status === 404 || info.status === 410) {
+        handleSessionDead()
+      } else {
+        setConfigError(info.message)
+      }
     } finally {
       setConfigLoading(false)
     }
-  }, [session?.session_id])
+  }, [session?.session_id, handleSessionDead])
 
   const handleLogin = useCallback(async (payload: {
-    username: string; password: string; enable_password?: string
+    username: string; password: string; enable_password?: string; force?: boolean
   }) => {
     if (!deviceName) return
-    setLoginLoading(true); setLoginError('')
+    setLoginLoading(true); setLoginError(''); setLoginErrorCode('')
     try {
       const res = await workbenchApi.login({ device_name: deviceName, ...payload })
       setSession(res.session)
@@ -111,7 +122,9 @@ const Workbench: React.FC = () => {
       expiryChecked.current = false
       await refreshConfig(res.session.session_id)
     } catch (e) {
-      setLoginError(parseApiError(e).message)
+      const info = parseApiError(e)
+      setLoginError(info.message)
+      setLoginErrorCode(info.code || '')
     } finally {
       setLoginLoading(false)
     }
@@ -123,9 +136,11 @@ const Workbench: React.FC = () => {
       const res = await workbenchApi.heartbeat(session.session_id)
       setSession(res.session); setMetaStamp(Date.now())
     } catch (e) {
-      setSnack(parseApiError(e).message)
+      const info = parseApiError(e)
+      if (info.status === 404 || info.status === 410) handleSessionDead()
+      else setSnack(info.message)
     }
-  }, [session])
+  }, [session, handleSessionDead])
 
   const handleClose = useCallback(async () => {
     if (!session) return
@@ -136,10 +151,6 @@ const Workbench: React.FC = () => {
     setSession(null); setConfigData(null); setSelectedKey(null)
     setSnack(t('workbench.disconnected'))
   }, [session, t])
-
-  const handleSessionDead = useCallback(() => {
-    setSession(null); setConfigData(null); setSnack(t('workbench.sessionExpired'))
-  }, [t])
 
   const handleLocate = useCallback((lines: number[]) => {
     if (lines?.length) setFocusLine(lines[0])
@@ -169,12 +180,14 @@ const Workbench: React.FC = () => {
           fallback: (info.fallback as WorkbenchSuggestion | undefined),
         },
       }))
-      if (info.code === 'config_changed') {
+      if (info.status === 404 || info.status === 410) {
+        handleSessionDead()
+      } else if (info.code === 'config_changed') {
         setSnack(info.message)
         void refreshConfig()
       }
     }
-  }, [session, configData, refreshConfig])
+  }, [session, configData, refreshConfig, handleSessionDead])
 
   return (
     <Box sx={{ p: 2 }}>
@@ -192,6 +205,7 @@ const Workbench: React.FC = () => {
         hardRemaining={hardRemaining}
         loginLoading={loginLoading}
         loginError={loginError}
+        loginErrorCode={loginErrorCode}
         onLogin={handleLogin}
         onHeartbeat={handleHeartbeat}
         onClose={() => setCloseOpen(true)}

@@ -910,6 +910,8 @@ const en: Record<string, string> = {
   'workbench.closeDirtyWarning': 'The device may have unsaved changes; closing will not roll back.',
   'workbench.sessionExpired': 'Session expired, please log in again',
   'workbench.deviceBusy': 'This device already has an active session',
+  'workbench.forceTakeover': 'Force takeover',
+  'workbench.forceTakeoverHint': 'The old session may come from a closed page; takeover disconnects it (not allowed while a command is running)',
   'workbench.deviceAuthFailed': 'Device login failed: bad username or password',
   'workbench.refreshConfig': 'Refresh config',
   'workbench.refreshConfigFailed': 'Failed to read live config',

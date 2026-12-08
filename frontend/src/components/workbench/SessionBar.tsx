@@ -11,6 +11,7 @@ interface LoginPayload {
   username: string
   password: string
   enable_password?: string
+  force?: boolean
 }
 
 interface SessionBarProps {
@@ -22,6 +23,7 @@ interface SessionBarProps {
   hardRemaining: number
   loginLoading: boolean
   loginError: string
+  loginErrorCode?: string
   onLogin: (payload: LoginPayload) => void
   onHeartbeat: () => void
   onClose: () => void
@@ -30,7 +32,7 @@ interface SessionBarProps {
 /** 顶部会话栏：设备选择 + 登录表单；登录后显示会话状态与 TTL。 */
 const SessionBar: React.FC<SessionBarProps> = ({
   devices, deviceName, onDeviceChange, session,
-  idleRemaining, hardRemaining, loginLoading, loginError,
+  idleRemaining, hardRemaining, loginLoading, loginError, loginErrorCode,
   onLogin, onHeartbeat, onClose,
 }) => {
   const { t } = useI18n()
@@ -99,6 +101,22 @@ const SessionBar: React.FC<SessionBarProps> = ({
         </Alert>
       )}
       {loginError && <Alert severity="error" sx={{ mt: 1 }}>{loginError}</Alert>}
+      {!session && loginErrorCode === 'device_busy' && (
+        <Box sx={{ mt: 1, display: 'flex', gap: 1, alignItems: 'center' }}>
+          <Button size="small" color="warning" variant="outlined"
+            disabled={loginLoading}
+            onClick={() => onLogin({
+              username, password,
+              enable_password: enablePassword || undefined,
+              force: true,
+            })}>
+            {t('workbench.forceTakeover')}
+          </Button>
+          <Typography variant="caption" color="text.secondary">
+            {t('workbench.forceTakeoverHint')}
+          </Typography>
+        </Box>
+      )}
     </Paper>
   )
 }
