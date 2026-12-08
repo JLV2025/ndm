@@ -236,13 +236,22 @@ class DeviceConnection:
 
     def _log_command(self, command: str, mode: str, last_read: float,
                      read_timeout: float, started: float, output: str) -> None:
-        """记录单条命令耗时与输出字节数；绝不记录输出内容。"""
+        """记录单条命令耗时与输出字节数；绝不记录输出内容。
+
+        命令文本先打码：交互式工作台可能下发含密码的配置命令
+        （如 `username x secret 明文`），日志里不能出现凭据值。
+        """
         elapsed = time.monotonic() - started
         size = len((output or "").encode("utf-8", errors="ignore"))
+        try:
+            from utils.redact import redact_secrets
+            safe_command = redact_secrets(command)
+        except Exception:
+            safe_command = command
         logger.info(
             "[命令] device=%s cmd=%s mode=%s last_read=%s read_timeout=%s "
             "耗时=%.2fs 输出=%d字节",
-            self.hostname, command, mode, last_read, read_timeout, elapsed, size,
+            self.hostname, safe_command, mode, last_read, read_timeout, elapsed, size,
         )
 
     def _device_type(self) -> str:

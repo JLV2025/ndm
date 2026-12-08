@@ -186,7 +186,8 @@ def collapse_collective(pairs: list[tuple[str, dict]], std: dict,
 
 
 def analyze(name: str, text: str, std: dict, site: str | None = None,
-            port_context=None, startup_config: str = "", lifecycle: dict | None = None) -> dict:
+            port_context=None, startup_config: str = "", lifecycle: dict | None = None,
+            platform_fallback: str | None = None) -> dict:
     """对一台设备的配置文本执行全部适用规则。
 
     site：显式站点（NDM 传 devices.location）。为空时回退到设备名解析——
@@ -195,8 +196,12 @@ def analyze(name: str, text: str, std: dict, site: str | None = None,
     不传也能跑，只是端口级规则的置信度上不去，会降级为「需人工判断」。
     lifecycle：设备生命周期上下文（型号 EoL + 逐序列号保修，来自 device_lifecycle/eol_models）。
     不传 = 未登记 —— `lifecycle_unknown` 会据此报「待查」。
+    platform_fallback：配置文本推断平台失败（unknown）时的兜底平台（cisco/cx）。
+    修复工作台用它保证设备表已知平台的规则不会被静默跳过。
     """
     dev = parse_device(name, text, std["naming"], site=site)
+    if platform_fallback and getattr(dev, "platform", "") == "unknown":
+        dev.platform = platform_fallback
     dev.port_roles = build_port_roles(dev, port_context)
     dev.startup_config = startup_config or ""
     dev.lifecycle = lifecycle or {}

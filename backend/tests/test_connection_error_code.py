@@ -2,6 +2,7 @@
 
 前端批量采集要区分“用户名/密码错误”与网络/其他错误，不能靠错误字符串猜。
 """
+import logging
 from types import SimpleNamespace
 
 import pytest
@@ -334,3 +335,13 @@ def test_aruba_no_page_uses_short_last_read(monkeypatch):
 
     assert conn.connect("user", "pw") is True
     assert channel.timing_calls == [("no page", 20, 2.0)]
+
+
+def test_命令日志不出现明文密码(caplog):
+    """工作台可能下发含密码的配置命令 —— 日志里只保留命令结构。"""
+    conn = DeviceConnection({"name": "SW1", "type": "cisco_ios", "platform": "cisco_ios"})
+    with caplog.at_level(logging.INFO):
+        conn._log_command("username admin secret 0 SuperSecret123",
+                          "prompt", 5.0, 120.0, 0.0, "ok")
+    assert "SuperSecret123" not in caplog.text
+    assert "username admin secret" in caplog.text

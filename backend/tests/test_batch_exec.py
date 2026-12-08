@@ -118,6 +118,23 @@ def test_split_commands_井号是说明性建议():
         "# 规划替换：查厂商迁移建议\nwrite memory\n# 评估续保") == ["write memory"]
 
 
+# ---------------------------------------------------------------- 命令分类
+
+def test_classify_command():
+    """查询/配置模式分类；模式切换与保存由工作台管理。"""
+    for cmd in ("show clock", "display version", "do show running-config",
+                "ping 10.0.0.1", "traceroute 10.0.0.1"):
+        info = batch_exec.classify_command(cmd)
+        assert info["mode"] == "show" and info["blocked"] is False
+    assert batch_exec.classify_command("ntp server 1.1.1.1") == {
+        "mode": "config", "blocked": False, "reason": ""}
+    for cmd in ("configure terminal", "end", "exit", "enable", "disable",
+                "write memory", "copy running-config startup-config"):
+        info = batch_exec.classify_command(cmd)
+        assert info["mode"] == "config" and info["blocked"] is True and info["reason"]
+    assert batch_exec.classify_command("") == {"mode": "show", "blocked": False, "reason": ""}
+
+
 # ---------------------------------------------------------------- 占位符警示
 
 def test_未替换的占位符给警告():

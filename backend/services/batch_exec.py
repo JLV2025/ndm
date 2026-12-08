@@ -49,6 +49,13 @@ _WARN_PATTERNS = [
 
 _READONLY_RE = re.compile(r"(?i)^(show|display|do\s+(show|display))\b")
 
+# 由工作台/执行器管理的命令：配置模式的进出、提权与保存都不由控制台直接下发，
+# 保存统一走 save 复选框（复用 execute_on_device / device_session 的封装）。
+_MANAGED_RE = re.compile(
+    r"(?i)^(configure(?:\s+terminal)?|end|exit|enable|disable|"
+    r"write(?:\s+memory)?|copy\s+run(?:ning-config)?\s+start(?:up-config)?)\b"
+)
+
 # 未替换的占位符（`<公网地址>`、`<NTP_SERVER_2>`、`10.xx.<id>.x` …）。
 # 设备 CLI 的命令参数不用尖括号，命中即"还没填值"——直接执行会把占位符字面发出去
 # （`hostname <设备名>` 真会把主机名改成那个字面量），必须警示。
@@ -63,6 +70,26 @@ def split_commands(text: str) -> list[str]:
     """
     return [ln.strip() for ln in (text or "").splitlines()
             if ln.strip() and not ln.strip().startswith(("!", "#"))]
+
+
+def classify_command(command: str) -> dict:
+    """判断一条命令属于查询还是配置模式，并标出由工作台管理的命令。
+
+    返回 `{mode: 'show'|'config', blocked: bool, reason: str}`。
+    blocked 表示不应由控制台直接执行（configure/end/exit/enable/disable/
+    write memory/copy run start）——保存与模式切换由调用方封装。
+    危险命令（reload/erase/...）仍由 `check_commands` 独立拦截。
+    """
+    line = (command or "").strip()
+    if not line:
+        return {"mode": "show", "blocked": False, "reason": ""}
+    norm = re.sub(r"\s+", " ", line)
+    if _READONLY_RE.match(norm) or re.match(r"(?i)^(ping|traceroute)\b", norm):
+        return {"mode": "show", "blocked": False, "reason": ""}
+    if _MANAGED_RE.match(norm):
+        return {"mode": "config", "blocked": True,
+                "reason": "该命令由工作台管理（保存请勾选 save），不在控制台直接执行"}
+    return {"mode": "config", "blocked": False, "reason": ""}
 
 
 def check_commands(commands: list[str]) -> dict:

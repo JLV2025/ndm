@@ -121,6 +121,17 @@ def test_platform_scope():
     assert len(engine.analyze("BJQD1SWI01", "version 15.2\nhostname x", std)["findings"]) == 0
 
 
+def test_platform_fallback_only_when_unknown():
+    """实时配置推断不出平台时，用设备表平台兜底，避免规则静默跳过。"""
+    r = rule(id="cxonly", platforms=["cx"], check="present_regex", params={"pattern": "never"})
+    std = make_std([r])
+    assert len(engine.analyze("BJQD1SWI01", "hostname x", std,
+                              platform_fallback="cx")["findings"]) == 1
+    # 文本已明确是 cisco → 兜底不生效
+    assert len(engine.analyze("BJQD1SWI01", "version 15.2\nhostname x", std,
+                              platform_fallback="cx")["findings"]) == 0
+
+
 # ---------------------------------------------------------------- 证据与行号契约
 
 def test_absent_regex_finding_carries_lines_and_locatable():
