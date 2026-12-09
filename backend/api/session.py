@@ -12,7 +12,7 @@ import datetime
 import functools
 import logging
 
-from fastapi import APIRouter, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, SecretStr
 
@@ -24,8 +24,20 @@ from storage.database import get_connection as _get_db
 from storage.device_dal import get_device_by_name, member_reject_message
 from utils.platform_map import map_device_platform
 
-router = APIRouter()
 logger = logging.getLogger("ndm.workbench")
+
+
+def _no_store(response: Response) -> None:
+    """会话 API 一律不缓存。
+
+    血泪教训（2026-12-09）：GET /api/session/config 返回 410 后，浏览器可能缓存该
+    响应；之后换成新会话的同一 URL 请求会被缓存直接返回 410，请求根本不到后端，
+    表现为“登录成功但立刻会话过期”，且后端日志里看不到配置请求。
+    """
+    response.headers["Cache-Control"] = "no-store"
+
+
+router = APIRouter(dependencies=[Depends(_no_store)])
 
 WORKBENCH_HTTP_ERRORS = {
     400: "invalid_request", 401: "session_required", 404: "not_found",
@@ -43,6 +55,7 @@ async def workbench_exception_handler(request: Request, exc: WorkbenchError) -> 
     return JSONResponse(
         status_code=exc.status_code,
         content={"detail": exc.message, "error_code": exc.error_code},
+        headers={"Cache-Control": "no-store"},
     )
 
 
@@ -129,6 +142,7 @@ async def login(body: LoginBody, request: Request):
             status_code=499,
             content={"detail": "客户端已断开，会话已回收",
                      "error_code": "client_disconnected"},
+            headers={"Cache-Control": "no-store"},
         )
     return {
         "session": device_session.session_meta(rec.session_id),
@@ -354,6 +368,7 @@ async def remediation(body: RemediationBody,
                 "raw_excerpt": getattr(e, "raw_excerpt", ""),
                 "fallback": remediation_ai.rule_fallback(finding),
             },
+            headers={"Cache-Control": "no-store"},
         )
 
     suggestion.update({
@@ -402,6 +417,7 @@ async def command_check(body: CommandCheckBody,
         return JSONResponse(
             status_code=e.status_code,
             content={"detail": e.message, "error_code": e.error_code},
+            headers={"Cache-Control": "no-store"},
         )
     try:
         result["session"] = device_session.session_meta(sid)

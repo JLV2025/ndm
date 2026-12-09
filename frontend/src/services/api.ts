@@ -476,11 +476,14 @@ export const workbenchApi = {
   }): Promise<import('../types').WorkbenchLoginResponse> =>
     apiJson.post('/session/login', payload).then(res => res.data),
 
+  // 加时间戳参数强制绕过浏览器缓存：曾出现 410 被缓存后新会话也拿到 410
   status: (id: string): Promise<{ session: import('../types').WorkbenchSession }> =>
-    apiJson.get('/session/status', withSession(id)).then(res => res.data),
+    apiJson.get('/session/status',
+      { ...withSession(id), params: { _t: Date.now() } }).then(res => res.data),
 
   config: (id: string): Promise<import('../types').WorkbenchConfigResponse> =>
-    apiJson.get('/session/config', withSession(id)).then(res => res.data),
+    apiJson.get('/session/config',
+      { ...withSession(id), params: { _t: Date.now() } }).then(res => res.data),
 
   check: (text: string, mode: 'show' | 'config'): Promise<import('../types').WorkbenchCheckResponse> =>
     apiJson.post('/session/check', { text, mode }).then(res => res.data),

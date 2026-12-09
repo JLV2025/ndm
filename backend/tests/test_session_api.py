@@ -110,9 +110,11 @@ def test_强制接管旧会话():
     assert res.status_code == 200
     new_sid = res.json()["session"]["session_id"]
     assert new_sid != old_sid
-    # 旧会话已关闭 → 410
-    assert client.get("/api/session/status",
-                      headers={"X-Session-Id": old_sid}).status_code == 410
+    # 旧会话已关闭 → 410，且错误响应也不能被浏览器缓存
+    old = client.get("/api/session/status",
+                     headers={"X-Session-Id": old_sid})
+    assert old.status_code == 410
+    assert old.headers.get("cache-control") == "no-store"
 
 
 def test_设备不存在返回404(monkeypatch):
@@ -137,6 +139,7 @@ def test_配置端点返回实时配置与findings(monkeypatch):
     res = client.get("/api/session/config", headers={"X-Session-Id": sid})
     assert res.status_code == 200
     body = res.json()
+    assert res.headers.get("cache-control") == "no-store"
     assert body["config"].startswith("hostname SW1")
     assert body["findings"][0]["key"] == "r1#0"
     assert body["ruleset_hash"] == "rs" and body["exceptions_hash"] == "ex"
