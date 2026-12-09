@@ -1,6 +1,6 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-08T06:14:59.725Z
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-09T04:11:21.498Z
 > Files: 161 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../temp/ndm-design-review/
@@ -94,7 +94,7 @@
 - `lifecycle.py` — 设备生命周期 API —— EoL 与保修期的登记、批量导入、刷新与概况。 (~1945 tok)
 - `logs.py` — 日志分析 API 路由 (~2678 tok)
 - `retention.py` — 数据清理 API —— 用户选保留周数、预览、确认后执行。 (~1649 tok)
-- `session.py` — 修复工作台会话 API —— 登录、实时配置、命令执行、心跳与关闭。 (~4154 tok)
+- `session.py` — 修复工作台会话 API —— 登录、实时配置、命令执行、心跳与关闭。 (~4304 tok)
 
 ## backend/collectors/
 
@@ -150,7 +150,7 @@
 - `test_remediation_ai.py` — 本地模型修复建议服务测试 —— 片段、脱敏、本地过滤、JSON 校验与 fallback。 (~3714 tok)
 - `test_retention_api.py` — 数据清理 API 测试（临时库 + 临时 data_root，直接调端点函数）。 (~1250 tok)
 - `test_retention.py` — 按周保留测试（用户确认口径：日历周、取消月归档）。 (~3076 tok)
-- `test_session_api.py` — 修复工作台会话 API 测试（TestClient + 假 DeviceConnection）。 (~3669 tok)
+- `test_session_api.py` — 修复工作台会话 API 测试（TestClient + 假 DeviceConnection）。 (~3710 tok)
 - `test_static_exposure.py` — 静态目录暴露回归测试。 (~344 tok)
 
 ## backend/utils/
@@ -263,7 +263,7 @@
 
 ## frontend/src/services/
 
-- `api.ts` — 规则库概览（含已停用规则——标准页要能重新启用） (~5897 tok)
+- `api.ts` — 规则库概览（含已停用规则——标准页要能重新启用） (~5934 tok)
 - `auth.ts` — Exports sessionManager (~596 tok)
 
 ## frontend/src/shared/
