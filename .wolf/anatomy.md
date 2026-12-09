@@ -1,6 +1,6 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-09T04:11:21.498Z
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-09T04:30:11.716Z
 > Files: 161 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../temp/ndm-design-review/
