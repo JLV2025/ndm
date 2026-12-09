@@ -1,7 +1,7 @@
 # NDM — 网络设备配置管理系统
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-2.12.4-2DD46E" alt="Version 2.12.4">
+  <img src="https://img.shields.io/badge/Version-2.13.0-2DD46E" alt="Version 2.13.0">
   <img src="https://img.shields.io/badge/Python-3.10%2B-2DD46E" alt="Python 3.10+">
   <img src="https://img.shields.io/badge/React-18-2DD46E" alt="React 18">
   <img src="https://img.shields.io/badge/Backend-FastAPI-2DD46E" alt="FastAPI">

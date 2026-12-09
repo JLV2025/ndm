@@ -29,7 +29,7 @@ describe('Login Page', () => {
     localStorage.setItem('ndm-lang', 'zh')
     vi.mocked(globalThis.fetch).mockResolvedValue({
       ok: true,
-      json: async () => ({ version: '2.12.4' }),
+      json: async () => ({ version: '2.13.0' }),
     } as Response)
   })
 
