@@ -3464,6 +3464,41 @@
       "related_bugs": [],
       "occurrences": 1,
       "last_seen": "2026-12-08T11:27:31"
+    },
+    {
+      "id": "bug-208",
+      "timestamp": "2026-12-09T04:33:51.688Z",
+      "error_message": "Wrong reference: SSH should be AI",
+      "file": "README.md",
+      "root_cause": "Used \"SSH\" instead of \"AI\"",
+      "fix": "Changed SSH → AI",
+      "tags": [
+        "auto-detected",
+        "wrong-reference",
+        "md"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-12-09T04:33:51.688Z"
+    },
+    {
+      "id": "bug-209",
+      "timestamp": "2026-12-09T12:33:53",
+      "error_message": "ZGN 设备登录后无显示、反复提示“会话过期/强制接管”",
+      "file": "backend/api/session.py",
+      "root_cause": "ZGN/TACACS 登录 25–30 秒；用户在登录响应前刷新/关闭页面，服务端已建会话但浏览器没收到，留下僵尸会话；下次登录 device_busy，只能强制接管，循环",
+      "fix": "登录端点返回前检查 request.is_disconnected()，已断开立即 close_session 回收；前端登录中提示勿刷新；前端会话失效 404/410 自动回登录并支持 force 接管",
+      "tags": [
+        "session",
+        "tacacs",
+        "zombie",
+        "workbench"
+      ],
+      "related_bugs": [
+        "bug-208"
+      ],
+      "occurrences": 1,
+      "last_seen": "2026-12-09T12:33:53"
     }
   ]
 }

@@ -1,6 +1,6 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-09T04:30:11.716Z
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-09T04:33:51.620Z
 > Files: 161 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../temp/ndm-design-review/
@@ -22,7 +22,7 @@
 - `README_EN.html` — NDM — Network Device Manager (~2571 tok)
 - `README_EN.md` — NDM — Network Device Manager (~1985 tok)
 - `README.html` — NDM — 网络设备配置管理系统 (~2064 tok)
-- `README.md` — Project documentation (~3557 tok)
+- `README.md` — Project documentation (~3629 tok)
 - `start.bat` (~1159 tok)
 - `VERSION` (~3 tok)
 
